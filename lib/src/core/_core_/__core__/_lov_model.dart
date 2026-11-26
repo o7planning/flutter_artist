@@ -9,11 +9,12 @@ part of '../core.dart';
 /// - Owns its [FilterModel] directly (not shared with other Blocks or Scalars).
 /// - Does not perform CRUD mutations or broadcast domain events.
 abstract class LovModel<
-    ID extends Comparable,
-    ITEM extends Identifiable<ID>,
-    FILTER_PATCH extends FilterPatch, // EmptyFilterPatch
-    FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
-    > extends _Core implements MnemonicScope, ClassDefViewable {
+        ID extends Comparable,
+        ITEM extends Identifiable<ID>,
+        FILTER_PATCH extends FilterPatch, // EmptyFilterPatch
+        FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
+        > extends _Core
+    implements DatasetModel<ID, ITEM>, MnemonicScope, ClassDefViewable {
   @override
   Map<String, Type> getGenericsInfoMap() {
     return {
@@ -25,13 +26,16 @@ abstract class LovModel<
   }
 
   /// Owner Shelf (either a local feature Shelf or the hidden GlobalLovShelf).
+  @override
   late final Shelf shelf;
 
   Shelf get module => shelf;
 
   /// Unique LOV name within its owning [shelf].
+  @override
   final String name;
 
+  @override
   final String? description;
 
   String get _shortPathName => "${shelf.name} > $name";
@@ -45,34 +49,40 @@ abstract class LovModel<
 
   bool __isQuerying = false;
 
+  @override
   bool get isQuerying => __isQuerying;
 
   // ***************************************************************************
   // *** DIRECT FILTER & SORT MODELS *******************************************
   // ***************************************************************************
 
+  late final FilterModel<FILTER_PATCH, FILTER_CRITERIA>? _registeredFilterModel;
+
   /// Directly owned FilterModel (not shared with Blocks or Scalars).
   /// Falls back to a default no-op FilterModel if none is provided.
   late final FilterModel<FILTER_PATCH, FILTER_CRITERIA>
-      _ownedOrDefaultFilterModel;
+      _registeredOrDefaultFilterModel;
 
   FilterModel<FILTER_PATCH, FILTER_CRITERIA> get ownedOrDefaultFilterModel =>
-      _ownedOrDefaultFilterModel;
+      _registeredOrDefaultFilterModel;
 
   /// Returns the custom [FilterModel] declared for this LOV, or `null` if none.
+  @override
   FilterModel<FILTER_PATCH, FILTER_CRITERIA>? get filterModel {
-    if (_ownedOrDefaultFilterModel is _DefaultFilterModel) {
+    if (_registeredOrDefaultFilterModel is _DefaultFilterModel) {
       return null;
     }
-    return _ownedOrDefaultFilterModel;
+    return _registeredOrDefaultFilterModel;
   }
 
   late final SortModel<ITEM>? _clientSideSortModel;
 
   late final SortModel<ITEM>? _serverSideSortModel;
 
+  @override
   SortModel<ITEM>? get clientSideSortModel => _clientSideSortModel;
 
+  @override
   SortModel<ITEM>? get serverSideSortModel => _serverSideSortModel;
 
   // ***************************************************************************
@@ -81,6 +91,11 @@ abstract class LovModel<
 
   final List<ITEM> _items = [];
   final List<ITEM> _selectedItems = [];
+
+  /// Transient keyboard/cursor highlight pointer within [_items].
+  /// Unlike [Block.currentItem], changing this never triggers detail fetches
+  /// or asynchronous execution units.
+  ITEM? _highlightedItem;
 
   LovDataState _dataState = const LovDataStatePending.initial();
 
@@ -96,12 +111,16 @@ abstract class LovModel<
   late Pageable? _pageable;
   PaginationInfo? _paginationInfo = PaginationInfo.empty();
 
+  @override
   LovDataState get dataState => _dataState;
 
+  @override
   PageData<ITEM>? get lastQueryResult => _lastQueryResult;
 
+  @override
   ActionResultState? get lastQueryResultState => _lastQueryResultState;
 
+  @override
   FILTER_CRITERIA? get filterCriteria =>
       _filterCriteriaSnapshot?.criteriaOrNull;
 
@@ -113,6 +132,7 @@ abstract class LovModel<
       filterModel != null &&
       filterModel!.committedFilterCriteria != filterCriteria;
 
+  @override
   bool get hasError => lovErrorInfo != null || filterErrorInfo != null;
 
   LovModelErrorInfo? get lovErrorInfo {
@@ -125,8 +145,9 @@ abstract class LovModel<
 
   ErrorInfo? get filterErrorInfo => filterModel?.errorInfo;
 
-  // TODO: Wire dedicated _LovUiComponents and _LovDebugInfo.
-  // late final ui = _LovUiComponents(lovModel: this);
+  late final ui = _LovUiComponents(lovModel: this);
+
+  // TODO: Wire dedicated _LovDebugInfo when needed.
   // late final debug = _LovDebugInfo<ID>(lovModel: this);
 
   // ***************************************************************************
@@ -142,11 +163,7 @@ abstract class LovModel<
   }) : config = config.copy() {
     _initialPageable = this.config.pageable?.copy();
     _pageable = this.config.pageable?.copy();
-
-    // TODO: Assign default filter model if [filterModel] is null and bind shelf reference.
-    if (filterModel != null) {
-      _ownedOrDefaultFilterModel = filterModel;
-    }
+    _registeredFilterModel = filterModel;
 
     _serverSideSortModel = sortModelBuilder?.createServerSideSortModel();
     _clientSideSortModel =
@@ -156,11 +173,22 @@ abstract class LovModel<
   }
 
   // ***************************************************************************
+
+  XLovModel<ID, ITEM> _createXLovModel({required XFilterModel xFilterModel}) {
+    return XLovModel<ID, ITEM>._(
+      lovModel: this,
+      xFilterModel: xFilterModel,
+    );
+  }
+
+  // ***************************************************************************
   // *** TYPES *****************************************************************
   // ***************************************************************************
 
+  @override
   Type getItemIdType() => ID;
 
+  @override
   Type getItemType() => ITEM;
 
   Type getFilterPatchType() => FILTER_PATCH;
@@ -239,37 +267,208 @@ abstract class LovModel<
   // *** QUERY & LIFECYCLE OPERATIONS ******************************************
   // ***************************************************************************
 
+  @_PrecheckMethod()
+  Actionable<LovQueryPrecheck> checkBeforeQuery({
+    Pageable? pageable,
+    bool checkAllow = true,
+  }) {
+    return __checkBeforeQuery(
+      checkBusy: true,
+      checkAllow: checkAllow,
+      qryMethod: BlockQryMethodName.query,
+      specifiedPageable: pageable,
+    ).actionable;
+  }
+
+  @_PrecheckMethod()
+  Actionable<LovQueryPrecheck> checkBeforeQueryNextPage({
+    bool checkAllow = true,
+  }) {
+    return __checkBeforeQuery(
+      checkBusy: true,
+      checkAllow: checkAllow,
+      qryMethod: BlockQryMethodName.queryNextPage,
+      specifiedPageable: null,
+    ).actionable;
+  }
+
+  @_PrecheckMethod()
+  Actionable<LovQueryPrecheck> checkBeforeQueryPreviousPage({
+    bool checkAllow = true,
+  }) {
+    return __checkBeforeQuery(
+      checkBusy: true,
+      checkAllow: checkAllow,
+      qryMethod: BlockQryMethodName.queryPreviousPage,
+      specifiedPageable: null,
+    ).actionable;
+  }
+
+  @_PrecheckMethod()
+  Actionable<LovQueryPrecheck> checkBeforeQueryMore({
+    bool checkAllow = true,
+  }) {
+    return __checkBeforeQuery(
+      checkBusy: true,
+      checkAllow: checkAllow,
+      qryMethod: BlockQryMethodName.queryMore,
+      specifiedPageable: null,
+    ).actionable;
+  }
+
+  @_PrecheckPrivateMethod()
+  LovQueryPrecheckResult __checkBeforeQuery({
+    required bool checkBusy,
+    required bool checkAllow,
+    required BlockQryMethodName qryMethod,
+    required Pageable? specifiedPageable,
+  }) {
+    return LovQueryPrecheckUtils.checkBeforeQuery(
+      checkBusy: checkBusy,
+      checkAllow: checkAllow,
+      isBusy: FlutterArtist.executor.isBusy,
+      qryMethod: qryMethod,
+      nativeQueryMode: config.nativeQueryMode,
+      lastQueryType: _lastQueryType,
+      defaultPageable: config.pageable ?? Pageable(pageSize: null),
+      currentPagination: _paginationInfo,
+      specifiedPageable: specifiedPageable,
+      checkQueryAllowed: _checkQueryAllowed,
+    );
+  }
+
   /// Queries the LOV dataset using the active or patched filter criteria.
+  @override
   @nonVirtual
   @_RootMethodAnnotation()
-  Future<void> query({
+  Future<LovQueryResult<ID, ITEM>> query({
     FILTER_PATCH? filterPatch,
     Pageable? pageable,
     FilterSyncDirective filterSyncDirective = FilterSyncDirective.useCommitted,
   }) async {
-    // TODO: Wire LovQueryResult, LovQueryPrecheck, and ExecutionUnit queue.
-    throw UnimplementedError("TODO: LovModel.query");
+    if (filterModel != null && filterModel!.lockAddMoreQuery) {
+      return LovQueryResult<ID, ITEM>._();
+    }
+    if (filterModel != null) {
+      filterModel!._applyFilterSyncDirective(
+        filterSyncDirective: filterSyncDirective,
+        filterPatch: filterPatch,
+      );
+    }
+    return await __queryInternal(
+      methodName: 'query',
+      qryMethod: BlockQryMethodName.query,
+      filterPatch: filterPatch,
+      specifiedPageable: pageable,
+      listUpdateStrategy: ListUpdateStrategy.replace,
+    );
   }
 
   /// Queries the next page and replaces the current visible items.
+  @override
   @_RootMethodAnnotation()
-  Future<void> queryNextPage() async {
-    // TODO: Wire pagination next-page query.
-    throw UnimplementedError("TODO: LovModel.queryNextPage");
+  Future<LovQueryResult<ID, ITEM>> queryNextPage() async {
+    if (filterModel != null && filterModel!.lockAddMoreQuery) {
+      return LovQueryResult<ID, ITEM>._();
+    }
+    return await __queryInternal(
+      methodName: 'queryNextPage',
+      qryMethod: BlockQryMethodName.queryNextPage,
+      filterPatch: null,
+      specifiedPageable: null,
+      listUpdateStrategy: ListUpdateStrategy.replace,
+    );
   }
 
   /// Queries the previous page and replaces the current visible items.
+  @override
   @_RootMethodAnnotation()
-  Future<void> queryPreviousPage() async {
-    // TODO: Wire pagination previous-page query.
-    throw UnimplementedError("TODO: LovModel.queryPreviousPage");
+  Future<LovQueryResult<ID, ITEM>> queryPreviousPage() async {
+    if (filterModel != null && filterModel!.lockAddMoreQuery) {
+      return LovQueryResult<ID, ITEM>._();
+    }
+    return await __queryInternal(
+      methodName: 'queryPreviousPage',
+      qryMethod: BlockQryMethodName.queryPreviousPage,
+      filterPatch: null,
+      specifiedPageable: null,
+      listUpdateStrategy: ListUpdateStrategy.replace,
+    );
   }
 
-  /// Queries the next page and appends items to the current list.
+  /// Queries the next page and merges/appends items to the current list.
+  @override
   @_RootMethodAnnotation()
-  Future<void> queryMore() async {
-    // TODO: Wire pagination append query.
-    throw UnimplementedError("TODO: LovModel.queryMore");
+  Future<LovQueryResult<ID, ITEM>> queryMore() async {
+    if (filterModel != null && filterModel!.lockAddMoreQuery) {
+      return LovQueryResult<ID, ITEM>._();
+    }
+    return await __queryInternal(
+      methodName: 'queryMore',
+      qryMethod: BlockQryMethodName.queryMore,
+      filterPatch: null,
+      specifiedPageable: null,
+      listUpdateStrategy: ListUpdateStrategy.merge,
+    );
+  }
+
+  Future<LovQueryResult<ID, ITEM>> __queryInternal({
+    required String methodName,
+    required BlockQryMethodName qryMethod,
+    required FILTER_PATCH? filterPatch,
+    required Pageable? specifiedPageable,
+    required ListUpdateStrategy listUpdateStrategy,
+  }) async {
+    final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
+      ownerClassInstance: this,
+      methodName: methodName,
+      parameters: {
+        "filterPatch": filterPatch,
+        "pageable": specifiedPageable,
+      },
+      isLibMethod: true,
+    );
+
+    final LovQueryPrecheckResult precheckResult = __checkBeforeQuery(
+      checkBusy: true,
+      checkAllow: true,
+      qryMethod: qryMethod,
+      specifiedPageable: specifiedPageable,
+    );
+
+    if (!precheckResult.actionable.yes) {
+      _addErrorLogActionable(
+        executionTrace: executionTrace,
+        traceStepCodeId: "#151100",
+        prefixShortDesc: '__checkBeforeQuery()',
+        module: shelf,
+        actionableFalse: precheckResult.actionable,
+        showErrSnackBar: true,
+        tipDocument: null,
+      );
+      return LovQueryResult<ID, ITEM>._precheckFail(
+        precheck: precheckResult.actionable.errCode!,
+      );
+    }
+
+    final XShelf xShelf = _XShelfLovQuery(
+      lovModel: this,
+      filterPatch: filterPatch,
+      pageable: precheckResult.applyPageable,
+      listUpdateStrategy: listUpdateStrategy,
+    );
+
+    final XLovModel<ID, ITEM> thisXLovModel =
+        xShelf.findXLovModelByName(name) as XLovModel<ID, ITEM>;
+
+    final LovQueryIntent<ID, ITEM> executionIntent =
+        thisXLovModel._createAndSetLovExecutionIntentQuery(
+      isQueryMoreFlow: precheckResult.isQueryMoreFlow,
+    );
+
+    FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
+    await FlutterArtist.executor._executeExecutionUnitQueue();
+    return executionIntent.result;
   }
 
   /// Clears all items and transitions the LOV to [LovDataStateLoadedFresh]
@@ -280,17 +479,36 @@ abstract class LovModel<
     FILTER_PATCH? filterPatch,
     FilterSyncDirective filterSyncDirective = FilterSyncDirective.useCommitted,
   }) async {
-    // TODO: Wire LovQueryEmptyPrecheck and ExecutionUnit.
-    throw UnimplementedError("TODO: LovModel.queryEmpty");
+    if (filterModel != null && filterModel!.lockAddMoreQuery) {
+      return;
+    }
+    if (filterModel != null) {
+      filterModel!._applyFilterSyncDirective(
+        filterSyncDirective: filterSyncDirective,
+        filterPatch: filterPatch,
+      );
+    }
+    _items.clear();
+    _highlightedItem = null;
+    _lastQueryResult = null;
+    _lastQueryResultState = ActionResultState.success;
+    _lastQueryType = QueryType.emptyQuery;
+    _paginationInfo = PaginationInfo.empty();
+    _pageable = _initialPageable?.copy();
+    _dataState = const LovDataStateLoadedFresh();
+    _refreshViews();
   }
 
   /// Clears cached items and resets the LOV back to [LovDataStatePending.initial].
   @_RootMethodAnnotation()
   Future<void> clearItems({bool clearSelection = true}) async {
     _items.clear();
+    _highlightedItem = null;
     if (clearSelection) {
       _selectedItems.clear();
     }
+    _lastQueryResult = null;
+    _lastQueryResultState = null;
     _paginationInfo = PaginationInfo.empty();
     _pageable = _initialPageable?.copy();
     _dataState = const LovDataStatePending.initial();
@@ -298,28 +516,231 @@ abstract class LovModel<
   }
 
   // ***************************************************************************
+  // *** EXECUTION UNIT HANDLERS (CALLED BY _Executor) *************************
+  // ***************************************************************************
+
+  Future<void> _unitQuery({
+    required ExecutionTrace executionTrace,
+    required ExecutionUnitType executionUnitType,
+    required XLovModel<ID, ITEM> thisXLovModel,
+    required LovQueryIntent<ID, ITEM> executionIntent,
+  }) async {
+    __assertThisXLovModel(thisXLovModel);
+
+    thisXLovModel._setQueriedTrue();
+    thisXLovModel._createAndSetLovExecutionIntentDone(lastIntentInfo: "Query");
+    thisXLovModel.resetExecutionHints();
+
+    executionTrace.addInfo(
+      codeId: "#152000",
+      shortDesc:
+          "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()}.",
+    );
+
+    final LovQueryResult<ID, ITEM> executionResult =
+        executionIntent.resultWrapper._setResult(
+      LovQueryResult<ID, ITEM>._(),
+      objectCaller: this,
+      methodName: '_unitQuery',
+    );
+
+    // 1. Validate committed FilterCriteriaSnapshot from owned FilterModel.
+    //    If the FilterModel failed to load, abort immediately without fabricating
+    //    fallback criteria.
+    final FilterModel fm = thisXLovModel.xFilterModel.filterModel;
+    final FilterCriteriaSnapshot<FILTER_CRITERIA>?
+        committedFilterCriteriaSnapshot = fm._committedFilterCriteriaSnapshot
+            as FilterCriteriaSnapshot<FILTER_CRITERIA>?;
+
+    if (committedFilterCriteriaSnapshot == null ||
+        committedFilterCriteriaSnapshot.isError) {
+      executionTrace.addInfo(
+        codeId: "#152060",
+        shortDesc:
+            "Error in FilterModel of ${debugObjHtml(this)}, keep LOV data state.",
+      );
+      executionResult._setFilterError();
+      _lastQueryResultState = ActionResultState.fail;
+      return;
+    }
+
+    committedFilterCriteriaSnapshot
+        as FilterCriteriaSnapshotSuccess<FILTER_CRITERIA>;
+
+    final QueryType queryType = thisXLovModel.queryType;
+    final Pageable? willBeUsedPageable =
+        thisXLovModel.getWillBeUsedPageable(queryType);
+    final ListUpdateStrategy updateStrategy =
+        thisXLovModel.listUpdateStrategy ?? ListUpdateStrategy.replace;
+
+    // 2. Handle emptyQuery mode without hitting performQuery().
+    if (queryType == QueryType.emptyQuery) {
+      _lastQueryType = QueryType.emptyQuery;
+      _filterCriteriaSnapshot = committedFilterCriteriaSnapshot;
+      _items.clear();
+      _highlightedItem = null;
+      _lastQueryResult = null;
+      _lastQueryResultState = ActionResultState.success;
+      _paginationInfo = PaginationInfo.empty();
+      _pageable = willBeUsedPageable?.copy();
+      _dataState = const LovDataStateLoadedFresh();
+      _refreshViews();
+      return;
+    }
+
+    // 3. Execute remote performQuery().
+    _lastQueryType = QueryType.realQuery;
+    __isQuerying = true;
+    _refreshViews();
+
+    try {
+      final SortableCriteria sortableCriteria = _serverSideSortModel != null
+          ? _serverSideSortModel!.sortableCriteria
+          : SortableCriteria._empty();
+
+      executionTrace.addControllableCall(
+        codeId: "#152100",
+        caller: this,
+        methodName: 'performQuery',
+        suffixShortDesc: '',
+        parameters: {
+          "filterCriteria": committedFilterCriteriaSnapshot.criteriaOrNull,
+          "sortableCriteria": sortableCriteria,
+          "pageable": willBeUsedPageable,
+        },
+      );
+
+      final ApiResult<PageData<ITEM>?> apiResult = await performQuery(
+        filterCriteria: committedFilterCriteriaSnapshot.filterCriteria,
+        sortableCriteria: sortableCriteria,
+        pageable: willBeUsedPageable,
+      );
+      apiResult.throwIfError();
+
+      final PageData<ITEM>? pageData = apiResult.data;
+      final List<ITEM> fetchedItems = pageData?.items ?? const [];
+
+      if (updateStrategy == ListUpdateStrategy.merge) {
+        FaItemsUtils.insertOrReplaceItemsInList(
+          items: fetchedItems,
+          targetList: _items,
+          getItemId: _getItemIdInternal,
+        );
+      } else {
+        _items
+          ..clear()
+          ..addAll(fetchedItems);
+      }
+
+      if (config.clientSideSortStrategy == SortStrategy.modelBased &&
+          _clientSideSortModel != null) {
+        _items.sort((a, b) => _clientSideSortModel._compare(a, b));
+      }
+
+      _reconcileHighlightedItemAfterItemsChanged();
+
+      _filterCriteriaSnapshot = committedFilterCriteriaSnapshot;
+      _lastQueryResult = pageData;
+      _lastQueryResultState = ActionResultState.success;
+      _pageable = willBeUsedPageable?.copy();
+      _paginationInfo = pageData?.paginationInfo ?? PaginationInfo.empty();
+      _dataState = const LovDataStateLoadedFresh();
+    } catch (e, stackTrace) {
+      _lastQueryResultState = ActionResultState.fail;
+      final ErrorInfo errorInfo = _handleError(
+        module: shelf,
+        methodName: 'performQuery',
+        error: e,
+        stackTrace: stackTrace,
+        showSnackBar: true,
+        tipDocument: null,
+      );
+      executionResult._setErrorInfo(errorInfo: errorInfo);
+    } finally {
+      __isQuerying = false;
+      _refreshViews();
+    }
+  }
+
+  Future<void> _unitClearItems({
+    required ExecutionTrace executionTrace,
+    required ExecutionUnitType executionUnitType,
+    required XLovModel<ID, ITEM> thisXLovModel,
+    required LovClearItemsIntent<ID, ITEM> executionIntent,
+  }) async {
+    __assertThisXLovModel(thisXLovModel);
+
+    thisXLovModel._createAndSetLovExecutionIntentDone(
+      lastIntentInfo: "Clear Items",
+    );
+
+    executionIntent.resultWrapper._setResult(
+      LovClearItemsResult<ID, ITEM>(),
+      objectCaller: this,
+      methodName: '_unitClearItems',
+    );
+
+    _items.clear();
+    _highlightedItem = null;
+    _selectedItems.clear();
+    _lastQueryResult = null;
+    _lastQueryResultState = null;
+    _paginationInfo = PaginationInfo.empty();
+    _pageable = _initialPageable?.copy();
+    _dataState = const LovDataStatePending.initial();
+    _refreshViews();
+  }
+
+  /// Preserves [_highlightedItem] across queries by matching its [ID] in the
+  /// refreshed [_items] list, clearing it only if no longer present.
+  void _reconcileHighlightedItemAfterItemsChanged() {
+    if (_highlightedItem == null) {
+      return;
+    }
+    _highlightedItem = findItemSameIdWith(item: _highlightedItem!);
+  }
+
+  void __assertThisXLovModel(XLovModel thisXLovModel) {
+    if (thisXLovModel.lovModel != this || thisXLovModel.name != name) {
+      throw StateError(
+        "Error Assert xLovModel: ${thisXLovModel.lovModel} - $this",
+      );
+    }
+  }
+
+  // ***************************************************************************
   // *** ITEM ACCESS & PAGINATION GETTERS **************************************
   // ***************************************************************************
 
   /// Returns a copied list of loaded items.
+  @override
   List<ITEM> get items => [..._items];
 
+  @override
   List<ID> get itemIds => _items.map((item) => item.id).toList();
 
+  @override
   int get itemCount => _items.length;
 
+  @override
   bool get isEmpty => _items.isEmpty;
 
+  @override
   bool get isNotEmpty => _items.isNotEmpty;
 
+  @override
   ITEM? get firstItem => _items.firstOrNull;
 
+  @override
   ITEM? get lastItem => _items.lastOrNull;
 
+  @override
   BlockNativeQueryMode get nativeQueryMode => config.nativeQueryMode;
 
+  @override
   Pageable? get pageable => _pageable;
 
+  @override
   Pageable? get nextPageable {
     if (_lastQueryType == QueryType.emptyQuery) {
       return _initialPageable;
@@ -327,8 +748,10 @@ abstract class LovModel<
     return _pageable?.next();
   }
 
+  @override
   PaginationInfo? get paginationInfo => PaginationInfo.copy(_paginationInfo);
 
+  @override
   ITEM? findItemByIndex(int index) {
     if (index < 0 || index >= _items.length) {
       return null;
@@ -336,6 +759,7 @@ abstract class LovModel<
     return _items[index];
   }
 
+  @override
   ITEM? findItemById(ID itemId) {
     return FaItemsUtils.findItemInListById(
       id: itemId,
@@ -344,10 +768,12 @@ abstract class LovModel<
     );
   }
 
+  @override
   ITEM? findItemSameIdWith({required ITEM item}) {
     return findItemById(_getItemIdInternal(item));
   }
 
+  @override
   bool containsItem(ITEM item) {
     return FaItemsUtils.isListContainItem(
       targetList: _items,
@@ -356,6 +782,7 @@ abstract class LovModel<
     );
   }
 
+  @override
   bool isSame({required ITEM? item1, required ITEM? item2}) {
     if (item1 == null && item2 == null) {
       return true;
@@ -364,6 +791,100 @@ abstract class LovModel<
       return _getItemIdInternal(item1) == _getItemIdInternal(item2);
     }
     return false;
+  }
+
+  // ***************************************************************************
+  // *** HIGHLIGHTED ITEM API (KEYBOARD / CURSOR NAVIGATION) *******************
+  // ***************************************************************************
+
+  /// The item currently highlighted by keyboard or pointer navigation in [LovView].
+  ITEM? get highlightedItem => _highlightedItem;
+
+  /// ID of the currently highlighted item, if any.
+  ID? get highlightedItemId => _highlightedItem?.id;
+
+  /// Zero-based index of [_highlightedItem] within [items], or `-1` if none.
+  int get highlightedItemIndex {
+    if (_highlightedItem == null) {
+      return -1;
+    }
+    return _items.indexWhere(
+      (item) => isSame(item1: item, item2: _highlightedItem),
+    );
+  }
+
+  bool isHighlightedItem(ITEM item) {
+    return _highlightedItem != null &&
+        isSame(item1: _highlightedItem, item2: item);
+  }
+
+  bool isHighlightedIndex(int index) {
+    final ITEM? item = findItemByIndex(index);
+    if (item == null) {
+      return false;
+    }
+    return isHighlightedItem(item);
+  }
+
+  /// Sets [_highlightedItem] and refreshes only [LovView] content views.
+  void setHighlightedItem(ITEM? item, {bool refresh = true}) {
+    if (isSame(item1: _highlightedItem, item2: item) &&
+        identical(_highlightedItem, item)) {
+      return;
+    }
+    _highlightedItem = item;
+    if (refresh) {
+      ui.refreshContentViews(force: true);
+    }
+  }
+
+  /// Highlights the item at [index] if within bounds.
+  void setHighlightedIndex(int index, {bool refresh = true}) {
+    final ITEM? item = findItemByIndex(index);
+    setHighlightedItem(item, refresh: refresh);
+  }
+
+  /// Moves the highlight cursor down by one item (or to the first item if none).
+  bool highlightNextItem({bool refresh = true}) {
+    if (_items.isEmpty) {
+      return false;
+    }
+    final int currentIndex = highlightedItemIndex;
+    final int targetIndex =
+        currentIndex < 0 ? 0 : (currentIndex + 1).clamp(0, _items.length - 1);
+    setHighlightedItem(_items[targetIndex], refresh: refresh);
+    return true;
+  }
+
+  /// Moves the highlight cursor up by one item (or to the last item if none).
+  bool highlightPreviousItem({bool refresh = true}) {
+    if (_items.isEmpty) {
+      return false;
+    }
+    final int currentIndex = highlightedItemIndex;
+    final int targetIndex = currentIndex < 0
+        ? _items.length - 1
+        : (currentIndex - 1).clamp(0, _items.length - 1);
+    setHighlightedItem(_items[targetIndex], refresh: refresh);
+    return true;
+  }
+
+  /// Moves the highlight cursor to the first item in [items].
+  bool highlightFirstItem({bool refresh = true}) {
+    if (_items.isEmpty) {
+      return false;
+    }
+    setHighlightedItem(_items.first, refresh: refresh);
+    return true;
+  }
+
+  /// Moves the highlight cursor to the last item in [items].
+  bool highlightLastItem({bool refresh = true}) {
+    if (_items.isEmpty) {
+      return false;
+    }
+    setHighlightedItem(_items.last, refresh: refresh);
+    return true;
   }
 
   // ***************************************************************************
@@ -408,6 +929,8 @@ abstract class LovModel<
   void initSelection(Iterable<ITEM> initialItems) {
     _selectedItems.clear();
     if (initialItems.isEmpty) {
+      _highlightedItem = null;
+      _refreshViews();
       return;
     }
     if (selectionMode == LovSelectionMode.single) {
@@ -419,6 +942,7 @@ abstract class LovModel<
         getItemId: _getItemIdInternal,
       );
     }
+    _highlightedItem = _selectedItems.firstOrNull;
     _refreshViews();
   }
 
@@ -496,10 +1020,12 @@ abstract class LovModel<
   // *** SORTING ***************************************************************
   // ***************************************************************************
 
+  @override
   void clientSideSort({required bool refresh}) {
     if (config.clientSideSortStrategy == SortStrategy.modelBased &&
         _clientSideSortModel != null) {
       _items.sort((a, b) => _clientSideSortModel._compare(a, b));
+      _reconcileHighlightedItemAfterItemsChanged();
       if (refresh) {
         _refreshViews();
       }
@@ -511,6 +1037,7 @@ abstract class LovModel<
   // ***************************************************************************
 
   /// Override to restrict querying this LOV based on application business rules.
+  @override
   bool isQueryAllowed() => true;
 
   @_IsAllowPrivateMethodAnnotation()
@@ -550,6 +1077,7 @@ abstract class LovModel<
     return ownedOrDefaultFilterModel.checkBeforeShowFilterModelInspector();
   }
 
+  @override
   @_RootMethodAnnotation()
   Future<Actionable<ShowFilterModelInspectorPrecheck>>
       showDebugFilterModelInspector({
@@ -567,6 +1095,7 @@ abstract class LovModel<
     return ownedOrDefaultFilterModel.checkBeforeShowFilterCriteriaInspector();
   }
 
+  @override
   @_RootMethodAnnotation()
   Future<Actionable<ShowFilterCriteriaInspectorPrecheck>>
       showDebugFilterCriteriaInspector({
@@ -583,6 +1112,6 @@ abstract class LovModel<
   // ***************************************************************************
 
   void _refreshViews() {
-    // TODO: Delegate to ui.refreshAllViews() once _LovUiComponents is implemented.
+    ui.refreshAllViews();
   }
 }

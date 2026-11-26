@@ -30,6 +30,10 @@ abstract class Shelf extends FeatureModule {
   List<String> get filterNames =>
       List.unmodifiable(_shelfStruct.filterModels.keys);
 
+  final List<LovModel> _lovModels = [];
+
+  List<LovModel> get lovModels => List.unmodifiable(_lovModels);
+
   // All formModels.
   final List<BlockFormModel> _allFormModels = [];
 
@@ -49,6 +53,7 @@ abstract class Shelf extends FeatureModule {
   }
 
   final Map<String, Block> __blockMap = {};
+  final Map<String, LovModel> __lovModelMap = {};
 
   final List<Block> _rootBlocks = [];
 
@@ -127,6 +132,15 @@ abstract class Shelf extends FeatureModule {
 
     for (String filterModelName in _shelfStruct.filterModels.keys) {
       FilterModel filterModel = _shelfStruct.filterModels[filterModelName]!;
+      if (__isFilterModelAlreadyBound(filterModel)) {
+        String existingOwnerInfo = __describeBoundFilterModel(filterModel);
+        throw AppFatalErrorUtils.___registerError(
+            "Duplicate or reused FilterModel instance '${getClassName(filterModel)}' "
+            "detected for key '$filterModelName' in '${getClassName(this)}'.\n"
+            "This FilterModel instance is already bound ($existingOwnerInfo).\n"
+            "Always instantiate a new FilterModel directly inside "
+            "${getClassName(this)}.defineShelfStructure() and never share the same instance across entries or Shelves.");
+      }
       filterModel.name = filterModelName;
       filterModel.shelf = this;
       //
@@ -137,6 +151,15 @@ abstract class Shelf extends FeatureModule {
     //
     List<Scalar> rootScalars = _shelfStruct.scalars;
     for (Scalar rootScalar in rootScalars) {
+      if (__isScalarAlreadyBound(rootScalar)) {
+        String existingOwnerInfo = __describeBoundScalar(rootScalar);
+        throw AppFatalErrorUtils.___registerError(
+            "Duplicate or reused Scalar instance '${getClassName(rootScalar)}' "
+            "(name: '${rootScalar.name}') detected in '${getClassName(this)}'.\n"
+            "This Scalar instance is already bound ($existingOwnerInfo).\n"
+            "Always instantiate a new Scalar directly inside "
+            "${getClassName(this)}.defineShelfStructure() and never reuse the same instance.");
+      }
       rootScalar._parent = null;
       _rootScalars.add(rootScalar);
       __registerScalarCascade(rootScalar);
@@ -146,9 +169,247 @@ abstract class Shelf extends FeatureModule {
     //
     List<Block> rootBlocks = _shelfStruct.blocks;
     for (Block rootBlock in rootBlocks) {
+      if (__isBlockAlreadyBound(rootBlock)) {
+        String existingOwnerInfo = __describeBoundBlock(rootBlock);
+        throw AppFatalErrorUtils.___registerError(
+            "Duplicate or reused Block instance '${getClassName(rootBlock)}' "
+            "(name: '${rootBlock.name}') detected in '${getClassName(this)}'.\n"
+            "This Block instance is already bound ($existingOwnerInfo).\n"
+            "Always instantiate a new Block directly inside "
+            "${getClassName(this)}.defineShelfStructure() and never reuse the same instance.");
+      }
       rootBlock.parent = null;
       _rootBlocks.add(rootBlock);
       __registerBlockCascade(rootBlock);
+    }
+    //
+    // LovModel:
+    //
+    List<LovModel> lovModels = _shelfStruct.lovModels;
+    for (LovModel lovModel in lovModels) {
+      _lovModels.add(lovModel);
+      __registerLovModel(lovModel);
+    }
+  }
+
+  // ***************************************************************************
+  // INSTANCE REUSE / DOUBLE-BINDING GUARDS
+  // ***************************************************************************
+
+  bool __isFilterModelAlreadyBound(FilterModel filterModel) {
+    if (_allFilterModels.any((f) => identical(f, filterModel))) {
+      return true;
+    }
+    try {
+      filterModel.shelf;
+      return true;
+    } on Error {
+      return false;
+    }
+  }
+
+  String __describeBoundFilterModel(FilterModel filterModel) {
+    try {
+      return "shelf: '${filterModel.shelf.name}', filterName: '${filterModel.name}'";
+    } on Error {
+      return "already registered in current Shelf";
+    }
+  }
+
+  bool __isScalarAlreadyBound(Scalar scalar) {
+    if (__scalarMap.values.any((s) => identical(s, scalar))) {
+      return true;
+    }
+    try {
+      scalar.shelf;
+      return true;
+    } on Error {
+      return false;
+    }
+  }
+
+  String __describeBoundScalar(Scalar scalar) {
+    try {
+      return "shelf: '${scalar.shelf.name}', scalarName: '${scalar.name}'";
+    } on Error {
+      return "already registered in current Shelf";
+    }
+  }
+
+  bool __isBlockAlreadyBound(Block block) {
+    if (__blockMap.values.any((b) => identical(b, block))) {
+      return true;
+    }
+    try {
+      block.shelf;
+      return true;
+    } on Error {
+      return false;
+    }
+  }
+
+  String __describeBoundBlock(Block block) {
+    try {
+      return "shelf: '${block.shelf.name}', blockName: '${block.name}'";
+    } on Error {
+      return "already registered in current Shelf";
+    }
+  }
+
+  bool __isFormModelAlreadyBound(
+    BlockFormModel formModel,
+    Block expectedOwnerBlock,
+  ) {
+    if (_allFormModels.any((f) => identical(f, formModel))) {
+      return true;
+    }
+    try {
+      if (!identical(formModel.block, expectedOwnerBlock)) {
+        return true;
+      }
+      formModel.shelf;
+      return true;
+    } on Error {
+      return false;
+    }
+  }
+
+  String __describeBoundFormModel(BlockFormModel formModel) {
+    try {
+      return "shelf: '${formModel.shelf.name}', blockName: '${formModel.block.name}'";
+    } on Error {
+      return "already bound to another Block";
+    }
+  }
+
+  bool __isLovModelAlreadyBound(LovModel lovModel) {
+    if (__lovModelMap.values.any((l) => identical(l, lovModel))) {
+      return true;
+    }
+    try {
+      lovModel.shelf;
+      return true;
+    } on Error {
+      return false;
+    }
+  }
+
+  String __describeBoundLovModel(LovModel lovModel) {
+    try {
+      return "shelf: '${lovModel.shelf.name}', lovName: '${lovModel.name}'";
+    } on Error {
+      return "already registered in current Shelf";
+    }
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  void __registerLovModel(LovModel lovModel) {
+    if (__isLovModelAlreadyBound(lovModel)) {
+      String existingOwnerInfo = __describeBoundLovModel(lovModel);
+      throw AppFatalErrorUtils.___registerError(
+          "Duplicate or reused LovModel instance '${getClassName(lovModel)}' "
+          "(name: '${lovModel.name}') detected in '${getClassName(this)}'.\n"
+          "This LovModel instance is already bound ($existingOwnerInfo).\n"
+          "Always instantiate a new LovModel directly inside "
+          "${getClassName(this)}.defineShelfStructure() and never reuse the same instance.");
+    }
+    if (__lovModelMap.containsKey(lovModel.name)) {
+      throw AppFatalErrorUtils.___registerError(
+          "Duplicate lovModel '${lovModel.name}' in '${getClassName(this)}'\n"
+          "Double-check ${getClassName(this)}.defineShelfStructure() method");
+    } else {
+      __lovModelMap[lovModel.name] = lovModel;
+    }
+    //
+    lovModel.shelf = this;
+    final FilterModel? filterModel = lovModel._registeredFilterModel;
+
+    if (filterModel != null) {
+      // Prevent sharing the same FilterModel instance with ShelfStructure,
+      // another LovModel, or an external Shelf.
+      if (__isFilterModelAlreadyBound(filterModel)) {
+        String existingOwnerInfo = __describeBoundFilterModel(filterModel);
+        throw AppFatalErrorUtils.___registerError(
+            "The FilterModel '${getClassName(filterModel)}' of LovModel '${lovModel.name}' "
+            "in '${getClassName(this)}' is already bound ($existingOwnerInfo).\n"
+            "Each LovModel must receive its own dedicated FilterModel instance created directly inside "
+            "${getClassName(this)}.defineShelfStructure() and cannot share it with ShelfStructure.filterModels, "
+            "another LovModel, or another Shelf.");
+      }
+
+      const Type filterPatchType = FilterPatch;
+      final filterPatchBase = filterPatchType.toString();
+      final filterPatchF = filterModel.getFilterPatchType().toString();
+      final filterPatchL = lovModel.getFilterPatchType().toString();
+
+      if (filterPatchF == filterPatchBase) {
+        throw AppFatalErrorUtils.___registerError(
+            "You need to create your own class that extends the '$filterPatchBase' class \n"
+            "or use the 'EmptyFilterPatch' class to use in the '${getClassName(filterModel)}' declaration \n\n"
+            " >> Currently, ${getClassName(filterModel)}<FILTER_PATCH> = <$filterPatchF>");
+      }
+
+      if (filterPatchF != filterPatchL) {
+        throw AppFatalErrorUtils.___registerError(
+            "The LovModel and its FilterModel must have the same FILTER_PATCH type.\n\n"
+            " >> ${getClassName(lovModel)}<FILTER_PATCH> = <$filterPatchL> \n"
+            " >> ${getClassName(filterModel)}<FILTER_PATCH> = <$filterPatchF>");
+      }
+
+      const Type filterCriteriaType = FilterCriteria;
+      final filterCriteriaBase = filterCriteriaType.toString();
+      final filterCriteriaF = filterModel.getFilterCriteriaType().toString();
+      final filterCriteriaL = lovModel.getFilterCriteriaType().toString();
+
+      if (filterCriteriaF == filterCriteriaBase) {
+        throw AppFatalErrorUtils.___registerError(
+            "You need to create your own class that extends from '$filterCriteriaBase' "
+            "as FILTER_CRITERIA for '${getClassName(filterModel)}'\n\n"
+            " >> Currently, ${getClassName(filterModel)}<FILTER_CRITERIA> = <$filterCriteriaF>");
+      }
+
+      if (filterCriteriaF != filterCriteriaL) {
+        throw AppFatalErrorUtils.___registerError(
+            "The LovModel and its Filter-Model must have the same FILTER_CRITERIA type. \n"
+            " >> ${getClassName(lovModel)}<FILTER_CRITERIA> = <$filterCriteriaL> \n"
+            " >> ${getClassName(filterModel)}<FILTER_CRITERIA> = <$filterCriteriaF>");
+      }
+
+      filterModel.name = "${lovModel.name}-@-lov-filter-model";
+      filterModel.shelf = this;
+      _allFilterModels.add(filterModel);
+      lovModel._registeredOrDefaultFilterModel = filterModel;
+    } else {
+      const Type emptyFilterPatchType = EmptyFilterPatch;
+      final filterPatchEmpty = emptyFilterPatchType.toString();
+      final filterPatchL = lovModel.getFilterPatchType().toString();
+
+      if (filterPatchL != filterPatchEmpty) {
+        throw AppFatalErrorUtils.___registerError(
+            "Filter-Patch of '${getClassName(lovModel)}' LovModel must be '$filterPatchEmpty' "
+            "because this LovModel does not have a FILTER_MODEL.\n\n"
+            " >> Currently, ${getClassName(lovModel)}<FILTER_PATCH> = <$filterPatchL>");
+      }
+
+      const Type emptyFilterCriteriaType = EmptyFilterCriteria;
+      final filterCriteriaEmpty = emptyFilterCriteriaType.toString();
+      final filterCriteriaL = lovModel.getFilterCriteriaType().toString();
+
+      if (filterCriteriaL != filterCriteriaEmpty) {
+        throw AppFatalErrorUtils.___registerError(
+            "Filter-Criteria of '${getClassName(lovModel)}' LovModel must be '$filterCriteriaEmpty' "
+            "because this LovModel does not have a FILTER_MODEL.\n\n"
+            " >> Currently, ${getClassName(lovModel)}<FILTER_CRITERIA> = <$filterCriteriaL>");
+      }
+
+      FilterModel defaultFilterModel = _DefaultFilterModel(
+        name: "${lovModel.name}-@-default-lov-filter-model",
+        shelf: this,
+      );
+      _allFilterModels.add(defaultFilterModel);
+      lovModel._registeredOrDefaultFilterModel = defaultFilterModel;
     }
   }
 
@@ -156,6 +417,15 @@ abstract class Shelf extends FeatureModule {
   // ***************************************************************************
 
   void __registerScalarCascade(Scalar scalar) {
+    if (__isScalarAlreadyBound(scalar)) {
+      String existingOwnerInfo = __describeBoundScalar(scalar);
+      throw AppFatalErrorUtils.___registerError(
+          "Duplicate or reused Scalar instance '${getClassName(scalar)}' "
+          "(name: '${scalar.name}') detected in '${getClassName(this)}'.\n"
+          "This Scalar instance is already bound ($existingOwnerInfo).\n"
+          "Always instantiate a new Scalar directly inside "
+          "${getClassName(this)}.defineShelfStructure() and never reuse the same instance.");
+    }
     if (__scalarMap.containsKey(scalar.name)) {
       throw AppFatalErrorUtils.___registerError(
           "Duplicate scalar '${scalar.name}' in '${getClassName(this)}'\n"
@@ -246,6 +516,15 @@ abstract class Shelf extends FeatureModule {
   // ***************************************************************************
 
   void __registerBlockCascade(Block block) {
+    if (__isBlockAlreadyBound(block)) {
+      String existingOwnerInfo = __describeBoundBlock(block);
+      throw AppFatalErrorUtils.___registerError(
+          "Duplicate or reused Block instance '${getClassName(block)}' "
+          "(name: '${block.name}') detected in '${getClassName(this)}'.\n"
+          "This Block instance is already bound ($existingOwnerInfo).\n"
+          "Always instantiate a new Block directly inside "
+          "${getClassName(this)}.defineShelfStructure() and never reuse the same instance.");
+    }
     if (__blockMap.containsKey(block.name)) {
       throw AppFatalErrorUtils.___registerError(
           "Duplicate block '${block.name}' in '${getClassName(this)}'\n"
@@ -253,6 +532,15 @@ abstract class Shelf extends FeatureModule {
     } else {
       __blockMap[block.name] = block;
       if (block.formModel != null) {
+        if (__isFormModelAlreadyBound(block.formModel!, block)) {
+          String existingOwnerInfo = __describeBoundFormModel(block.formModel!);
+          throw AppFatalErrorUtils.___registerError(
+              "Duplicate or reused BlockFormModel instance '${getClassName(block.formModel)}' "
+              "on Block '${block.name}' in '${getClassName(this)}'.\n"
+              "This BlockFormModel instance is already bound ($existingOwnerInfo).\n"
+              "Always instantiate a new BlockFormModel directly inside "
+              "${getClassName(this)}.defineShelfStructure() and never reuse the same instance across Blocks.");
+        }
         _allFormModels.add(block.formModel!);
       }
     }
@@ -394,6 +682,13 @@ abstract class Shelf extends FeatureModule {
 
   Block? findBlock(String blockName) {
     return __blockMap[blockName];
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  LovModel? findLovModel(String lovName) {
+    return __lovModelMap[lovName];
   }
 
   // ***************************************************************************

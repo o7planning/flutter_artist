@@ -120,11 +120,35 @@ abstract class Prozess<
       );
     }
 
+    final seenStageInstances = <Stage>[];
+    final seenFormModelInstances = <StageFormModel>[];
+    final stageNames = <String>{};
     final stageIds = <STAGE_ENUM>{};
     final stageOrders = <int>{};
     final stageCodes = <String>{};
 
     for (final stage in stages) {
+      // Guard reused Stage instances (within this Prozess or from another Prozess).
+      if (seenStageInstances.any((s) => identical(s, stage)) ||
+          __isStageAlreadyBound(stage)) {
+        final String existingOwnerInfo = __describeBoundStage(stage);
+        throw AppFatalErrorUtils.___registerError(
+          "Duplicate or reused Stage instance '${getClassName(stage)}' "
+          "(name: '${stage.name}') detected in Prozess '${getClassName(this)}'.\n"
+          "This Stage instance is already bound ($existingOwnerInfo).\n"
+          "Always instantiate a new Stage directly inside "
+          "${getClassName(this)}.defineProzessStructure() and never reuse the same instance.",
+        );
+      }
+      seenStageInstances.add(stage);
+
+      // Validate duplicate Stage names.
+      if (!stageNames.add(stage.name)) {
+        throw AppFatalErrorUtils.___registerError(
+          "Duplicate Stage name '${stage.name}' in Prozess '${getClassName(this)}'.",
+        );
+      }
+
       final stageEnum = stage.stageId;
 
       // Validate duplicate Stage IDs.
@@ -145,6 +169,58 @@ abstract class Prozess<
           "Duplicate Stage Code '${stageEnum.stageCode}' in StageEnum '${getClassName(stageEnum)}'.",
         );
       }
+
+      // Guard StageFormModel instance reuse and generic type compatibility.
+      final StageFormModel? formModel = stage.formModel;
+      if (formModel != null) {
+        if (seenFormModelInstances.any((f) => identical(f, formModel)) ||
+            __isStageFormModelAlreadyBound(formModel, stage)) {
+          final String existingOwnerInfo =
+              __describeBoundStageFormModel(formModel);
+          throw AppFatalErrorUtils.___registerError(
+            "Duplicate or reused StageFormModel instance '${getClassName(formModel)}' "
+            "on Stage '${stage.name}' in Prozess '${getClassName(this)}'.\n"
+            "This StageFormModel instance is already bound ($existingOwnerInfo).\n"
+            "Always instantiate a new StageFormModel directly inside "
+            "${getClassName(this)}.defineProzessStructure() and never reuse the same instance across Stages.",
+          );
+        }
+        seenFormModelInstances.add(formModel);
+
+        final String prozessStageEnumType = getStageEnumType().toString();
+        final String formStageEnumType =
+            formModel.getStageEnumType().toString();
+        if (formStageEnumType != prozessStageEnumType) {
+          throw AppFatalErrorUtils.___registerError(
+            "StageFormModel '${getClassName(formModel)}' on Stage '${stage.name}' "
+            "must have the same STAGE_ENUM type as Prozess '${getClassName(this)}'.\n\n"
+            " >> ${getClassName(this)}<STAGE_ENUM> = <$prozessStageEnumType>\n"
+            " >> ${getClassName(formModel)}<STAGE_ENUM> = <$formStageEnumType>",
+          );
+        }
+
+        final String prozessContextType =
+            getProzessContextDataType().toString();
+        final String formContextType =
+            formModel.getProzessContextDataType().toString();
+        if (formContextType != prozessContextType) {
+          throw AppFatalErrorUtils.___registerError(
+            "StageFormModel '${getClassName(formModel)}' on Stage '${stage.name}' "
+            "must have the same PROZESS_CONTEXT_DATA type as Prozess '${getClassName(this)}'.\n\n"
+            " >> ${getClassName(this)}<PROZESS_CONTEXT_DATA> = <$prozessContextType>\n"
+            " >> ${getClassName(formModel)}<PROZESS_CONTEXT_DATA> = <$formContextType>",
+          );
+        }
+      }
+    }
+
+    // Validate that initialStageId (if specified) exists in configured stages.
+    final STAGE_ENUM? initialStageId = flowStructure.initialStageId;
+    if (initialStageId != null && !stageIds.contains(initialStageId)) {
+      throw AppFatalErrorUtils.___registerError(
+        "Invalid initialStageId '$initialStageId' in Prozess '${getClassName(this)}': "
+        "it does not match any Stage configured in defineProzessStructure().",
+      );
     }
 
     // ===========================================================================
@@ -182,7 +258,61 @@ abstract class Prozess<
     // _viewingStageEnum = orderedStages.first.stageId as STAGE_ENUM;
   }
 
+  // ***************************************************************************
+  // INSTANCE REUSE / DOUBLE-BINDING GUARDS
+  // ***************************************************************************
+
+  bool __isStageAlreadyBound(Stage stage) {
+    if (__stageMap.values.any((s) => identical(s, stage))) {
+      return true;
+    }
+    try {
+      stage.prozess;
+      return true;
+    } on Error {
+      return false;
+    }
+  }
+
+  String __describeBoundStage(Stage stage) {
+    try {
+      return "prozess: '${stage.prozess.name}', stageName: '${stage.name}'";
+    } on Error {
+      return "already registered in current Prozess";
+    }
+  }
+
+  bool __isStageFormModelAlreadyBound(
+    StageFormModel formModel,
+    Stage expectedOwnerStage,
+  ) {
+    try {
+      return !identical(formModel.stage, expectedOwnerStage);
+    } on Error {
+      return false;
+    }
+  }
+
+  String __describeBoundStageFormModel(StageFormModel formModel) {
+    try {
+      return "stageName: '${formModel.stage.name}'";
+    } on Error {
+      return "already bound to another Stage";
+    }
+  }
+
   void _bindToActivity(Activity parentActivity) {
+    try {
+      final Activity existingActivity = activity;
+      throw AppFatalErrorUtils.___registerError(
+        "Prozess '${getClassName(this)}' (name: '$name') is already bound to "
+        "Activity '${existingActivity.name}' and cannot be bound to '${parentActivity.name}'.",
+      );
+    } on Error catch (e) {
+      if (e is String) {
+        rethrow;
+      }
+    }
     activity = parentActivity;
   }
 
@@ -623,7 +753,7 @@ abstract class Prozess<
   }
 
   // ===========================================================================
-  // 🚀 RESTART PROZESS
+  // RESTART PROZESS
   // ===========================================================================
 
   /// Restarts the entire Prozess from the beginning.
@@ -677,7 +807,7 @@ abstract class Prozess<
   }
 
   // ===========================================================================
-  // 🔄 RESTART VIEWING STAGE
+  // RESTART VIEWING STAGE
   // ===========================================================================
 
   /// Restarts the currently viewing stage.
@@ -1371,11 +1501,6 @@ abstract class Prozess<
       );
       return;
     }
-    //
-    // determinedNextStageEnum == null
-    //
-    //*** In _process.dart (_unitDetermineNextStage method) ***//
-
     //
     // determinedNextStageEnum == null (No more stages -> Workflow finished)
     //

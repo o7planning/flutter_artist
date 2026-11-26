@@ -133,4 +133,22 @@ class QuickSuggestionBarUtils {
       },
     );
   }
+
+  static createLovErrorButton(BuildContext context, LovModel lovModel) {
+    return _QuickSuggestionButton.error(
+      tooltip: "Error",
+      onPressed: () async {
+        /// await lovModel.showBlockErrorViewerDialog(context);
+      },
+    );
+  }
+
+  static createLovRequeryButton(BuildContext context, LovModel lovModel) {
+    return _QuickSuggestionButton.requery(
+      tooltip: "Requery",
+      onPressed: () async {
+        await lovModel.query();
+      },
+    );
+  }
 }
