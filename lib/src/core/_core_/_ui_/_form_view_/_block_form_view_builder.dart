@@ -55,6 +55,9 @@ class _BlockFormViewBuilderState
   TaskViewContext? get taskViewContext => null;
 
   @override
+  LovViewContext? get lovViewContext => null;
+
+  @override
   Future<bool> handleSaveOnPop() async {
     final BlockFormSaveResult result = await widget.formModel.saveForm();
     return result.successForAll;
@@ -66,10 +69,8 @@ class _BlockFormViewBuilderState
   }
 
   @override
-  KeyEventResult handleFormMnemonicKeyEvent(
-    BuildContext context,
-    KeyEvent event,
-  ) {
+  KeyEventResult handleFormMnemonicKeyEvent(BuildContext context,
+      KeyEvent event,) {
     return _BlockMnemonicHandler.handleKeyEvent(
       context: context,
       block: widget.formModel.block,

@@ -453,6 +453,24 @@ class _Executor {
           executionIntent: executionUnit.executionIntent,
         );
       }
+      // _LovModelQueryExecutionUnit
+      else if (executionUnit is _LovQueryExecutionUnit) {
+        await executionUnit.xLovModel.lovModel._unitQuery(
+          executionTrace: executionTrace,
+          executionUnitType: executionUnit.executionUnitType,
+          thisXLovModel: executionUnit.xLovModel,
+          executionIntent: executionUnit.executionIntent,
+        );
+      }
+      // _LovClearItemsExecutionUnit:
+      else if (executionUnit is _LovClearItemsExecutionUnit) {
+        await executionUnit.xLovModel.lovModel._unitClearItems(
+          executionTrace: executionTrace,
+          executionUnitType: executionUnit.executionUnitType,
+          thisXLovModel: executionUnit.xLovModel,
+          executionIntent: executionUnit.executionIntent,
+        );
+      }
     } finally {
       ExecutionIntent executionIntent = executionUnit.executionIntent;
       executionIntent.complete();

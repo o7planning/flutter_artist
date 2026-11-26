@@ -28,7 +28,8 @@ class TaskControlBarConfig extends ControlBarConfig {
     super.focusIndicatorConfig,
     this.taskViewContext = TaskViewContext.initData,
     this.screenNavigationContext,
-  })  : allowBackButton = true,
+  })
+      : allowBackButton = true,
         allowRestartButton = true,
         allowSubmitButton = true,
         allowResetButton = true,

@@ -35,12 +35,10 @@ class _BlockItemDetailViewBuilderState
     return widget.block.shelf;
   }
 
-
   @override
   String getWidgetOwnerClassName() {
     return getClassName(widget.block);
   }
-
 
   @override
   FocusRegionType getRegionType() {
@@ -70,6 +68,9 @@ class _BlockItemDetailViewBuilderState
 
   @override
   TaskViewContext? get taskViewContext => null;
+
+  @override
+  LovViewContext? get lovViewContext => null;
 
   @override
   void addWidgetState({required bool isVisible}) {

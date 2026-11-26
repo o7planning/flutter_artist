@@ -55,6 +55,9 @@ class _TaskFormViewBuilderState
   TaskViewContext? get taskViewContext => TaskViewContext.form;
 
   @override
+  LovViewContext? get lovViewContext => null;
+
+  @override
   Future<bool> handleSaveOnPop() async {
     throw UnimplementedError("TODO: handleSaveOnPop");
   }
@@ -66,10 +69,8 @@ class _TaskFormViewBuilderState
   }
 
   @override
-  KeyEventResult handleFormMnemonicKeyEvent(
-    BuildContext context,
-    KeyEvent event,
-  ) {
+  KeyEventResult handleFormMnemonicKeyEvent(BuildContext context,
+      KeyEvent event,) {
     return _TaskMnemonicHandler.handleKeyEvent(
       context: context,
       task: widget.formModel.task,

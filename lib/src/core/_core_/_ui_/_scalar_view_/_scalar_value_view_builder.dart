@@ -64,6 +64,9 @@ class _ScalarValueViewBuilderState
   TaskViewContext? get taskViewContext => null;
 
   @override
+  LovViewContext? get lovViewContext => null;
+
+  @override
   Widget buildContent(BuildContext context) {
     return widget.build();
   }
@@ -89,8 +92,7 @@ class _ScalarValueViewBuilderState
 
   @override
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-    BuildContext context,
-  ) {
+      BuildContext context,) {
     return [
       QuickSuggestionBarUtils.createScalarErrorButton(
         context,

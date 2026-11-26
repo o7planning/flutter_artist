@@ -31,8 +31,7 @@ class _RegionDispatcher {
   /// matching [targetRegion] on the active route/layer, or `null` if none is
   /// currently visible or enabled.
   static _FocusableViewRegionState? findEligibleRegion(
-    ActiveFocusRegion targetRegion,
-  ) {
+      ActiveFocusRegion targetRegion,) {
     for (final region in _regions.reversed) {
       if (region.widget.regionInfo == targetRegion &&
           region.isEligibleForTraversal) {
