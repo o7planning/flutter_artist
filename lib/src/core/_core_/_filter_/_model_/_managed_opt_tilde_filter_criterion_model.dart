@@ -1,15 +1,13 @@
 part of '../../core.dart';
 
 abstract class ManagedOptTildeFilterCriterionModel<V>
-    extends TildeFilterCriterionModel<V> {
-  final ManagedOptTildeFilterCriterionModel? parent;
-
+    extends OptTildeFilterCriterionModel<V> {
   int _loadCount = 0;
 
   int get loadCount => _loadCount;
 
   ///
-  /// In most cases this value is [ManagedOptSelectionMode.single].
+  /// In most cases this value is [OptSelectionMode.single].
   /// For example a Dropdown that only allows selection of one element.
   ///
   /// IMPORTANT:
@@ -17,26 +15,19 @@ abstract class ManagedOptTildeFilterCriterionModel<V>
   /// Make sure you set the appropriate value for this property, otherwise an error will occur.
   /// For example: An error occurs when the library tries to set multiple selection values for the Dropdown.
   ///
-  final ManagedOptSelectionMode selectionMode;
-  final List<ManagedOptTildeFilterCriterionModel> _children;
-
-  List<ManagedOptTildeFilterCriterionModel> get children =>
-      List.unmodifiable(_children);
-
-  final DefaultSettingPolicy defaultSettingPolicy;
-  final String? parentMatchSuffix;
-
   ManagedOptTildeFilterCriterionModel._({
-    required this.parent,
+    required super.parent,
     required super.tildeCriterionName,
+    super.patchTildeCriterionName,
     required super.criterionName,
     required super.tildeSuffix,
-    required this.defaultSettingPolicy,
-    required this.parentMatchSuffix,
-    required List<ManagedOptTildeFilterCriterionModel> children,
-    required this.selectionMode,
-  }) : _children = [...children];
+    required super.defaultSettingPolicy,
+    required super.parentMatchSuffix,
+    required super.children,
+    required super.selectionMode,
+  });
 
+  @override
   void _updateTempValueCascade({
     required Map<String, dynamic> updateValues,
   }) {
@@ -49,7 +40,7 @@ abstract class ManagedOptTildeFilterCriterionModel<V>
       //
       bool isSame;
       if (_tempCurrentXData != null) {
-        if (selectionMode == ManagedOptSelectionMode.single) {
+        if (selectionMode == OptSelectionMode.single) {
           isSame = _tempCurrentXData!.isSame(
             item1: oldValue,
             item2: newValue,
@@ -65,7 +56,7 @@ abstract class ManagedOptTildeFilterCriterionModel<V>
       }
       //
       if (_tempCurrentXData == null || newValue == null || !isSame) {
-        for (ManagedOptTildeFilterCriterionModel childItem in children) {
+        for (OptTildeFilterCriterionModel childItem in children) {
           childItem._tempCurrentXData = null;
           updateValues[childItem.tildeCriterionName] = null;
           childItem._markTempDirty = true;
@@ -73,19 +64,10 @@ abstract class ManagedOptTildeFilterCriterionModel<V>
       }
     }
     //
-    for (ManagedOptTildeFilterCriterionModel childItem in children) {
+    for (OptTildeFilterCriterionModel childItem in children) {
       childItem._updateTempValueCascade(
         updateValues: updateValues,
       );
-    }
-  }
-
-  void _printTempInfoCascade({required int indentFactor}) {
-    print(
-        "${("- - - " *
-            indentFactor)} $tildeCriterionName >>> UpdateVal: $_candidateUpdateValue >>> tempCurrentXData: $_tempCurrentXData");
-    for (var child in children) {
-      child._printTempInfoCascade(indentFactor: indentFactor + 1);
     }
   }
 }

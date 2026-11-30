@@ -39,6 +39,9 @@ class _StageFormViewBuilderState
   }
 
   @override
+  BaseFormModel? get featureModel => widget.formModel;
+
+  @override
   BlockViewContext? get blockViewContext => null;
 
   @override
@@ -63,7 +66,7 @@ class _StageFormViewBuilderState
     if (!isValid) {
       return const ErrorMessageView(
         message:
-            'StageFormView and StageFormViewBuilder must be child widgets of ProzessStageFormViewSwitcher!',
+        'StageFormView and StageFormViewBuilder must be child widgets of ProzessStageFormViewSwitcher!',
       );
     }
     return super.buildContent(context);
@@ -102,10 +105,8 @@ class _StageFormViewBuilderState
   }
 
   @override
-  KeyEventResult handleFormMnemonicKeyEvent(
-    BuildContext context,
-    KeyEvent event,
-  ) {
+  KeyEventResult handleFormMnemonicKeyEvent(BuildContext context,
+      KeyEvent event,) {
     final switcherScope = _StageFormViewSwitcherScope.maybeOf(context);
     return _ProzessMnemonicHandler.handleKeyEvent(
       context: context,

@@ -54,6 +54,9 @@ class _TaskControlBarState extends _BaseControlBarState<
   }
 
   @override
+  Task? get featureModel => widget.task;
+
+  @override
   BlockViewContext? get blockViewContext => null;
 
   @override

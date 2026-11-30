@@ -12,7 +12,7 @@ class BlockFormEnablePrecheckUtils {
     required ITEM? currentItem,
     required bool checkAllow,
     required CheckAllowResult Function(ITEM validItem)
-        checkEditItemOnFormAllowed,
+    checkEditItemOnFormAllowed,
   }) {
     // 1. Priority 1: Check if the global executor is busy
     if (checkBusy && isBusy) {

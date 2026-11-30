@@ -7,7 +7,7 @@ part of '../_built_in_ui.dart';
 /// 1. **Inline**: Pass [columns] directly into the constructor.
 /// 2. **Reusable subclass**: Extend [DefaultTableLovView] and override [defineColumns].
 class DefaultTableLovView<ITEM extends Identifiable<Comparable>>
-    extends LovView<LovModel<Comparable, ITEM, FilterPatch, FilterCriteria>> {
+    extends LovView<LovModel<Comparable, ITEM, FilterCriteria>> {
   final List<LovColumn<ITEM>>? columns;
   final double headerHeight;
   final double rowHeight;
@@ -91,17 +91,18 @@ class DefaultTableLovView<ITEM extends Identifiable<Comparable>>
                 onChanged: lovModel.isEmpty
                     ? null
                     : (bool? checked) {
-                        if (checked == true) {
-                          lovModel.selectAllItems();
-                        } else {
-                          for (final item in lovModel.items) {
-                            lovModel.setSelectedItem(item, selected: false);
-                          }
-                        }
-                      },
+                  if (checked == true) {
+                    lovModel.selectAllItems();
+                  } else {
+                    for (final item in lovModel.items) {
+                      lovModel.setSelectedItem(item, selected: false);
+                    }
+                  }
+                },
               ),
             ),
-          ...cols.map((col) => _wrapColumnBox(
+          ...cols.map((col) =>
+              _wrapColumnBox(
                 col: col,
                 child: Align(
                   alignment: col.alignment,
@@ -127,7 +128,8 @@ class DefaultTableLovView<ITEM extends Identifiable<Comparable>>
 
     if (items.isEmpty) {
       if (lovModel.isQuerying) {
-        return const Center(child: CircularProgressIndicator());
+        // IMPORTANT: No need CircularProgressIndicator (Use Indicator of Overlay).
+        return const SizedBox();
       }
       return Center(
         child: Text(
@@ -140,11 +142,12 @@ class DefaultTableLovView<ITEM extends Identifiable<Comparable>>
     return ListView.separated(
       controller: scrollControllerOf(context),
       itemCount: items.length,
-      separatorBuilder: (_, __) => Divider(
-        height: 1,
-        thickness: 0.5,
-        color: context.faColors.divider.subtle,
-      ),
+      separatorBuilder: (_, __) =>
+          Divider(
+            height: 1,
+            thickness: 0.5,
+            color: context.faColors.divider.subtle,
+          ),
       itemBuilder: (BuildContext context, int index) {
         final ITEM item = items[index];
         final bool selected = lovModel.isSelectedItem(item);
@@ -170,8 +173,8 @@ class DefaultTableLovView<ITEM extends Identifiable<Comparable>>
     final Color rowColor = selected
         ? context.faColors.surface.item.selected
         : highlighted
-            ? context.faColors.surface.item.selected.withValues(alpha: 0.45)
-            : context.faColors.surface.item;
+        ? context.faColors.surface.item.selected.withValues(alpha: 0.45)
+        : context.faColors.surface.item;
 
     return Material(
       key: keyForItem(context, item),
@@ -216,19 +219,20 @@ class DefaultTableLovView<ITEM extends Identifiable<Comparable>>
                     },
                   ),
                 ),
-              ...cols.map((col) => _wrapColumnBox(
+              ...cols.map((col) =>
+                  _wrapColumnBox(
                     col: col,
                     child: Align(
                       alignment: col.alignment,
                       child: col.cellBuilder != null
                           ? col.cellBuilder!(context, item)
                           : Text(
-                              col.valueGetter!(item),
-                              style: col.cellStyle ??
-                                  const TextStyle(fontSize: 13),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                        col.valueGetter!(item),
+                        style: col.cellStyle ??
+                            const TextStyle(fontSize: 13),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   )),
             ],

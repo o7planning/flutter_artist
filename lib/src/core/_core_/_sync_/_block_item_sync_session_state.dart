@@ -9,10 +9,7 @@ class _BlockItemSyncSessionState<ID extends Comparable> extends Equatable
       ID, //
       Identifiable<ID>,
       Identifiable<ID>,
-      FilterPatch,
-      FilterCriteria,
-      CreationPreset,
-      FormPatch> block;
+      FilterCriteria> block;
 
   /// The specific item identity bound to this sync session.
   final ID _targetItemId;

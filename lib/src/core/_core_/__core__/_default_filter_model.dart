@@ -1,7 +1,6 @@
 part of '../core.dart';
 
-class _DefaultFilterModel
-    extends FilterModel<EmptyFilterPatch, EmptyFilterCriteria> {
+class _DefaultFilterModel extends FilterModel<EmptyFilterCriteria> {
   _DefaultFilterModel({
     required String name,
     required Shelf shelf,
@@ -16,7 +15,7 @@ class _DefaultFilterModel
     return FilterModelStructure(
       criteriaStructure: FilterCriteriaStructure(
         plainCriterionDefs: [],
-        managedOptCriterionDefs: [],
+        optCriterionDefs: [],
       ),
       conditionStructure: FilterConditionStructure(
         connector: FilterConnector.and,
@@ -29,45 +28,40 @@ class _DefaultFilterModel
   Future<ListXData?> performLoadManagedOptTildeCriterionXData({
     required String managedOptTildeCriterionName,
     required String managedOptCriterionBaseName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required Object? parentManagedOptTildeCriterionValue,
+    required Object? parentOptTildeCriterionValue,
+    required OptSelectionMode optSelectionMode,
   }) async {
     return null;
   }
 
   @override
-  OptValueWrap? extractPatchValueForManagedOptTildeCriterion({
-    required String managedOptTildeCriterionName,
-    required String managedOptCriterionBaseName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptTildeCriterionXData,
-    required EmptyFilterPatch filterPatch,
-    required Object? parentManagedOptTildeCriterionValue,
-  }) {
+  FilterPatch? buildDefaultFilterPatch() {
     return null;
   }
 
   @override
-  Map<String, PlainValueWrap?>? extractPatchValuesForPlainTildeCriteria({
-    required EmptyFilterPatch filterPatch,
-  }) {
-    return null;
+  Future<OptValueWrap> extractPatchValueForOptTildeCriterion({
+    required FilterPatchSource patchSource,
+    required String optTildeCriterionName,
+    required String optCriterionBaseName,
+    required String patchTildeCriterionName,
+    required Object? parentOptTildeCriterionValue,
+    required OptSelectionMode optSelectionMode,
+    required XData? optTildeCriterionXData,
+    required Object? patchValue,
+  }) async {
+    return OptValueWrap.ignore();
   }
 
   @override
-  OptValueWrap? specifyDefaultValueForManagedOptTildeCriterion({
-    required String managedOptTildeCriterionName,
-    required String managedOptCriterionBaseName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptTildeCriterionXData,
-    required Object? parentManagedOptTildeCriterionValue,
-  }) {
-    return null;
-  }
-
-  @override
-  Map<String, dynamic>? specifyDefaultValuesForPlainTildeCriteria() {
-    return null;
+  Future<PlainValueWrap> extractPatchValueForPlainTildeCriterion({
+    required FilterPatchSource patchSource,
+    required String tildeCriterionName,
+    required String criterionBaseName,
+    required String patchTildeCriterionName,
+    required Object? patchValue,
+  }) async {
+    return PlainValueWrap.ignore();
   }
 
   @override

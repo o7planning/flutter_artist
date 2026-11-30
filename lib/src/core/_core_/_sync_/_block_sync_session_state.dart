@@ -7,10 +7,7 @@ class _BlockSyncSessionState<ID extends Comparable> extends Equatable
       ID, //
       Identifiable<ID>,
       Identifiable<ID>,
-      FilterPatch,
-      FilterCriteria,
-      CreationPreset,
-      FormPatch> block;
+      FilterCriteria> block;
 
   final Comparable? _parentBlockItemId;
 

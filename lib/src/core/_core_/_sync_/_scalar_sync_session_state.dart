@@ -6,7 +6,6 @@ class _ScalarSyncSessionState<ID extends Comparable> extends Equatable
   final Scalar<
       Comparable, //
       Identifiable<Comparable>,
-      FilterPatch,
       FilterCriteria> scalar;
 
   @override

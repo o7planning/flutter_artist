@@ -1,6 +1,6 @@
 part of '_enums.dart';
 
-enum ManagedOptSelectionMode {
+enum OptSelectionMode {
   single,
   multi;
 }

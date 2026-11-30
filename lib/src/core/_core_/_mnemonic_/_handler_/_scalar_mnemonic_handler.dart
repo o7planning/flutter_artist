@@ -22,7 +22,7 @@ class _ScalarMnemonicHandler {
     }
 
     final MnemonicShortcut? shortcut =
-        _MnemonicDispatcher.resolveShortcut(event);
+    _MnemonicDispatcher.resolveShortcut(event);
     if (shortcut == null) {
       return KeyEventResult.ignored;
     }

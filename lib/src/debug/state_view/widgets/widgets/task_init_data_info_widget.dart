@@ -42,8 +42,8 @@ class TaskInitDataInfoWidget extends BaseInfoWidget {
       onPressed: task.initData == null
           ? null
           : (BuildContext context) {
-              task.showDebugInitDataInspector();
-            },
+        task.showDebugInitDataInspector();
+      },
     );
   }
 }

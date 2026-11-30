@@ -5,10 +5,7 @@ class _BlockDebugInfo<ID extends Comparable> {
       ID, //
       Identifiable<ID>,
       Identifiable<ID>,
-      FilterPatch,
-      FilterCriteria,
-      CreationPreset,
-      FormPatch> _block;
+      FilterCriteria> _block;
 
   int _lazyLoadCount = 0;
 
@@ -53,8 +50,7 @@ class _BlockDebugInfo<ID extends Comparable> {
   String get classParametersDefinition {
     return "<${_block.getItemIdType()}, ${_block.getItemType()}, ${_block
         .getItemDetailType()}, "
-        "${_block.getFilterPatchType()}, ${_block.getFilterCriteriaType()}, "
-        "${_block.getCreationPresetType()}, ${_block.getFormPatchType()}>";
+        "${_block.getFilterCriteriaType()}>";
   }
 
   Set<ID>? _lastPerformQueryItemIds;
@@ -79,10 +75,7 @@ class _BlockDebugInfo<ID extends Comparable> {
         ID, //
         Identifiable<ID>,
         Identifiable<ID>,
-        FilterPatch,
-        FilterCriteria,
-        CreationPreset,
-        FormPatch>
+        FilterCriteria>
     block,
   }) : _block = block;
 }

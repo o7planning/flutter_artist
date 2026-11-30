@@ -14,32 +14,32 @@ class DefaultListLovView<ITEM extends Identifiable<Comparable>>
   final String? Function(ITEM item)? subtitleGetter;
 
   final Widget Function(
-    BuildContext context,
-    ITEM item,
-    bool selected,
-    bool highlighted,
-  )? titleBuilder;
+      BuildContext context,
+      ITEM item,
+      bool selected,
+      bool highlighted,
+      )? titleBuilder;
 
   final Widget? Function(
-    BuildContext context,
-    ITEM item,
-    bool selected,
-    bool highlighted,
-  )? subtitleBuilder;
+      BuildContext context,
+      ITEM item,
+      bool selected,
+      bool highlighted,
+      )? subtitleBuilder;
 
   final Widget? Function(
-    BuildContext context,
-    ITEM item,
-    bool selected,
-    bool highlighted,
-  )? leadingBuilder;
+      BuildContext context,
+      ITEM item,
+      bool selected,
+      bool highlighted,
+      )? leadingBuilder;
 
   final Widget? Function(
-    BuildContext context,
-    ITEM item,
-    bool selected,
-    bool highlighted,
-  )? trailingBuilder;
+      BuildContext context,
+      ITEM item,
+      bool selected,
+      bool highlighted,
+      )? trailingBuilder;
 
   final TextStyle? titleStyle;
   final TextStyle? subtitleStyle;
@@ -81,29 +81,27 @@ class DefaultListLovView<ITEM extends Identifiable<Comparable>>
   }
 
   @override
-  Widget buildItemContent(
-    BuildContext context,
-    ITEM item,
-    bool selected,
-    bool highlighted,
-  ) {
+  Widget buildItemContent(BuildContext context,
+      ITEM item,
+      bool selected,
+      bool highlighted,) {
     final Widget? leading =
-        leadingBuilder?.call(context, item, selected, highlighted);
+    leadingBuilder?.call(context, item, selected, highlighted);
     final Widget? trailing =
-        trailingBuilder?.call(context, item, selected, highlighted);
+    trailingBuilder?.call(context, item, selected, highlighted);
 
     final Widget titleWidget = titleBuilder != null
         ? titleBuilder!(context, item, selected, highlighted)
         : Text(
-            getTitle(item),
-            style: titleStyle ??
-                TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-                ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          );
+      getTitle(item),
+      style: titleStyle ??
+          TextStyle(
+            fontSize: 13.5,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+          ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
 
     Widget? subtitleWidget;
     if (subtitleBuilder != null) {

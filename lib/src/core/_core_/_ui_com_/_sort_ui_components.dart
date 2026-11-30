@@ -219,7 +219,7 @@ class _SortUiComponents extends _UiComponents {
     final bool visibleCurrent = hasVisibleViews();
 
     if (isVisible) {
-      FlutterArtist._addRecentModule(sortModel.shelf);
+      FlutterArtist.userWorkspace._addRecentModule(sortModel.shelf);
     }
 
     if (!visibleOld && visibleCurrent) {

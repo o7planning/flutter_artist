@@ -3,11 +3,16 @@ import 'package:flutter/material.dart';
 import '../../core/_core_/core.dart';
 import '../__root_debug_view.dart';
 import '_debug_block_state_view.dart';
+import '_debug_process_state_view.dart';
 import '_debug_scalar_state_view.dart';
+import '_debug_task_state_view.dart';
 import 'options/_debug_block_options.dart';
 import 'options/_debug_form_options.dart';
 import 'options/_debug_pagination_options.dart';
+import 'options/_debug_process_options.dart';
 import 'options/_debug_scalar_options.dart';
+import 'options/_debug_stage_options.dart';
+import 'options/_debug_task_options.dart';
 
 class DebugShelfStateView extends StatelessWidget {
   final RootDebugController controller;

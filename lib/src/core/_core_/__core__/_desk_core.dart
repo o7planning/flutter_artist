@@ -11,30 +11,6 @@ class _DeskCore extends _Core {
   // ***************************************************************************
   // ***************************************************************************
 
-  void _collectGarbage() {
-    final now = FlutterArtist.clock.now();
-    //
-    final keys = _activityMap.keys.toList();
-    for (final key in keys) {
-      final activity = _activityMap[key];
-      if (activity == null) continue;
-      final orphanedAt = activity.orphanedAt;
-      if (orphanedAt == null) continue;
-
-      if (now.difference(orphanedAt).inMilliseconds >=
-          FlutterArtist.appConfig.garbageCollectionInterval.inMilliseconds) {
-        Activity? removedActivity = _activityMap.remove(key);
-        if (removedActivity != null) {
-          FlutterArtist._removeRecentModule(removedActivity);
-        }
-        print("Unmount $key");
-      }
-    }
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
   Activity? findActivityByName(String activityName) {
     return _activityMap[activityName];
   }
@@ -98,7 +74,7 @@ class _DeskCore extends _Core {
     if (creator == null) {
       throw DebugUtils.getFatalError(
           " - ERROR: '$activityName' not found. You need to call:\n "
-          " FlutterArtist.storage.desk.registerActivity(()=> $activityName())");
+              " FlutterArtist.storage.desk.registerActivity(()=> $activityName())");
     }
     activity = creator() as F;
     if (FlutterArtist._navigatorStated) {
@@ -155,23 +131,34 @@ class _DeskCore extends _Core {
   // ***************************************************************************
   // ***************************************************************************
 
+  void _checkToRemoveActivities() {
+    for (final Activity activity in _activityMap.values.toList()) {
+      _checkToRemoveActivity(activity);
+    }
+  }
+
+  // ***************************************************************************
+
   void _checkToRemoveActivity(Activity activity) {
     bool hasMountedUiComponent = activity.ui.hasMountedViews();
     if (!hasMountedUiComponent) {
       switch (activity.config.releasePolicy) {
         case ActivityReleasePolicy.retain:
           print(
-              "[FLUTTER_ARTIST] ---------> RETAIN_IN_MEMORY: ${getClassName(activity)}");
+              "[FLUTTER_ARTIST] ---------> RETAIN_IN_MEMORY: ${getClassName(
+                  activity)}");
           return;
         case ActivityReleasePolicy.unmount:
           print(
-              "[FLUTTER_ARTIST] ---------> MARK_TO_RELEASE_AND_PRUNE: ${getClassName(activity)} - ${DateTime.now()}");
+              "[FLUTTER_ARTIST] ---------> MARK_TO_RELEASE_AND_PRUNE: ${getClassName(
+                  activity)} - ${DateTime.now()}");
           activity._markAsOrphaned(true);
           return;
       }
     } else {
       print(
-          "[FLUTTER_ARTIST] ---------> SET ORPHANED FALSE: ${getClassName(activity)} - ${DateTime.now()}");
+          "[FLUTTER_ARTIST] ---------> SET ORPHANED FALSE: ${getClassName(
+              activity)} - ${DateTime.now()}");
       activity._markAsOrphaned(false);
     }
   }

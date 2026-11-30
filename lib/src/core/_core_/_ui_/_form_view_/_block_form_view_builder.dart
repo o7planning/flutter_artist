@@ -40,6 +40,9 @@ class _BlockFormViewBuilderState
   }
 
   @override
+  BlockFormModel? get featureModel => widget.formModel;
+
+  @override
   BlockViewContext? get blockViewContext => BlockViewContext.form;
 
   @override

@@ -53,6 +53,9 @@ class _FilterControlBarState extends _BaseControlBarState<
   }
 
   @override
+  FilterModel? get featureModel => widget.filterModel;
+
+  @override
   BlockViewContext? get blockViewContext => null;
 
   @override

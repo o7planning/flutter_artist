@@ -5,7 +5,7 @@ class BlockBackendActionPrecheckUtils {
   /// Evaluates whether executing a block backend action is permitted based on
   /// system busy state, block data state, and business permission rules.
   static Actionable<BlockBackendActionPrecheck>
-      checkBeforeExecuteBackendAction({
+  checkBeforeExecuteBackendAction({
     required bool checkBusy,
     required bool isBusy,
     required BlockDataState blockDataState,

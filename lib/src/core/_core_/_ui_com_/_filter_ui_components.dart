@@ -303,7 +303,7 @@ class _FilterUiComponents extends _UiComponents {
     final bool visibleCurrent = hasVisibleViews();
 
     if (isVisible) {
-      FlutterArtist._addRecentModule(filterModel.shelf);
+      FlutterArtist.userWorkspace._addRecentModule(filterModel.shelf);
     }
 
     if (!visibleOld && visibleCurrent) {
@@ -340,7 +340,7 @@ class _FilterUiComponents extends _UiComponents {
     final bool visibleCurrent = hasVisibleViews();
 
     if (isVisible) {
-      FlutterArtist._addRecentModule(filterModel.shelf);
+      FlutterArtist.userWorkspace._addRecentModule(filterModel.shelf);
     }
 
     if (!visibleOld && visibleCurrent) {

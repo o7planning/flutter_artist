@@ -1,20 +1,17 @@
 part of '../core.dart';
 
 class BlockCurrentItemModel<
-    ID extends Comparable,
-    ITEM extends Identifiable<ID>,
-    ITEM_DETAIL extends Identifiable<ID>,
-    FILTER_PATCH extends FilterPatch, // EmptyFilterPatch
-    FILTER_CRITERIA extends FilterCriteria, // EmptyFilterCriteria
-    CREATION_PRESET extends CreationPreset, // EmptyCreationPreset
-    FORM_PATCH extends FormPatch // EmptyFormPatch
-    > extends _Core {
+ID extends Comparable,
+ITEM extends Identifiable<ID>,
+ITEM_DETAIL extends Identifiable<ID>,
+FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
+> extends _Core {
   String get name => block.name;
 
   Shelf get shelf => block.shelf;
 
   _BlockCurrentData<ID, ITEM, ITEM_DETAIL> _currentData =
-      _BlockCurrentData.ofNull();
+  _BlockCurrentData.ofNull();
 
   ID? get currentItemId => _currentData._id;
 
@@ -49,16 +46,11 @@ class BlockCurrentItemModel<
       ID, //
       ITEM,
       ITEM_DETAIL,
-      FILTER_PATCH,
-      FILTER_CRITERIA,
-      CREATION_PRESET,
-      FORM_PATCH> block;
+      FILTER_CRITERIA> block;
 
   final BlockFormModel<
       ID, //
       ITEM_DETAIL,
-      CREATION_PRESET,
-      FORM_PATCH,
       FormOutput,
       AdditionalFormRelatedData>? formModel;
 
@@ -73,13 +65,12 @@ class BlockCurrentItemModel<
   // ***************************************************************************
 
   XBlockCurrentItemModel _createXBlockCurrentItemModel({
-    required XBlockFormModel<ID, ITEM_DETAIL, FORM_PATCH>? xBlockFormModel,
+    required XBlockFormModel<ID, ITEM_DETAIL>? xBlockFormModel,
   }) {
     return XBlockCurrentItemModel<
         ID, //
         ITEM,
-        ITEM_DETAIL,
-        FORM_PATCH>(
+        ITEM_DETAIL>(
       blockCurrentItemModel: this,
       xBlockFormModel: xBlockFormModel,
     );
@@ -149,7 +140,7 @@ class BlockCurrentItemModel<
       executionTrace.addInfo(
         codeId: "#086900",
         shortDesc:
-            "Transiting BlockItem dataState to stale for active item ID: $activeItemId",
+        "Transiting BlockItem dataState to stale for active item ID: $activeItemId",
       );
       _dataState = const BlockItemDataStateLoadedStale();
     }
@@ -168,10 +159,10 @@ class BlockCurrentItemModel<
     _currentData = id == null
         ? _BlockCurrentData.ofNull()
         : _BlockCurrentData(
-            id: id,
-            item: item!,
-            itemDetail: itemDetail!,
-          );
+      id: id,
+      item: item!,
+      itemDetail: itemDetail!,
+    );
     //
     final bool changed = oldId != id;
     //
@@ -218,7 +209,7 @@ class BlockCurrentItemModel<
 
     // 2. Resolve data types that this block listens to for currentItem reactions
     final Set<Type> currentItemReactionTypes =
-        block.getResolvedReactionDataTypes(
+    block.getResolvedReactionDataTypes(
       target: BlockReactionTarget.currentItem,
     );
 
@@ -268,7 +259,7 @@ class BlockCurrentItemModel<
           ? eventDataTypes
           : [],
       effectedItemIds:
-          effectedItemIds ?? (activeItemId != null ? [activeItemId] : []),
+      effectedItemIds ?? (activeItemId != null ? [activeItemId] : []),
     );
   }
 
@@ -287,7 +278,7 @@ class BlockCurrentItemModel<
   ///   and [formModel].
   @_ReturnExecutionUnitResultMethodAnnotation()
   Future<BlockPrepareItemEditResult<ID, ITEM, ITEM_DETAIL>>
-      __prepareFormToEditCurrentItem({
+  __prepareFormToEditCurrentItem({
     required ExecutionTrace executionTrace,
     required bool forceReload,
   }) async {
@@ -307,7 +298,7 @@ class BlockCurrentItemModel<
     );
 
     final Actionable<BlockItemEditPrecheck> actionable =
-        _checkBeforeEditCurrentItemOnForm(
+    _checkBeforeEditCurrentItemOnForm(
       checkBusy: checkBusyTrue,
       checkAllow: checkAllowTrue,
     );
@@ -358,7 +349,7 @@ class BlockCurrentItemModel<
       executionTrace.addInfo(
         codeId: "#078120",
         shortDesc:
-            "Both currentItemDetail and formModel are already loaded-fresh in edit mode -> skip reload and focus form.",
+        "Both currentItemDetail and formModel are already loaded-fresh in edit mode -> skip reload and focus form.",
       );
       _GlobalFocusGuard.requestFocusAfterExecution(
         ActiveFocusRegion(
@@ -381,15 +372,15 @@ class BlockCurrentItemModel<
     // Case 2 & 3: At least one of ItemDetail or FormModel needs to be loaded.
     final XShelf xShelf = _XShelfBlockSetItemAsCurrent(block: block);
     final thisXBlockCurrentItemModel =
-        xShelf.findXBlockCurrentItemModelByName(name)
-            as XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL, FORM_PATCH>;
-    final XBlockFormModel<ID, ITEM_DETAIL, FORM_PATCH> xBlockFormModel =
-        thisXBlockCurrentItemModel.xBlockFormModel!;
+    xShelf.findXBlockCurrentItemModelByName(name)
+    as XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>;
+    final XBlockFormModel<ID, ITEM_DETAIL> xBlockFormModel =
+    thisXBlockCurrentItemModel.xBlockFormModel!;
 
     xBlockFormModel.focusFlag = true;
 
-    BlockCurrentItemModelSetCurrentItemIntent<ID, ITEM, ITEM_DETAIL,
-        FORM_PATCH>? setItemIntent;
+    BlockCurrentItemModelSetCurrentItemIntent<ID, ITEM, ITEM_DETAIL>?
+    setItemIntent;
 
     if (needRefreshItem) {
       // Step 1 (Refresh ItemDetail) -> Step 2 (Load FormModel via directive)
@@ -397,12 +388,12 @@ class BlockCurrentItemModel<
       setItemIntent = thisXBlockCurrentItemModel
           ._createAndSetBlockCurrentItemModelExecutionIntentSetCurrentItem(
         setCurrentItemDirective:
-            BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm,
+        BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm,
         newQueriedList: const [],
         inputCandidateCurrItem: validTargetItem,
         forceReloadItem: true,
         formLoadHint:
-            forceReload ? FormLoadHint.force : FormLoadHint.forceIfNeed,
+        forceReload ? FormLoadHint.force : FormLoadHint.forceIfNeed,
       );
     } else {
       // ItemDetail is already fresh; only load FormModel directly.
@@ -462,11 +453,12 @@ class BlockCurrentItemModel<
   Future<void> _unitSetItemAsCurrent({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL, FORM_PATCH>
-        thisXBlockCurrentItemModel,
-    required final BlockCurrentItemModelSetCurrentItemIntent<ID, ITEM,
-            ITEM_DETAIL, FORM_PATCH>
-        executionIntent,
+    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>
+    thisXBlockCurrentItemModel,
+    required final BlockCurrentItemModelSetCurrentItemIntent<ID,
+        ITEM,
+        ITEM_DETAIL>
+    executionIntent,
   }) async {
     __assertThisXBlockCurrentItemModel(thisXBlockCurrentItemModel);
 
@@ -483,7 +475,8 @@ class BlockCurrentItemModel<
     executionTrace.addInfo(
       codeId: "#028000",
       shortDesc:
-          "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()}.",
+      "${debugObjHtml(this)} -> Begin ${executionUnitType
+          .asDebugExecutionUnit()}.",
       parameters: {
         "inputCandidateCurrItem": inputCandidateCurrItem,
         "newQueriedList": newQueriedList,
@@ -496,7 +489,8 @@ class BlockCurrentItemModel<
       executionTrace.addInfo(
         codeId: "#028020",
         shortDesc:
-            "${debugObjHtml(formModel)} -> set <b>manualDirty</b> to ${debugObjHtml(manualDirty)}.",
+        "${debugObjHtml(formModel)} -> set <b>manualDirty</b> to ${debugObjHtml(
+            manualDirty)}.",
       );
       formModel?._formModelStructure._setManualDirty(manualDirty);
     }
@@ -539,7 +533,8 @@ class BlockCurrentItemModel<
         executionTrace.addInfo(
           codeId: "#028120",
           shortDesc:
-              "inputCandidateCurrItem: ${debugObjHtml(inputCandidateCurrItem)} not in the list items of the block.",
+          "inputCandidateCurrItem: ${debugObjHtml(
+              inputCandidateCurrItem)} not in the list items of the block.",
         );
         candidateCurrItem = null;
       } else {
@@ -563,8 +558,11 @@ class BlockCurrentItemModel<
       executionTrace.addInfo(
         codeId: "#028080",
         shortDesc:
-            "${debugObjHtml(this)} has no item -> clear all data in child blocks and set them to <b>none</b>."
-            "${block._childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
+        "${debugObjHtml(
+            this)} has no item -> clear all data in child blocks and set them to <b>none</b>."
+            "${block._childBlocks.isEmpty
+            ? '\n   ** No children -> Nothing to do!'
+            : ''}",
       );
 
       // Record transition to null as there are no items available
@@ -602,7 +600,7 @@ class BlockCurrentItemModel<
     // OK, now candidateCurrItem is NOT NULL.
     //
     final bool isCandidateCurrentItemInNewQueriedList =
-        FaItemsUtils.isListContainItem<ITEM, ID>(
+    FaItemsUtils.isListContainItem<ITEM, ID>(
       targetList: newQueriedList,
       item: candidateCurrItem,
       getItemId: block._getItemIdInternal,
@@ -653,13 +651,13 @@ class BlockCurrentItemModel<
         "unifiedItemRefreshPolicy": effectiveConfig.unifiedItemRefreshPolicy,
         "setCurrentItemDirective": executionIntent.setCurrentItemDirective,
         "isCandidateCurrentItemInNewQueriedList":
-            isCandidateCurrentItemInNewQueriedList,
+        isCandidateCurrentItemInNewQueriedList,
         "isCandidateItemDifferentFromCurrent": currItemMaybeChanged,
       },
     );
     //
     final BlockCurrentItemPlan blkState =
-        BlockCurrentItemResolver.resolveCurrentItem(
+    BlockCurrentItemResolver.resolveCurrentItem(
       executionTrace: executionTrace,
       debug: false,
       thisXBlock: thisXBlock,
@@ -672,7 +670,7 @@ class BlockCurrentItemModel<
       unifiedItemRefreshPolicy: effectiveConfig.unifiedItemRefreshPolicy,
       setCurrentItemDirective: executionIntent.setCurrentItemDirective,
       isCandidateCurrentItemInNewQueriedList:
-          isCandidateCurrentItemInNewQueriedList,
+      isCandidateCurrentItemInNewQueriedList,
       isCandidateItemDifferentFromCurrent: currItemMaybeChanged,
     );
     //
@@ -686,7 +684,7 @@ class BlockCurrentItemModel<
       executionTrace.addInfo(
         codeId: "#028670",
         shortDesc:
-            "@candidateItemAccepted: <b>false</b> --> Clean all data of child blocks and set them to none.",
+        "@candidateItemAccepted: <b>false</b> --> Clean all data of child blocks and set them to none.",
       );
       // Record candidate rejection step
       blockSetCurrentItemResult.recordCurrentTransition(
@@ -741,7 +739,7 @@ class BlockCurrentItemModel<
         "candidateCurrItem": candidateCurrItem,
         "isCandidateIsCurrent": isCandidateIsCurrent,
         "isCandidateCurrentItemInNewQueriedList":
-            isCandidateCurrentItemInNewQueriedList,
+        isCandidateCurrentItemInNewQueriedList,
         "absentItemContextPolicy": effectiveConfig.absentItemContextPolicy,
       },
     );
@@ -759,17 +757,18 @@ class BlockCurrentItemModel<
       executionTrace.addInfo(
         codeId: "#028800",
         shortDesc:
-            "The candidate ${debugObjHtml(candidateCurrItem)} will not need to be reloaded.",
+        "The candidate ${debugObjHtml(
+            candidateCurrItem)} will not need to be reloaded.",
       );
       final ITEM? candidateCurrItemInNewQueriedList =
-          FaItemsUtils.findItemInList(
+      FaItemsUtils.findItemInList(
         item: candidateCurrItem,
         targetList: executionIntent.newQueriedList,
         getItemId: block._getItemIdInternal,
       );
       if (ITEM == ITEM_DETAIL && candidateCurrItemInNewQueriedList != null) {
         refreshedCurrentItemDetail =
-            candidateCurrItemInNewQueriedList as ITEM_DETAIL;
+        candidateCurrItemInNewQueriedList as ITEM_DETAIL;
       }
     }
     // forceReloadItem
@@ -777,7 +776,7 @@ class BlockCurrentItemModel<
       itemRefreshed = true;
       String? methodName;
       final _BlockCurrentData? loadedCoupleItem =
-          thisXBlock._getRecentLoadedItem(
+      thisXBlock._getRecentLoadedItem(
         itemId: candidateCurrItemId,
       );
       refreshedCurrentItemDetail = loadedCoupleItem?._itemDetail;
@@ -812,7 +811,8 @@ class BlockCurrentItemModel<
           executionTrace.addInfo(
             codeId: "#028920",
             shortDesc:
-                "Result --> @refreshedCurrentItemDetail: ${debugObjHtml(refreshedCurrentItemDetail)}.",
+            "Result --> @refreshedCurrentItemDetail: ${debugObjHtml(
+                refreshedCurrentItemDetail)}.",
           );
         } catch (e, stackTrace) {
           final ErrorInfo errorInfo = _handleError(
@@ -842,7 +842,8 @@ class BlockCurrentItemModel<
           executionTrace.addInfo(
             codeId: "#029000",
             shortDesc:
-                "The ${debugObjHtml(this)}.$methodName() method was called with an error!",
+            "The ${debugObjHtml(
+                this)}.$methodName() method was called with an error!",
             errorInfo: errorInfo,
           );
           return;
@@ -864,7 +865,8 @@ class BlockCurrentItemModel<
       executionTrace.addInfo(
         codeId: "#029040",
         shortDesc:
-            "Candidate ${debugObjHtml(candidateCurrItem)} seems to have been deleted from the system "
+        "Candidate ${debugObjHtml(
+            candidateCurrItem)} seems to have been deleted from the system "
             "--> remove it from the block..",
       );
 
@@ -902,7 +904,8 @@ class BlockCurrentItemModel<
         executionTrace.addInfo(
           codeId: "#029100",
           shortDesc:
-              "Found new candidate ${debugObjHtml(siblingItem)} --> set it as current.",
+          "Found new candidate ${debugObjHtml(
+              siblingItem)} --> set it as current.",
         );
 
         blockSetCurrentItemResult.recordCurrentTransition(
@@ -918,7 +921,7 @@ class BlockCurrentItemModel<
           newQueriedList: executionIntent.newQueriedList,
           inputCandidateCurrItem: siblingItem,
           forceReloadItem:
-              !isCandidateIsCurrent && executionIntent.forceReloadItem,
+          !isCandidateIsCurrent && executionIntent.forceReloadItem,
           formLoadHint: null,
         );
         return;
@@ -942,7 +945,7 @@ class BlockCurrentItemModel<
           executionTrace.addInfo(
             codeId: "#029200",
             shortDesc:
-                "Set ${debugObjHtml(formModel!)} dataState to <b>none</b>.",
+            "Set ${debugObjHtml(formModel!)} dataState to <b>none</b>.",
           );
           formModel!
               ._clearDataWithDataState(formDataState: FormDataStateNone());
@@ -951,8 +954,10 @@ class BlockCurrentItemModel<
         executionTrace.addInfo(
           codeId: "#029220",
           shortDesc:
-              "Clear all data in child blocks and set them to <b>none</b>."
-              "${block._childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
+          "Clear all data in child blocks and set them to <b>none</b>."
+              "${block._childBlocks.isEmpty
+              ? '\n   ** No children -> Nothing to do!'
+              : ''}",
         );
 
         for (final child in thisXBlock.childXBlocks) {
@@ -988,7 +993,8 @@ class BlockCurrentItemModel<
           caller: this,
           methodName: methodName,
           suffixShortDesc:
-              "To convert <b>ITEM_DETAIL</b> to <b>ITEM</b>, ${debugObjHtml(refreshedCurrentItemDetail)} --> ${block._debugItemTypeHtml()}.",
+          "To convert <b>ITEM_DETAIL</b> to <b>ITEM</b>, ${debugObjHtml(
+              refreshedCurrentItemDetail)} --> ${block._debugItemTypeHtml()}.",
         );
 
         candidateCurrItem = block._convertItemDetailToItem(
@@ -1027,7 +1033,8 @@ class BlockCurrentItemModel<
         executionTrace.addInfo(
           codeId: "#029440",
           shortDesc:
-              "The ${debugObjHtml(this)}.$methodName() method was called with an error!",
+          "The ${debugObjHtml(
+              this)}.$methodName() method was called with an error!",
           errorInfo: errorInfo,
         );
         return;
@@ -1077,7 +1084,7 @@ class BlockCurrentItemModel<
         executionTrace.addInfo(
           codeId: "#029520",
           shortDesc:
-              "Current Item Changed/Queried --> Clear form and set to Pending.",
+          "Current Item Changed/Queried --> Clear form and set to Pending.",
         );
         formModel!._clearDataWithDataState(
           formDataState: FormDataStatePending(),
@@ -1088,7 +1095,7 @@ class BlockCurrentItemModel<
           shortDesc: "Current Item Refreshed --> Set Form to Stale.",
         );
         final newFormDataState =
-            BlockFormDataStateUtils.calculateNewLazyDataState(
+        BlockFormDataStateUtils.calculateNewLazyDataState(
           currentFormDataState: formModel!.dataState,
           hasCurrentItem: true,
           currentItemChanged: false,
@@ -1125,8 +1132,10 @@ class BlockCurrentItemModel<
       executionTrace.addInfo(
         codeId: "#029640",
         shortDesc:
-            "The <b>currentItem</b> has changed --> clear all data in child blocks and set them to <b>pending</b>."
-            "${block._childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
+        "The <b>currentItem</b> has changed --> clear all data in child blocks and set them to <b>pending</b>."
+            "${block._childBlocks.isEmpty
+            ? '\n   ** No children -> Nothing to do!'
+            : ''}",
       );
 
       for (final child in thisXBlock.childXBlocks) {
@@ -1150,24 +1159,24 @@ class BlockCurrentItemModel<
   Future<void> _unitClearCurrentItem({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL, FORM_PATCH>
-        thisXBlockCurrentItemModel,
+    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>
+    thisXBlockCurrentItemModel,
     required BlockCurrentItemModelClearCurrentItemIntent<
-            ID, //
-            ITEM,
-            ITEM_DETAIL,
-            FORM_PATCH>
-        executionIntent,
+        ID, //
+        ITEM,
+        ITEM_DETAIL>
+    executionIntent,
   }) async {
     __assertThisXBlockCurrentItemModel(thisXBlockCurrentItemModel);
     thisXBlockCurrentItemModel
         ._createAndSetBlockCurrentItemModelExecutionIntentDone(
-            lastIntentInfo: "Clear Current Item");
+        lastIntentInfo: "Clear Current Item");
     //
     executionTrace.addInfo(
       codeId: "#013000",
       shortDesc:
-          "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()}",
+      "${debugObjHtml(this)} -> Begin ${executionUnitType
+          .asDebugExecutionUnit()}",
     );
     //
     executionTrace.addInfo(
@@ -1190,7 +1199,7 @@ class BlockCurrentItemModel<
       executionTrace.addInfo(
         codeId: "#013200",
         shortDesc:
-            "${debugObjHtml(formModel)} clear data and set state to <b>none</b>.",
+        "${debugObjHtml(formModel)} clear data and set state to <b>none</b>.",
       );
       formModel!._clearDataWithDataState(formDataState: FormDataStateNone());
     }
@@ -1198,7 +1207,9 @@ class BlockCurrentItemModel<
     executionTrace.addInfo(
       codeId: "#013400",
       shortDesc: "Clear data of all child blocks and set them to <b>none</b>."
-          "${block._childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
+          "${block._childBlocks.isEmpty
+          ? '\n   ** No children -> Nothing to do!'
+          : ''}",
     );
     // Test Case: [38b].
     block._clearAllChildrenBlocksToNone(
@@ -1214,11 +1225,12 @@ class BlockCurrentItemModel<
   Future<bool> _unitPrepareFormToCreateItem({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL, FORM_PATCH>
-        thisXBlockCurrentItemModel,
-    required BlockCurrentItemModelPrepareFormToCreateItemIntent<ID, ITEM,
-            ITEM_DETAIL, FORM_PATCH>
-        executionIntent,
+    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>
+    thisXBlockCurrentItemModel,
+    required BlockCurrentItemModelPrepareFormToCreateItemIntent<ID,
+        ITEM,
+        ITEM_DETAIL>
+    executionIntent,
   }) async {
     __assertThisXBlockCurrentItemModel(thisXBlockCurrentItemModel);
     thisXBlockCurrentItemModel
@@ -1258,7 +1270,9 @@ class BlockCurrentItemModel<
     executionTrace.addInfo(
       codeId: "#004040",
       shortDesc: "Clear all data of child blocks and set them to <b>none</b>."
-          "${block._childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
+          "${block._childBlocks.isEmpty
+          ? '\n   ** No children -> Nothing to do!'
+          : ''}",
     );
     block._clearAllChildrenBlocksToNone(
       thisXBlock: thisXBlockCurrentItemModel.xBlock,
@@ -1292,7 +1306,7 @@ class BlockCurrentItemModel<
         },
       );
 
-      // Delegate form initialization directly to the form model (creationPreset is resolved polymorphically)
+      // Delegate form initialization directly to the form model.
       success = await formModel!._startNewFormActivity(
         executionTrace: executionTrace,
         formPatch: executionIntent.formPatch,
@@ -1304,7 +1318,8 @@ class BlockCurrentItemModel<
         executionTrace.addInfo(
           codeId: "#004120",
           shortDesc:
-              "${debugObjHtml(formModel)} manually set dirty to ${executionIntent.initDirty}.",
+          "${debugObjHtml(formModel)} manually set dirty to ${executionIntent
+              .initDirty}.",
         );
         formModel!._formModelStructure
             ._setManualDirty(executionIntent.initDirty);
@@ -1350,7 +1365,7 @@ class BlockCurrentItemModel<
   @_BlockRefreshCurrentItemAnnotation()
   @_ReturnExecutionUnitResultMethodAnnotation()
   Future<BlockRefreshCurrentItemResult<ID, ITEM, ITEM_DETAIL>>
-      __refreshCurrentItem({
+  __refreshCurrentItem({
     required ExecutionTrace executionTrace,
     required FormContextAvailability formContextAvailability,
   }) async {
@@ -1368,7 +1383,7 @@ class BlockCurrentItemModel<
     );
 
     final Actionable<BlockRefreshCurrentItemPrecheck> actionable =
-        _checkBeforeRefreshCurrentItem(
+    _checkBeforeRefreshCurrentItem(
       checkBusy: checkBusyTrue,
     );
 
@@ -1391,14 +1406,15 @@ class BlockCurrentItemModel<
     }
 
     final BlockSetCurrentItemResult<ID, ITEM, ITEM_DETAIL> internalResult =
-        await __dispatchSetItemAsCurrentAfterPrecheck(
+    await __dispatchSetItemAsCurrentAfterPrecheck(
       executionTrace: executionTrace,
       item: targetItem!,
       forceLoadItem: true,
       formContextAvailability: formContextAvailability,
     );
 
-    return BlockRefreshCurrentItemResult<ID, ITEM,
+    return BlockRefreshCurrentItemResult<ID,
+        ITEM,
         ITEM_DETAIL>._fromSetCurrentItemResult(internalResult);
   }
 
@@ -1408,7 +1424,7 @@ class BlockCurrentItemModel<
   @_BlockSetItemAsCurrentAnnotation()
   @_ReturnExecutionUnitResultMethodAnnotation()
   Future<BlockSetCurrentItemResult<ID, ITEM, ITEM_DETAIL>>
-      __refreshItemAndSetAsCurrent({
+  __refreshItemAndSetAsCurrent({
     required ExecutionTrace executionTrace,
     required String methodName,
     required ITEM? item,
@@ -1420,14 +1436,15 @@ class BlockCurrentItemModel<
         formContextAvailability == FormContextAvailability.assumeAvailable &&
             formModel != null;
     final BlockSetCurrentItemDirective setCurrentItemDirective =
-        effectiveWithFormContext
-            ? BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm
-            : BlockSetCurrentItemDirective.setAnItemAsCurrent;
+    effectiveWithFormContext
+        ? BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm
+        : BlockSetCurrentItemDirective.setAnItemAsCurrent;
 
     executionTrace.addInfo(
       codeId: "#069000",
       shortDesc:
-          "Calculated > @setCurrentItemDirective: ${debugObjHtml(setCurrentItemDirective)}",
+      "Calculated > @setCurrentItemDirective: ${debugObjHtml(
+          setCurrentItemDirective)}",
     );
 
     final bool checkBusyTrue = true;
@@ -1443,7 +1460,7 @@ class BlockCurrentItemModel<
     );
 
     final Actionable<BlockSetCurrentItemPrecheck> actionable =
-        _checkBeforeSetItemAsCurrent(
+    _checkBeforeSetItemAsCurrent(
       item: item,
       errCodeIfItemIsNull: errCodeIfItemIsNull,
       checkBusy: checkBusyTrue,
@@ -1485,7 +1502,7 @@ class BlockCurrentItemModel<
   /// and this block has a [formModel], the execution
   /// behaves as if a [BlockFormView] is actively visible (using [FormLoadHint.forceIfNeed]).
   Future<BlockSetCurrentItemResult<ID, ITEM, ITEM_DETAIL>>
-      __dispatchSetItemAsCurrentAfterPrecheck({
+  __dispatchSetItemAsCurrentAfterPrecheck({
     required ExecutionTrace executionTrace,
     required ITEM item,
     required bool forceLoadItem,
@@ -1495,9 +1512,9 @@ class BlockCurrentItemModel<
         formContextAvailability == FormContextAvailability.assumeAvailable &&
             formModel != null;
     final BlockSetCurrentItemDirective setCurrentItemDirective =
-        effectiveWithFormContext
-            ? BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm
-            : BlockSetCurrentItemDirective.setAnItemAsCurrent;
+    effectiveWithFormContext
+        ? BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm
+        : BlockSetCurrentItemDirective.setAnItemAsCurrent;
 
     executionTrace.addInfo(
       codeId: "#069300",
@@ -1506,8 +1523,8 @@ class BlockCurrentItemModel<
 
     final XShelf xShelf = _XShelfBlockSetItemAsCurrent(block: block);
     final thisXBlockCurrentItemModel =
-        xShelf.findXBlockCurrentItemModelByName(name)
-            as XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL, FORM_PATCH>;
+    xShelf.findXBlockCurrentItemModelByName(name)
+    as XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>;
 
     final executionIntent = thisXBlockCurrentItemModel
         ._createAndSetBlockCurrentItemModelExecutionIntentSetCurrentItem(
@@ -1724,7 +1741,8 @@ class BlockCurrentItemModel<
     if (thisXBlockCurrentItemModel.blockCurrentItemModel != this ||
         thisXBlockCurrentItemModel.name != name) {
       String message =
-          "Error Assert BlockCurrentItemModel: ${thisXBlockCurrentItemModel.blockCurrentItemModel} - $this";
+          "Error Assert BlockCurrentItemModel: ${thisXBlockCurrentItemModel
+          .blockCurrentItemModel} - $this";
       print("FATAL ERROR: $message");
       throw message;
     }

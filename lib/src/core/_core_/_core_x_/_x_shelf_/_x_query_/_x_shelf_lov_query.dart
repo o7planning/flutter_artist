@@ -7,9 +7,9 @@ class _XShelfLovQuery extends _XShelfBaseQuery {
     required Pageable? pageable,
     required ListUpdateStrategy? listUpdateStrategy,
   }) : super(
-          xShelfType: XShelfType.lovQuery,
-          shelf: lovModel.shelf,
-        ) {
+    xShelfType: XShelfType.lovQuery,
+    shelf: lovModel.shelf,
+  ) {
     _updateQueryStateFromFilterModelAndFilterPatch(
       filterModel: lovModel.ownedOrDefaultFilterModel,
       filterPatch: filterPatch,

@@ -5,10 +5,7 @@ abstract interface class DebugBlockSyncSessionState<ID extends Comparable> {
       ID, //
       Identifiable<ID>,
       Identifiable<ID>,
-      FilterPatch,
-      FilterCriteria,
-      CreationPreset,
-      FormPatch> get block;
+      FilterCriteria> get block;
 
   Comparable? get parentBlockItemId;
 

@@ -31,7 +31,7 @@ class FilterModelStructureCriteriaBaseView extends StatefulWidget {
 class FilterModelStructureCriteriaBaseViewState
     extends State<FilterModelStructureCriteriaBaseView> {
   final MultiSplitViewController _splitViewController =
-      MultiSplitViewController();
+  MultiSplitViewController();
   TreeViewController<dynamic, TreeNode<dynamic>>? _treeViewController;
   late TreeNode<dynamic> rootTreeNode;
   TreeNode<dynamic>? _currentNode;
@@ -67,15 +67,16 @@ class FilterModelStructureCriteriaBaseViewState
       parent: null,
     );
     _currentNode = filterModelNode;
-    rootTreeNode = TreeNode.root()..add(filterModelNode);
+    rootTreeNode = TreeNode.root()
+      ..add(filterModelNode);
     //
     FilterModelStructure structure = widget.filterModel.filterModelStructure;
     //
-    List<ManagedOptFilterCriterionDef> rootManagedOptCriterion =
-        structure.criteriaStructure.managedOptCriterionDefs;
-    for (ManagedOptFilterCriterionDef managedOptCriterion
-        in rootManagedOptCriterion) {
-      _addManagedOptCriterionCascade(filterModelNode, managedOptCriterion);
+    // Traverse all root option criterion definitions (ManagedOpt + LookupOpt)
+    List<OptFilterCriterionDef> rootOptCriteria =
+        structure.criteriaStructure.allRootOptCriterionDefs;
+    for (OptFilterCriterionDef optCriterion in rootOptCriteria) {
+      _addOptCriterionCascade(filterModelNode, optCriterion);
     }
     List<PlainFilterCriterionDef> plainCriteria =
         structure.criteriaStructure.plainCriterionDefs;
@@ -87,7 +88,9 @@ class FilterModelStructureCriteriaBaseViewState
   }
 
   Widget _buildRight() {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = Theme
+        .of(context)
+        .colorScheme;
 
     if (_currentNode == null) {
       return Center(
@@ -160,8 +163,7 @@ class FilterModelStructureCriteriaBaseViewState
           width: 15,
         ),
         onTreeReady: (
-          TreeViewController<dynamic, TreeNode<dynamic>> controller,
-        ) {
+            TreeViewController<dynamic, TreeNode<dynamic>> controller,) {
           _treeViewController = controller;
           controller.expandAllChildren(rootTreeNode);
         },
@@ -170,7 +172,7 @@ class FilterModelStructureCriteriaBaseViewState
           dynamic data = node.data;
           String title;
           String? tooltip;
-          bool isManagedOpt = false;
+          bool isOpt = false;
           bool isMultiSelection = false;
           IconData prefixIconData;
 
@@ -180,20 +182,24 @@ class FilterModelStructureCriteriaBaseViewState
           } else if (data is PlainFilterCriterionDef) {
             title = data.criterionBaseName;
             tooltip =
-                "${getClassNameWithoutGenerics(data)}<${data.dataType.toString()}> ${data.criterionBaseName}";
+            "${getClassNameWithoutGenerics(data)}<${data.dataType
+                .toString()}>${data.criterionBaseName}";
             prefixIconData = FaIconConstants.plainPropOrCriterionIconData;
             //
-            isManagedOpt = false;
+            isOpt = false;
             isMultiSelection = false;
-          } else if (data is ManagedOptFilterCriterionDef) {
+          } else if (data is OptFilterCriterionDef) {
             title = data.criterionBaseName;
             tooltip =
-                "${getClassNameWithoutGenerics(data)}<${data.dataType.toString()}> ${data.criterionBaseName}";
-            prefixIconData = FaIconConstants.managedPropOrCriterionIconData;
+            "${getClassNameWithoutGenerics(data)}<${data.dataType
+                .toString()}>${data.criterionBaseName}";
+            prefixIconData = data is ManagedOptFilterCriterionDef
+                ? FaIconConstants.managedPropOrCriterionIconData
+                : Icons.manage_search;
             //
-            isManagedOpt = true;
+            isOpt = true;
             isMultiSelection =
-                data.selectionMode == ManagedOptSelectionMode.multi;
+                data.selectionMode == OptSelectionMode.multi;
           } else {
             prefixIconData = FaIconConstants.unknownIconData;
             title = "UNKNOWN";
@@ -218,7 +224,7 @@ class FilterModelStructureCriteriaBaseViewState
                         ? colorScheme.primary
                         : colorScheme.onSurface.withValues(alpha: 0.7),
                   ),
-                  SizedBox(width: 5),
+                  const SizedBox(width: 5),
                   Expanded(
                     child: Tooltip(
                       message: tooltip ?? "",
@@ -237,9 +243,8 @@ class FilterModelStructureCriteriaBaseViewState
                       ),
                     ),
                   ),
-                  if (isManagedOpt && isMultiSelection)
-                    const SizedBox(width: 5),
-                  if (isManagedOpt && isMultiSelection)
+                  if (isOpt && isMultiSelection) const SizedBox(width: 5),
+                  if (isOpt && isMultiSelection)
                     Tooltip(
                       message: "Multi Selection",
                       child: Icon(
@@ -265,22 +270,25 @@ class FilterModelStructureCriteriaBaseViewState
     );
   }
 
-  void _addManagedOptCriterionCascade(
-      TreeNode currentNode, ManagedOptFilterCriterionDef managedOptCriterion) {
+  /// Recursively adds an option criterion definition node (ManagedOpt or LookupOpt).
+  void _addOptCriterionCascade(TreeNode currentNode,
+      OptFilterCriterionDef optCriterion,) {
+    final String keyPrefix = optCriterion is ManagedOptFilterCriterionDef
+        ? "ManagedOptCriterion"
+        : "LookupOptCriterion";
     TreeNode childNode = TreeNode(
-      key: "ManagedOptCriterion-${managedOptCriterion.criterionBaseName}",
-      data: managedOptCriterion,
+      key: "$keyPrefix-${optCriterion.criterionBaseName}",
+      data: optCriterion,
     );
     //
     currentNode.add(childNode);
-    for (ManagedOptFilterCriterionDef childManagedOptCriterion
-        in managedOptCriterion.children) {
-      _addManagedOptCriterionCascade(childNode, childManagedOptCriterion);
+    for (OptFilterCriterionDef childOptCriterion in optCriterion.children) {
+      _addOptCriterionCascade(childNode, childOptCriterion);
     }
   }
 
-  void _addPlainCriterion(
-      TreeNode currentNode, PlainFilterCriterionDef plainCriterion) {
+  void _addPlainCriterion(TreeNode currentNode,
+      PlainFilterCriterionDef plainCriterion,) {
     TreeNode childNode = TreeNode(
       key: "PlainCriterion-${plainCriterion.criterionBaseName}",
       data: plainCriterion,

@@ -1,8 +1,7 @@
 part of '__built_in_model.dart';
 
 // Example: [14809].
-class IntIdFilterModel
-    extends FilterModel<IntIdFilterPatch, IntIdFilterCriteria> {
+class IntIdFilterModel extends FilterModel<IntIdFilterCriteria> {
   final int? _idValue;
 
   IntIdFilterModel({int? idValue}) : _idValue = idValue;
@@ -14,7 +13,7 @@ class IntIdFilterModel
         plainCriterionDefs: [
           PlainFilterCriterionDef<int>(criterionBaseName: 'id'),
         ],
-        managedOptCriterionDefs: [],
+        optCriterionDefs: [],
       ),
       conditionStructure: FilterConditionStructure(
         connector: FilterConnector.and,
@@ -32,49 +31,45 @@ class IntIdFilterModel
   Future<XData?> performLoadManagedOptTildeCriterionXData({
     required String managedOptTildeCriterionName,
     required String managedOptCriterionBaseName,
-    required Object? parentManagedOptTildeCriterionValue,
-    required ManagedOptSelectionMode managedOptSelectionMode,
+    required Object? parentOptTildeCriterionValue,
+    required OptSelectionMode optSelectionMode,
   }) async {
     return null;
   }
 
   @override
-  OptValueWrap? extractPatchValueForManagedOptTildeCriterion({
-    required String managedOptTildeCriterionName,
-    required String managedOptCriterionBaseName,
-    required Object? parentManagedOptTildeCriterionValue,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptTildeCriterionXData,
-    required IntIdFilterPatch filterPatch,
-  }) {
-    return null;
-  }
-
-  @override
-  Map<String, PlainValueWrap?>? extractPatchValuesForPlainTildeCriteria({
-    required IntIdFilterPatch filterPatch,
-  }) {
-    return {
-      "id$tildeSymbol": PlainValueWrap.of(filterPatch.idValue),
-    };
-  }
-
-  @override
-  OptValueWrap? specifyDefaultValueForManagedOptTildeCriterion({
-    required String managedOptTildeCriterionName,
-    required String managedOptCriterionBaseName,
-    required Object? parentManagedOptTildeCriterionValue,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptTildeCriterionXData,
-  }) {
-    return null;
-  }
-
-  @override
-  Map<String, dynamic>? specifyDefaultValuesForPlainTildeCriteria() {
-    return {
+  FilterPatch? buildDefaultFilterPatch() {
+    if (_idValue == null) {
+      return null;
+    }
+    return MapFilterPatch.fromValues({
       "id$tildeSymbol": _idValue,
-    };
+    });
+  }
+
+  @override
+  Future<OptValueWrap> extractPatchValueForOptTildeCriterion({
+    required FilterPatchSource patchSource,
+    required String optTildeCriterionName,
+    required String optCriterionBaseName,
+    required String patchTildeCriterionName,
+    required Object? parentOptTildeCriterionValue,
+    required OptSelectionMode optSelectionMode,
+    required XData? optTildeCriterionXData,
+    required Object? patchValue,
+  }) async {
+    return OptValueWrap.ignore();
+  }
+
+  @override
+  Future<PlainValueWrap> extractPatchValueForPlainTildeCriterion({
+    required FilterPatchSource patchSource,
+    required String tildeCriterionName,
+    required String criterionBaseName,
+    required String patchTildeCriterionName,
+    required Object? patchValue,
+  }) async {
+    return PlainValueWrap.of(patchValue as int?);
   }
 
   @override

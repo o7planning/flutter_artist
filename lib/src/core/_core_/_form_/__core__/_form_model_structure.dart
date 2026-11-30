@@ -7,36 +7,11 @@ part of '../../core.dart';
 /// categorizing them into:
 /// - **Plain Properties** ([PlainFormPropDef]): Discrete values such as text,
 ///   integers, booleans, dates, or files that do not require option dataset lookups.
-/// - **Managed-Option Properties** ([ManagedOptFormPropDef]): Selection-based properties
-///   backed by dynamic datasets ([XData]), supporting single-selection, multi-selection,
-///   and hierarchical cascading dependencies between parent and child options.
-///
-/// Form models override `defineFormModelStructure()` to supply this configuration.
-///
-/// ### Example:
-/// ```dart
-/// @override
-/// FormModelStructure defineFormModelStructure() {
-///   return FormModelStructure(
-///     plainPropDefs: [
-///       PlainFormPropDef<int>(propName: "id"),
-///       PlainFormPropDef<String>(propName: "name"),
-///       PlainFormPropDef<bool>(propName: "active"),
-///       PlainFormPropDef<String>(propName: "description"),
-///     ],
-///     managedOptPropDefs: [
-///       // Single-selection dropdown/picker:
-///       ManagedOptFormPropDef<ProgramTypeInfo>.singleSelection(
-///         propName: "programType",
-///       ),
-///       // Multi-selection list or tag picker:
-///       ManagedOptFormPropDef<ContributorInfo>.multiSelection(
-///         propName: "contributors",
-///       ),
-///     ],
-///   );
-/// }
-/// ```
+/// - **Option Properties** ([OptFormPropDef]): Selection-based properties
+///   supporting single-selection, multi-selection, and hierarchical cascading
+///   dependencies between parent and child options, subdivided into:
+///     - [ManagedOptFormPropDef]: Backed by form-managed datasets ([XData]).
+///     - [LookupOptFormPropDef]: Backed by external lookups (e.g., LOV, Autocomplete).
 class FormModelStructure {
   //
   // Prop Defs:
@@ -44,17 +19,27 @@ class FormModelStructure {
   /// List of plain property definitions registered for this form structure.
   final List<PlainFormPropDef> __plainPropDefs;
 
-  /// List of root managed-option property definitions registered for this form structure.
-  final List<ManagedOptFormPropDef> __rootManagedOptPropDefs;
+  /// List of root option property definitions registered for this form structure
+  /// (includes both [ManagedOptFormPropDef] and [LookupOptFormPropDef]).
+  final List<OptFormPropDef> __rootOptPropDefs;
 
   /// Combined map of all property definitions mapped by their unique names.
   final Map<String, FormPropDef> __allPropDefMap = {};
 
+  /// Combined map of all property definitions mapped by their effective patch names.
+  final Map<String, FormPropDef> __allPropDefByPatchNameMap = {};
+
   /// Map of plain property definitions mapped by their unique names.
   final Map<String, PlainFormPropDef> __plainPropDefMap = {};
 
+  /// Map of all option property definitions mapped by their unique names.
+  final Map<String, OptFormPropDef> __optPropDefMap = {};
+
   /// Map of managed-option property definitions mapped by their unique names.
   final Map<String, ManagedOptFormPropDef> __managedOptPropDefMap = {};
+
+  /// Map of lookup-option property definitions mapped by their unique names.
+  final Map<String, LookupOptFormPropDef> __lookupOptPropDefMap = {};
 
   //
   // FormPropModels:
@@ -62,8 +47,17 @@ class FormModelStructure {
   /// Map of all instantiated property models mapped by their unique names.
   final Map<String, FormPropModel> _allPropModelMapX = {};
 
+  /// Map of all instantiated property models mapped by their effective patch names.
+  final Map<String, FormPropModel> _allPropModelByPatchNameMap = {};
+
+  /// List of root option property models (both managed-opt and lookup-opt).
+  final List<OptFormPropModel> _rootOptPropModels = [];
+
   /// List of root managed-option property models.
   final List<ManagedOptFormPropModel> _rootManagedOptPropModels = [];
+
+  /// List of root lookup-option property models.
+  final List<LookupOptFormPropModel> _rootLookupOptPropModels = [];
 
   /// List of plain property models.
   final List<PlainFormPropModel> _plainPropModels = [];
@@ -100,28 +94,31 @@ class FormModelStructure {
   /// Public getter for the current form data state.
   FormDataState get formDataState => _formDataState;
 
-  // TODO: Delete???
   /// Stores global error information for the form if any.
   FormErrorInfo? __formErrorInfo;
 
   /// Checks whether the current form is in creation mode (is a new item).
   bool get isNew => _internalFormMode == InternalFormMode.creation;
 
-  /// Initializes the form model structure with given plain and managed-option property definitions.
+  /// Initializes the form model structure with plain and option property definitions.
+  ///
+  /// [optPropDefs] accepts root [OptFormPropDef] nodes, including both
+  /// [ManagedOptFormPropDef] and [LookupOptFormPropDef], which can be nested
+  /// as parent-child cascades in any combination.
   FormModelStructure({
     required List<PlainFormPropDef> plainPropDefs,
-    required List<ManagedOptFormPropDef> managedOptPropDefs,
+    List<OptFormPropDef> optPropDefs = const [],
   })  : __plainPropDefs = [...plainPropDefs],
-        __rootManagedOptPropDefs = [...managedOptPropDefs] {
+        __rootOptPropDefs = [...optPropDefs] {
     // Initialize plain property definitions
     for (PlainFormPropDef plainPropDef in plainPropDefs) {
       __initPlainPropDef(plainPropDef: plainPropDef);
     }
     //
-    // Initialize managed-option property definitions recursively (cascade)
-    for (ManagedOptFormPropDef managedOptPropDef in managedOptPropDefs) {
-      __initManagedOptPropDefCascade(
-        managedOptPropDef: managedOptPropDef,
+    // Initialize option property definitions recursively (cascade)
+    for (OptFormPropDef optPropDef in optPropDefs) {
+      __initOptPropDefCascade(
+        optPropDef: optPropDef,
         parent: null,
       );
     }
@@ -134,9 +131,9 @@ class FormModelStructure {
         plainPropDef: propDef,
       );
     }
-    // Instantiate models for all managed-option property definitions recursively
-    for (ManagedOptFormPropDef rootOptDef in __rootManagedOptPropDefs) {
-      __createManagedOptFormPropModelCascade(
+    // Instantiate models for all option property definitions recursively
+    for (OptFormPropDef rootOptDef in __rootOptPropDefs) {
+      __createOptFormPropModelCascade(
         optPropDef: rootOptDef,
         parentOptModel: null,
       );
@@ -154,31 +151,51 @@ class FormModelStructure {
         propName: plainPropDef.propName,
       );
     }
+    final String effectivePatchName = plainPropDef.effectivePatchPropName;
+    if (__allPropDefByPatchNameMap.containsKey(effectivePatchName)) {
+      throw FormPropDuplicateNameError(
+        propName: effectivePatchName,
+      );
+    }
     __allPropDefMap[plainPropDef.propName] = plainPropDef;
+    __allPropDefByPatchNameMap[effectivePatchName] = plainPropDef;
     __plainPropDefMap[plainPropDef.propName] = plainPropDef;
   }
 
   // ***************************************************************************
 
-  /// Recursively initializes managed-option property definitions and links parent-child relationships.
-  void __initManagedOptPropDefCascade({
-    required ManagedOptFormPropDef managedOptPropDef,
-    required ManagedOptFormPropDef? parent,
+  /// Recursively initializes option property definitions (managed or lookup)
+  /// and links parent-child relationships.
+  void __initOptPropDefCascade({
+    required OptFormPropDef optPropDef,
+    required OptFormPropDef? parent,
   }) {
-    if (__allPropDefMap.containsKey(managedOptPropDef.propName)) {
+    if (__allPropDefMap.containsKey(optPropDef.propName)) {
       throw FormPropDuplicateNameError(
-        propName: managedOptPropDef.propName,
+        propName: optPropDef.propName,
+      );
+    }
+    final String effectivePatchName = optPropDef.effectivePatchPropName;
+    if (__allPropDefByPatchNameMap.containsKey(effectivePatchName)) {
+      throw FormPropDuplicateNameError(
+        propName: effectivePatchName,
       );
     }
     // Init LAZY Property.
-    managedOptPropDef.parent = parent;
-    __allPropDefMap[managedOptPropDef.propName] = managedOptPropDef;
-    __managedOptPropDefMap[managedOptPropDef.propName] = managedOptPropDef;
+    optPropDef.parent = parent;
+    __allPropDefMap[optPropDef.propName] = optPropDef;
+    __allPropDefByPatchNameMap[effectivePatchName] = optPropDef;
+    __optPropDefMap[optPropDef.propName] = optPropDef;
+    if (optPropDef is ManagedOptFormPropDef) {
+      __managedOptPropDefMap[optPropDef.propName] = optPropDef;
+    } else if (optPropDef is LookupOptFormPropDef) {
+      __lookupOptPropDefMap[optPropDef.propName] = optPropDef;
+    }
     //
-    for (ManagedOptFormPropDef child in managedOptPropDef._children) {
-      __initManagedOptPropDefCascade(
-        managedOptPropDef: child,
-        parent: managedOptPropDef,
+    for (OptFormPropDef child in optPropDef._children) {
+      __initOptPropDefCascade(
+        optPropDef: child,
+        parent: optPropDef,
       );
     }
   }
@@ -195,30 +212,59 @@ class FormModelStructure {
     );
     _plainPropModels.add(model);
     _allPropModelMapX[plainPropDef.propName] = model;
+    _allPropModelByPatchNameMap[model.patchPropName] = model;
   }
 
   // ***************************************************************************
 
-  /// Recursively creates and registers managed-option form property models.
-  void __createManagedOptFormPropModelCascade({
-    required ManagedOptFormPropDef optPropDef,
-    required ManagedOptFormPropModel? parentOptModel,
+  /// Recursively creates and registers option form property models (managed or lookup).
+  void __createOptFormPropModelCascade({
+    required OptFormPropDef optPropDef,
+    required OptFormPropModel? parentOptModel,
   }) {
     final model = optPropDef.createModel(
       propName: optPropDef.propName,
       parent: parentOptModel,
     );
     if (parentOptModel == null) {
-      _rootManagedOptPropModels.add(model);
+      _rootOptPropModels.add(model);
+      if (model is ManagedOptFormPropModel) {
+        _rootManagedOptPropModels.add(model);
+      } else if (model is LookupOptFormPropModel) {
+        _rootLookupOptPropModels.add(model);
+      }
     }
     parentOptModel?._children.add(model);
     //
     _allPropModelMapX[optPropDef.propName] = model;
-    for (ManagedOptFormPropDef childDef in optPropDef._children) {
-      __createManagedOptFormPropModelCascade(
+    _allPropModelByPatchNameMap[model.patchPropName] = model;
+    for (OptFormPropDef childDef in optPropDef._children) {
+      __createOptFormPropModelCascade(
         optPropDef: childDef,
         parentOptModel: model,
       );
+    }
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  /// Finds a registered property model by its effective [patchPropName].
+  FormPropModel? _getPropByPatchName(String patchPropName) {
+    return _allPropModelByPatchNameMap[patchPropName];
+  }
+
+  /// Validates that all keys in a [FormPatch] map to declared properties.
+  void _validatePatchPropNames(Iterable<String> patchPropNames) {
+    for (final String patchPropName in patchPropNames) {
+      if (!_allPropModelByPatchNameMap.containsKey(patchPropName)) {
+        final String validKeys = _allPropModelByPatchNameMap.keys.join(', ');
+        throw DevError(
+          errorMessage:
+              "Unknown patchPropName '$patchPropName' in ${getClassNameWithoutGenerics(formModel)}. "
+              "Valid patch property names are: [$validKeys].",
+        );
+      }
     }
   }
 
@@ -261,12 +307,28 @@ class FormModelStructure {
   // ***************************************************************************
   // ***************************************************************************
 
+  /// Retrieves a list of all option property models (managed + lookup) in the form.
+  List<OptFormPropModel> get allOptProps {
+    return _allPropModelMapX.values
+        .whereType<OptFormPropModel>()
+        .cast<OptFormPropModel>()
+        .toList();
+  }
+
   // SAME-AS: #0007 (filterModelStructure.allManagedOptCriteria)
   /// Retrieves a list of all managed-option property models in the form.
   List<ManagedOptFormPropModel> get allManagedOptProps {
     return _allPropModelMapX.values
         .whereType<ManagedOptFormPropModel>()
         .cast<ManagedOptFormPropModel>()
+        .toList();
+  }
+
+  /// Retrieves a list of all lookup-option property models in the form.
+  List<LookupOptFormPropModel> get allLookupOptProps {
+    return _allPropModelMapX.values
+        .whereType<LookupOptFormPropModel>()
+        .cast<LookupOptFormPropModel>()
         .toList();
   }
 
@@ -346,11 +408,10 @@ class FormModelStructure {
   // ***************************************************************************
   // ***************************************************************************
 
+  /// For the first load of an item, updates "Initial Form Data".
   ///
-  /// For the first load of an Item, update "Initial Form Data".
   /// IMPORTANT:
-  /// - Other Initial [ManagedOptFormPropModel] data will be update later...
-  ///
+  /// - Other initial [ManagedOptFormPropModel] data will be updated later.
   void _setInitialFormDataForItemFirstLoad() {
     for (FormPropModel prop in _allPropModelMapX.values) {
       prop._initialValue = prop._currentValue;
@@ -358,9 +419,7 @@ class FormModelStructure {
     }
   }
 
-  ///
-  /// After save successful, update "Initial Form Data".
-  ///
+  /// After save succeeds, updates "Initial Form Data".
   void _updateInitialFormDataAfterSaveSuccess() {
     for (FormPropModel prop in _allPropModelMapX.values) {
       prop._initialValue = prop._currentValue;
@@ -376,9 +435,7 @@ class FormModelStructure {
     }
   }
 
-  ///
-  /// Reset Form Data:
-  /// Resets all property current values back to their initial values and clears manual dirty flag.
+  /// Resets all property current values back to their initial values and clears the manual dirty flag.
   void _resetFormData() {
     __manualDirty = false;
     for (FormPropModel prop in _allPropModelMapX.values) {
@@ -432,12 +489,6 @@ class FormModelStructure {
   // ***************************************************************************
   // ***************************************************************************
 
-  // TODO: DELETE?
-  /// Returns initial form data map (placeholder/legacy).
-  Map<String, dynamic> get initial0FormData {
-    return {};
-  }
-
   /// Returns a map of all property names mapped to their initial values.
   Map<String, dynamic> get _initialFormData {
     return _allPropModelMapX.map((k, v) => MapEntry(k, v._initialValue));
@@ -451,10 +502,28 @@ class FormModelStructure {
   // ***************************************************************************
   // ***************************************************************************
 
+  /// Finds and returns an option form property model (managed or lookup) by its name.
+  OptFormPropModel? _getOptFormProp(String optPropName) {
+    FormPropModel? prop = _allPropModelMapX[optPropName];
+    if (prop is OptFormPropModel) {
+      return prop;
+    }
+    return null;
+  }
+
   /// Finds and returns a managed-option form property model by its name.
   ManagedOptFormPropModel? _getManagedOptFormProp(String managedOptPropName) {
     FormPropModel? prop = _allPropModelMapX[managedOptPropName];
     if (prop is ManagedOptFormPropModel) {
+      return prop;
+    }
+    return null;
+  }
+
+  /// Finds and returns a lookup-option form property model by its name.
+  LookupOptFormPropModel? _getLookupOptFormProp(String lookupOptPropName) {
+    FormPropModel? prop = _allPropModelMapX[lookupOptPropName];
+    if (prop is LookupOptFormPropModel) {
       return prop;
     }
     return null;
@@ -475,9 +544,19 @@ class FormModelStructure {
   // ***************************************************************************
   // ***************************************************************************
 
+  /// Checks if a property with the given name is an option form property (managed or lookup).
+  bool _isOptFormProp(String propName) {
+    return _getOptFormProp(propName) != null;
+  }
+
   /// Checks if a property with the given name is a managed-option form property.
   bool _isManagedOptFormProp(String propName) {
     return _getManagedOptFormProp(propName) != null;
+  }
+
+  /// Checks if a property with the given name is a lookup-option form property.
+  bool _isLookupOptFormProp(String propName) {
+    return _getLookupOptFormProp(propName) != null;
   }
 
   // ***************************************************************************
@@ -497,7 +576,7 @@ class FormModelStructure {
       switch (activityType) {
         case FormActivityType.startCreatingOrEditing:
           _formInitialDataReady = false;
-          if (prop is PlainFormPropModel) {
+          if (prop is PlainFormPropModel || prop is LookupOptFormPropModel) {
             prop._tempCurrentValue = null;
             prop._tempCurrentXData = null;
             prop._tempInitialValue = null;
@@ -601,10 +680,28 @@ class FormModelStructure {
   // ***************************************************************************
   // ***************************************************************************
 
+  /// Finds and returns an option form property model by its name.
+  OptFormPropModel? _findOptFormProp(String optPropName) {
+    FormPropModel? prop = _allPropModelMapX[optPropName];
+    if (prop is OptFormPropModel) {
+      return prop;
+    }
+    return null;
+  }
+
   /// Finds and returns a managed-option form property model by its name.
   ManagedOptFormPropModel? _findManagedOptFormProp(String managedOptPropName) {
     FormPropModel? prop = _allPropModelMapX[managedOptPropName];
     if (prop is ManagedOptFormPropModel) {
+      return prop;
+    }
+    return null;
+  }
+
+  /// Finds and returns a lookup-option form property model by its name.
+  LookupOptFormPropModel? _findLookupOptFormProp(String lookupOptPropName) {
+    FormPropModel? prop = _allPropModelMapX[lookupOptPropName];
+    if (prop is LookupOptFormPropModel) {
       return prop;
     }
     return null;
@@ -621,16 +718,23 @@ class FormModelStructure {
   // ***************************************************************************
   // ***************************************************************************
 
+  /// Recursively updates children option values to null.
+  void _updateChildrenOptValueToNullCascade({
+    required OptFormPropModel optProp,
+  }) {
+    for (OptFormPropModel child in optProp._children) {
+      child._tempCurrentValue = null;
+      child._tempCurrentXData = null;
+      //
+      _updateChildrenOptValueToNullCascade(optProp: child);
+    }
+  }
+
   /// Recursively updates children managed-option values to null.
   void _updateChildrenManagedOptValueToNullCascade({
     required ManagedOptFormPropModel managedOptProp,
   }) {
-    for (ManagedOptFormPropModel child in managedOptProp._children) {
-      child._tempCurrentValue = null;
-      child._tempCurrentXData = null;
-      //
-      _updateChildrenManagedOptValueToNullCascade(managedOptProp: child);
-    }
+    _updateChildrenOptValueToNullCascade(optProp: managedOptProp);
   }
 
   // ***************************************************************************
@@ -645,9 +749,8 @@ class FormModelStructure {
     final candidateUpdateValues = {...propValues};
     //
     // IMPORTANT:
-    // Update data for FormPropsStructure. From ROOTs to LEAVES.
-    // (***):
-    // And Update children-OptProp data to null if parent-Value is null or not selected.
+    // Update data for FormModelStructure from ROOTs to LEAVES,
+    // and reset child option values to null if the parent value is null or unselected.
     //
     for (FormPropModel prop in _allPropModelMapX.values) {
       prop._candidateUpdateValue = null;
@@ -662,7 +765,7 @@ class FormModelStructure {
       }
     }
     //
-    for (ManagedOptFormPropModel rootProp in _rootManagedOptPropModels) {
+    for (OptFormPropModel rootProp in _rootOptPropModels) {
       rootProp._updateTempValueCascade(
         updateValues: candidateUpdateValues,
       );
@@ -730,6 +833,7 @@ class FormModelStructure {
     newPlainProp._structure = this;
     newPlainProp._markTempDirty = markTempDirty;
     _allPropModelMapX[newPlainProp.propName] = newPlainProp;
+    _allPropModelByPatchNameMap[newPlainProp.patchPropName] = newPlainProp;
     _plainPropModels.add(newPlainProp);
   }
 
@@ -744,6 +848,8 @@ class FormModelStructure {
     newCalculatedProp._structure = this;
     newCalculatedProp._markTempDirty = markTempDirty;
     _allPropModelMapX[newCalculatedProp.propName] = newCalculatedProp;
+    _allPropModelByPatchNameMap[newCalculatedProp.patchPropName] =
+        newCalculatedProp;
     _calculatedPropModels.add(newCalculatedProp);
   }
 
@@ -799,10 +905,19 @@ class FormModelStructure {
   // ***************************************************************************
   // ***************************************************************************
 
+  /// Debug getter for root option property models (managed + lookup).
+  @DebugMethodAnnotation()
+  List<OptFormPropModel> get debugRootOptProps => _rootOptPropModels;
+
   /// Debug getter for root managed-option property models.
   @DebugMethodAnnotation()
   List<ManagedOptFormPropModel> get debugRootManagedOptProps =>
       _rootManagedOptPropModels;
+
+  /// Debug getter for root lookup-option property models.
+  @DebugMethodAnnotation()
+  List<LookupOptFormPropModel> get debugRootLookupOptProps =>
+      _rootLookupOptPropModels;
 
   /// Debug getter for plain property models.
   @DebugMethodAnnotation()
@@ -813,14 +928,11 @@ class FormModelStructure {
 
   /// Prints temporary debugging information for the form structure.
   void _printTemporaryInfo(String prefix) {
-    if (true) {
-      print(
-          "\n\n--------------------------------------------------------------");
-      print(" ---> $prefix");
-      for (ManagedOptFormPropModel rootItem in _rootManagedOptPropModels) {
-        rootItem._printTempInfoCascade(indentFactor: 1);
-      }
-      print("--------------------------------------------------------------");
+    print("\n\n--------------------------------------------------------------");
+    print(" ---> $prefix");
+    for (OptFormPropModel rootItem in _rootOptPropModels) {
+      rootItem._printTempInfoCascade(indentFactor: 1);
     }
+    print("--------------------------------------------------------------");
   }
 }

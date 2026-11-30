@@ -7,7 +7,7 @@ class ProzessMoveToPreviousStagePrecheckUtils {
   ///
   /// - [currentIndex]: The index of the current viewing stage within the active stages list (`-1` if not found).
   static Actionable<ProzessMoveToPreviousStagePrecheck>
-      checkBeforeMoveToPreviousStage({
+  checkBeforeMoveToPreviousStage({
     required bool checkBusy,
     required bool isBusy,
     required bool hasViewingStage,

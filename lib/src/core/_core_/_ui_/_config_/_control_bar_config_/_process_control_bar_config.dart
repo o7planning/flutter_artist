@@ -34,6 +34,7 @@ class ProzessControlBarConfig extends ControlBarConfig {
     super.enableKeyboardNavigation = false,
     this.prozessViewContext = ProzessViewContext.initData,
     this.screenNavigationContext,
+    super.focusIndicatorConfig,
   })
       : allowBackButton = true,
         allowCancelButton = true,

@@ -4,7 +4,7 @@ part of '__precheck_utils.dart';
 class BlockClearCurrentItemPrecheckUtils {
   /// Evaluates whether clearing the active current item is permitted.
   static Actionable<BlockClearCurrentItemPrecheck>
-      checkBeforeClearCurrentItem<ITEM>({
+  checkBeforeClearCurrentItem<ITEM>({
     required bool checkBusy,
     required bool isBusy,
     required ITEM? currentItem,

@@ -23,6 +23,8 @@ class DebugPrinter {
         if (!options.dataLoad) {
           return;
         }
+      case DebugCat.viewFocus:
+        return;
     }
     print(message);
   }

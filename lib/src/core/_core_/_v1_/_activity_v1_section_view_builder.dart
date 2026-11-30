@@ -3,11 +3,11 @@ part of '../core.dart';
 class ActivityV1ControlConfig extends ViewConfig {
   const ActivityV1ControlConfig()
       : super(
-          quickSuggestionMode: QuickSuggestionMode.none,
-          enableKeyboardNavigation: false,
-          mouseFocusPolicy: ViewMouseFocusPolicy.strictNavigationOnly,
-          focusIndicatorConfig: null,
-        );
+    quickSuggestionMode: QuickSuggestionMode.none,
+    enableKeyboardNavigation: false,
+    mouseFocusPolicy: ViewMouseFocusPolicy.strictNavigationOnly,
+    focusIndicatorConfig: null,
+  );
 }
 
 class ActivityV1SectionViewBuilder extends _ContextProviderView {
@@ -54,6 +54,9 @@ class _ActivitySectionViewBuilderState
   String getUnitName() {
     return "activityV1";
   }
+
+  @override
+  FeatureModel? get featureModel => null;
 
   @override
   BlockViewContext? get blockViewContext => null;

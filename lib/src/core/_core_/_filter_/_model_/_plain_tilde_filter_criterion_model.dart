@@ -3,6 +3,7 @@ part of '../../core.dart';
 class PlainTildeFilterCriterionModel<V> extends TildeFilterCriterionModel<V> {
   PlainTildeFilterCriterionModel({
     required super.tildeCriterionName,
+    super.patchTildeCriterionName,
     required super.criterionName,
     required super.tildeSuffix,
   });
@@ -54,9 +55,7 @@ class PlainTildeFilterCriterionModel<V> extends TildeFilterCriterionModel<V> {
     required Map<String, dynamic> updateValues,
   }) {
     if (!_valueUpdated && _markTempDirty) {
-      // final dynamic oldValue = _tempCurrentValue;
       final dynamic newValue = updateValues[tildeCriterionName];
-      //
       _candidateUpdateValue = newValue;
       _valueUpdated = true;
     }

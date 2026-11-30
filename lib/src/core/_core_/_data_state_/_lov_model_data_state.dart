@@ -45,17 +45,17 @@ final class LovDataStatePending extends LovDataState {
   LovDataStatePending.filterChanged({
     LovPendingReasonFailed? retainedFailureReason,
   }) : reason = LovPendingReasonFilterChanged(
-          retainedFailureReason: retainedFailureReason,
-        );
+    retainedFailureReason: retainedFailureReason,
+  );
 
   /// Factory constructor for blocked baseline state caused by direct query or filter failures.
   LovDataStatePending.failed({
     required LovErrorOrigin errorOrigin,
     LovModelErrorInfo? errorInfo,
   }) : reason = LovPendingReasonFailed(
-          errorOrigin: errorOrigin,
-          errorInfo: errorInfo,
-        );
+    errorOrigin: errorOrigin,
+    errorInfo: errorInfo,
+  );
 
   @override
   String get name => "pending";
@@ -74,9 +74,9 @@ final class LovDataStatePending extends LovDataState {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is LovDataStatePending &&
-          runtimeType == other.runtimeType &&
-          reason == other.reason;
+          other is LovDataStatePending &&
+              runtimeType == other.runtimeType &&
+              reason == other.reason;
 
   @override
   int get hashCode => Object.hash(runtimeType, reason);
@@ -130,24 +130,24 @@ final class LovDataStateLoadedStale extends LovDataStateLoaded {
   LovDataStateLoadedStale.event({
     LovLoadedStateStaleReasonFailed? retainedFailureReason,
   }) : reason = LovLoadedStateStaleReasonEvent(
-          retainedFailureReason: retainedFailureReason,
-        );
+    retainedFailureReason: retainedFailureReason,
+  );
 
   /// Factory constructor for filter-changed stale state.
   LovDataStateLoadedStale.filterChanged({
     LovLoadedStateStaleReasonFailed? retainedFailureReason,
   }) : reason = LovLoadedStateStaleReasonFilterChanged(
-          retainedFailureReason: retainedFailureReason,
-        );
+    retainedFailureReason: retainedFailureReason,
+  );
 
   /// Factory constructor for query-failure stale state.
   LovDataStateLoadedStale.failed({
     required LovErrorOrigin errorOrigin,
     LovModelErrorInfo? errorInfo,
   }) : reason = LovLoadedStateStaleReasonFailed(
-          errorOrigin: errorOrigin,
-          errorInfo: errorInfo,
-        );
+    errorOrigin: errorOrigin,
+    errorInfo: errorInfo,
+  );
 
   @override
   String get name => "loaded + stale";
@@ -166,9 +166,9 @@ final class LovDataStateLoadedStale extends LovDataStateLoaded {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is LovDataStateLoadedStale &&
-          runtimeType == other.runtimeType &&
-          reason == other.reason;
+          other is LovDataStateLoadedStale &&
+              runtimeType == other.runtimeType &&
+              reason == other.reason;
 
   @override
   int get hashCode => Object.hash(runtimeType, reason);
@@ -202,10 +202,11 @@ sealed class LovPendingReason {
   LovModelErrorInfo? get errorInfo => underlyingFailureReason?.errorInfo;
 
   /// Resolves the underlying failure reason across the pending reason hierarchy.
-  LovPendingReasonFailed? get underlyingFailureReason => switch (this) {
+  LovPendingReasonFailed? get underlyingFailureReason =>
+      switch (this) {
         LovPendingReasonFailed failure => failure,
         LovPendingReasonFilterChanged(:final retainedFailureReason) =>
-          retainedFailureReason,
+        retainedFailureReason,
         _ => null,
       };
 
@@ -259,9 +260,9 @@ final class LovPendingReasonFilterChanged extends LovPendingReason {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is LovPendingReasonFilterChanged &&
-          runtimeType == other.runtimeType &&
-          retainedFailureReason == other.retainedFailureReason;
+          other is LovPendingReasonFilterChanged &&
+              runtimeType == other.runtimeType &&
+              retainedFailureReason == other.retainedFailureReason;
 
   @override
   int get hashCode => Object.hash(runtimeType, retainedFailureReason);
@@ -292,10 +293,10 @@ final class LovPendingReasonFailed extends LovPendingReason {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is LovPendingReasonFailed &&
-          runtimeType == other.runtimeType &&
-          errorOrigin == other.errorOrigin &&
-          errorInfo == other.errorInfo;
+          other is LovPendingReasonFailed &&
+              runtimeType == other.runtimeType &&
+              errorOrigin == other.errorOrigin &&
+              errorInfo == other.errorInfo;
 
   @override
   int get hashCode => Object.hash(runtimeType, errorOrigin, errorInfo);
@@ -335,9 +336,9 @@ sealed class LovLoadedStateStaleReason {
       switch (this) {
         LovLoadedStateStaleReasonFailed failure => failure,
         LovLoadedStateStaleReasonEvent(:final retainedFailureReason) =>
-          retainedFailureReason,
+        retainedFailureReason,
         LovLoadedStateStaleReasonFilterChanged(:final retainedFailureReason) =>
-          retainedFailureReason,
+        retainedFailureReason,
       };
 
   /// Returns true if this reason either represents a failure or carries a preserved previous failure.
@@ -345,7 +346,7 @@ sealed class LovLoadedStateStaleReason {
 
   /// Convenience constant for event-induced stale reason without previous failure.
   static const LovLoadedStateStaleReason event =
-      LovLoadedStateStaleReasonEvent();
+  LovLoadedStateStaleReasonEvent();
 
   /// Convenience factory for query-failure stale reason.
   static LovLoadedStateStaleReason failed({
@@ -376,9 +377,9 @@ final class LovLoadedStateStaleReasonEvent extends LovLoadedStateStaleReason {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is LovLoadedStateStaleReasonEvent &&
-          runtimeType == other.runtimeType &&
-          retainedFailureReason == other.retainedFailureReason;
+          other is LovLoadedStateStaleReasonEvent &&
+              runtimeType == other.runtimeType &&
+              retainedFailureReason == other.retainedFailureReason;
 
   @override
   int get hashCode => Object.hash(runtimeType, retainedFailureReason);
@@ -404,9 +405,9 @@ final class LovLoadedStateStaleReasonFilterChanged
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is LovLoadedStateStaleReasonFilterChanged &&
-          runtimeType == other.runtimeType &&
-          retainedFailureReason == other.retainedFailureReason;
+          other is LovLoadedStateStaleReasonFilterChanged &&
+              runtimeType == other.runtimeType &&
+              retainedFailureReason == other.retainedFailureReason;
 
   @override
   int get hashCode => Object.hash(runtimeType, retainedFailureReason);
@@ -436,10 +437,10 @@ final class LovLoadedStateStaleReasonFailed extends LovLoadedStateStaleReason {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is LovLoadedStateStaleReasonFailed &&
-          runtimeType == other.runtimeType &&
-          errorOrigin == other.errorOrigin &&
-          errorInfo == other.errorInfo;
+          other is LovLoadedStateStaleReasonFailed &&
+              runtimeType == other.runtimeType &&
+              errorOrigin == other.errorOrigin &&
+              errorInfo == other.errorInfo;
 
   @override
   int get hashCode => Object.hash(runtimeType, errorOrigin, errorInfo);

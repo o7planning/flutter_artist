@@ -140,7 +140,8 @@ abstract class LoginActivityV1<USER extends ILoggedInUser> extends ActivityV1 {
     // Load Global Data.
     // IMPORTANT: This method never throw an error!
     //
-    success = await FlutterArtist.globalsManager._performLoadGlobalDataSafely(
+    success = await FlutterArtist.globalsManager
+        ._performLoadGlobalDataAndCatalogSafely(
       executionTrace: executionTrace,
       loggedInUser: loggedInUser,
     );

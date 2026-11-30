@@ -2,12 +2,11 @@ part of '../core.dart';
 
 /// Runtime operational context wrapper for individual [Stage] instances inside a [Prozess].
 class XStage<
-    STAGE_ENUM extends StageEnum,
-    STAGE_INIT_DATA extends StageInitData,
-    STAGE_RESULT_DATA extends StageResultData,
-    PROZESS_CONTEXT_DATA extends ProzessContextData,
-    FORM_PATCH extends FormPatch,
-    FORM_OUTPUT extends FormOutput> {
+STAGE_ENUM extends StageEnum,
+STAGE_INIT_DATA extends StageInitData,
+STAGE_RESULT_DATA extends StageResultData,
+PROZESS_CONTEXT_DATA extends ProzessContextData,
+FORM_OUTPUT extends FormOutput> {
   final XProzess xProzess;
 
   final XStageFormModel<
@@ -15,7 +14,6 @@ class XStage<
       STAGE_INIT_DATA,
       STAGE_RESULT_DATA,
       PROZESS_CONTEXT_DATA,
-      FORM_PATCH,
       FORM_OUTPUT>? xStageFormModel;
 
   final Stage<
@@ -23,7 +21,6 @@ class XStage<
       STAGE_INIT_DATA,
       STAGE_RESULT_DATA,
       PROZESS_CONTEXT_DATA,
-      FORM_PATCH,
       FORM_OUTPUT> stage;
 
   String get name => stage.name;
@@ -148,22 +145,30 @@ class XStage<
       case StageExecutionAction.restart:
         return NxtExecutionUnit.yes(
           debug: debug,
-          executionUnit: _StageRestartExecutionUnit<STAGE_ENUM, STAGE_INIT_DATA,
-              STAGE_RESULT_DATA, PROZESS_CONTEXT_DATA>(
+          executionUnit: _StageRestartExecutionUnit<STAGE_ENUM,
+              STAGE_INIT_DATA,
+              STAGE_RESULT_DATA,
+              PROZESS_CONTEXT_DATA>(
             xStage: this,
             executionIntent: _executionIntent as StageRestartIntent<STAGE_ENUM,
-                STAGE_INIT_DATA, STAGE_RESULT_DATA, PROZESS_CONTEXT_DATA>,
+                STAGE_INIT_DATA,
+                STAGE_RESULT_DATA,
+                PROZESS_CONTEXT_DATA>,
           ),
           info: finalDebugInfo,
         );
       case StageExecutionAction.submit:
         return NxtExecutionUnit.yes(
           debug: debug,
-          executionUnit: _StageSubmitExecutionUnit<STAGE_ENUM, STAGE_INIT_DATA,
-              STAGE_RESULT_DATA, PROZESS_CONTEXT_DATA>(
+          executionUnit: _StageSubmitExecutionUnit<STAGE_ENUM,
+              STAGE_INIT_DATA,
+              STAGE_RESULT_DATA,
+              PROZESS_CONTEXT_DATA>(
             xStage: this,
             executionIntent: _executionIntent as StageSubmitIntent<STAGE_ENUM,
-                STAGE_INIT_DATA, STAGE_RESULT_DATA, PROZESS_CONTEXT_DATA>,
+                STAGE_INIT_DATA,
+                STAGE_RESULT_DATA,
+                PROZESS_CONTEXT_DATA>,
           ),
           info: finalDebugInfo,
         );

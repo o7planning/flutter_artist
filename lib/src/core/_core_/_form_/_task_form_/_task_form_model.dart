@@ -4,13 +4,11 @@ part of '../../core.dart';
 abstract class TaskFormModel<
         INIT_DATA extends TaskInitData,
         RESULT_DATA extends TaskResultData,
-        FORM_PATCH extends FormPatch,
         FORM_OUTPUT extends FormOutput,
         ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     extends WorkNodeFormModel<
         INIT_DATA, //
         RESULT_DATA,
-        FORM_PATCH,
         FORM_OUTPUT,
         ADDITIONAL_FORM_RELATED_DATA> {
   @override
@@ -18,13 +16,21 @@ abstract class TaskFormModel<
     return {
       "INIT_DATA": INIT_DATA,
       "RESULT_DATA": RESULT_DATA,
-      "FORM_PATCH": FORM_PATCH,
       "FORM_OUTPUT": FORM_OUTPUT,
       "ADDITIONAL_FORM_RELATED_DATA": ADDITIONAL_FORM_RELATED_DATA,
     };
   }
 
-  late final Task<INIT_DATA, RESULT_DATA, FORM_PATCH, FORM_OUTPUT> task;
+  late final Task<
+      INIT_DATA, //
+      RESULT_DATA,
+      FORM_OUTPUT> task;
+
+  @override
+  Task<
+      INIT_DATA, //
+      RESULT_DATA,
+      FORM_OUTPUT> get primaryModel => task;
 
   @override
   String get name => task.name;
@@ -54,15 +60,15 @@ abstract class TaskFormModel<
   // ===========================================================================
 
   void _bindToTask(
-    Task<INIT_DATA, RESULT_DATA, FORM_PATCH, FORM_OUTPUT> parentTask,
+    Task<INIT_DATA, RESULT_DATA, FORM_OUTPUT> parentTask,
   ) {
     task = parentTask;
   }
 
-  XTaskFormModel<INIT_DATA, RESULT_DATA, FORM_PATCH> _createXTaskFormModel({
-    required FORM_PATCH? formPatch,
+  XTaskFormModel<INIT_DATA, RESULT_DATA> _createXTaskFormModel({
+    required FormPatch? formPatch,
   }) {
-    return XTaskFormModel<INIT_DATA, RESULT_DATA, FORM_PATCH>._(
+    return XTaskFormModel<INIT_DATA, RESULT_DATA>._(
       formModel: this,
       formPatch: formPatch,
     );
@@ -162,7 +168,7 @@ abstract class TaskFormModel<
       return true;
     }
 
-    final formPatch = thisXTaskFormModel.formPatch as FORM_PATCH?;
+    final FormPatch? formPatch = thisXTaskFormModel.formPatch;
     final bool success = await _startNewFormActivity(
       executionTrace: executionTrace,
       formPatch: formPatch,
@@ -187,7 +193,7 @@ abstract class TaskFormModel<
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
     required XTaskFormModel thisXTaskFormModel,
-    required FormModelPatchFormFieldsIntent<FORM_PATCH> executionIntent,
+    required FormModelPatchFormFieldsIntent executionIntent,
   }) async {
     __assertThisXTaskFormModel(thisXTaskFormModel);
     thisXTaskFormModel._createAndSetFormModelExecutionIntentDone();
@@ -210,7 +216,7 @@ abstract class TaskFormModel<
   @_RootMethodAnnotation()
   @_FormModelPatchFormFieldsAnnotation()
   Future<FormModelPatchFormFieldsResult> patchFormFields({
-    required FORM_PATCH formPatch,
+    required FormPatch formPatch,
   }) async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,

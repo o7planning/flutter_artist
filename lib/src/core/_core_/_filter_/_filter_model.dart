@@ -1,18 +1,27 @@
 part of '../core.dart';
 
 abstract class FilterModel<
-    FILTER_PATCH extends FilterPatch, // EmptyFilterPatch
-    FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
-    > extends _Core implements MnemonicScope, ClassDefViewable {
+        FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
+        > extends _Core
+    implements PrimaryFeatureModel, MnemonicScope, ClassDefViewable {
   @override
   Map<String, Type> getGenericsInfoMap() {
     return {
-      "FILTER_PATCH": FILTER_PATCH,
       "FILTER_CRITERIA": FILTER_CRITERIA,
     };
   }
 
+  Type getFilterCriteriaType() {
+    return FILTER_CRITERIA;
+  }
+
   bool _filterCriteriaPrechecked = false;
+
+  @override
+  Shelf get module => shelf;
+
+  @override
+  FilterModel<FILTER_CRITERIA> get primaryModel => this;
 
   late final Shelf shelf;
 
@@ -167,143 +176,70 @@ abstract class FilterModel<
   // ***************************************************************************
   // ***************************************************************************
 
-  ///
-  /// ```dart
-  /// @override
-  /// FilterModelStructure defineFilterModelStructure() {
-  ///   return FilterModelStructure(
-  ///     criteriaStructure: FilterCriteriaStructure(
-  ///       plainCriterionDefs: [
-  ///         PlainFilterCriterionDef<String>(criterionBaseName: "searchText"),
-  ///       ],
-  ///       managedOptCriterionDefs: [
-  ///         // Managed Options Single Selection Criterion.
-  ///         ManagedOptFilterCriterionDef<AlbumInfo>.singleSelection(
-  ///           criterionBaseName: "album",
-  ///           fieldName: 'albumId',
-  ///           toFieldValue: (AlbumInfo? rawValue) {
-  ///             return SimpleVal.ofInt(rawValue?.id);
-  ///           },
-  ///         ),
-  ///       ],
-  ///     ),
-  ///     conditionStructure: FilterConditionStructure(
-  ///       connector: FilterConnector.and,
-  ///       conditionDefs: [
-  ///         FilterConditionDef.simple(
-  ///           tildeCriterionName: "searchText~",
-  ///           operator: FilterOperator.containsIgnoreCase,
-  ///         ),
-  ///         FilterConditionDef.simple(
-  ///           tildeCriterionName: "album~",
-  ///           operator: FilterOperator.equalTo,
-  ///         ),
-  ///       ],
-  ///     ),
-  ///   );
-  /// }
-  /// ```
-  ///
+  /// Defines the declarative criteria and condition schema for this [FilterModel].
   @AbstractMethodAnnotation()
   FilterModelStructure defineFilterModelStructure();
 
   // ***************************************************************************
   // ***************************************************************************
 
-  ///
-  /// Abstract method:
-  ///
+  /// Loads option dataset ([XData]) for a [ManagedOptFilterCriterionDef].
+  /// Called ONLY for [ManagedOptFilterCriterionDef]. Never called for [LookupOptFilterCriterionDef].
   @AbstractMethodAnnotation()
   Future<XData?> performLoadManagedOptTildeCriterionXData({
     required String managedOptTildeCriterionName,
     required String managedOptCriterionBaseName,
-    required Object? parentManagedOptTildeCriterionValue,
-    required ManagedOptSelectionMode managedOptSelectionMode,
+    required Object? parentOptTildeCriterionValue,
+    required OptSelectionMode optSelectionMode,
   });
 
   // ***************************************************************************
-  // ABSTRACT METHOD:
+  // DEFAULT & PATCH EXTRACTION HOOKS
   // ***************************************************************************
 
-  @AbstractMethodAnnotation()
-  OptValueWrap? specifyDefaultValueForManagedOptTildeCriterion({
-    required String managedOptTildeCriterionName,
-    required String managedOptCriterionBaseName,
-    required Object? parentManagedOptTildeCriterionValue,
-    required XData managedOptTildeCriterionXData,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-  });
-
-  // ***************************************************************************
-  // ABSTRACT METHOD:
-  // ***************************************************************************
-
-  // SAME-AS: #0011 (form - specifyDefaultValuesForPlainProps)
-  @AbstractMethodAnnotation()
-  Map<String, dynamic>? specifyDefaultValuesForPlainTildeCriteria();
-
-  // ***************************************************************************
-  // ABSTRACT METHOD:
-  // ***************************************************************************
-
+  /// Builds a default [FilterPatch] when this filter initializes for the first
+  /// time without overriding values.
   ///
-  /// ```dart
-  /// @override
-  /// OptValueWrap? extractPatchValueForManagedOptTildeCriterion({
-  ///     required String managedOptTildeCriterionName,
-  ///     required String managedOptCriterionBaseName,
-  ///     required Object? parentManagedOptTildeCriterionValue,
-  ///     required ManagedOptSelectionMode managedOptSelectionMode,
-  ///     required ExampleFilterPatch filterPatch,
-  ///     required XData managedOptTildeCriterionXData,
-  /// }) {
-  ///    if(managedOptTildeCriterionName == "company") {
-  ///       int inputCompanyId = filterPatch.companyId;
-  ///       CompanyInfo? inputCompany = managedOptTildeCriterionXData?.getItemById(inputCompanyId);
-  ///       return OptValueWrap.single(inputCompany)
-  ///    }
-  ///    return null;
-  /// }
-  /// ```
+  /// Synchronous and in-memory execution. Returns `null` by default.
+  FilterPatch? buildDefaultFilterPatch() {
+    return null;
+  }
+
+  /// Resolves or validates a patch value for a plain tilde criterion.
   ///
+  /// Return [PlainValueWrap] with `use: true` to apply the resolved value,
+  /// or [PlainValueWrap.ignore] to ignore this patch entry.
   @AbstractMethodAnnotation()
-  OptValueWrap? extractPatchValueForManagedOptTildeCriterion({
-    required String managedOptTildeCriterionName,
-    required String managedOptCriterionBaseName,
-    required Object? parentManagedOptTildeCriterionValue,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptTildeCriterionXData,
-    required FILTER_PATCH filterPatch,
+  Future<PlainValueWrap> extractPatchValueForPlainTildeCriterion({
+    required FilterPatchSource patchSource,
+    required String tildeCriterionName,
+    required String criterionBaseName,
+    required String patchTildeCriterionName,
+    required Object? patchValue,
   });
 
-  // ***************************************************************************
-  // ABSTRACT METHOD:
-  // ***************************************************************************
-
-  // OLD: getPlainCriterionValuesFromFilterPatch.
-  // SAME-AS: #0010 (form - extractPatchValuesForPlainProps)
+  /// Resolves or transforms a patch value for an option tilde criterion
+  /// (managed or lookup).
+  ///
+  /// Note: [optTildeCriterionXData] is non-null for [ManagedOptFilterCriterionDef]
+  /// and `null` for [LookupOptFilterCriterionDef].
+  /// Return [OptValueWrap.ignore] to ignore this patch entry and preserve the current selection.
   @AbstractMethodAnnotation()
-  Map<String, PlainValueWrap?>? extractPatchValuesForPlainTildeCriteria({
-    required FILTER_PATCH filterPatch,
+  Future<OptValueWrap> extractPatchValueForOptTildeCriterion({
+    required FilterPatchSource patchSource,
+    required String optTildeCriterionName,
+    required String optCriterionBaseName,
+    required String patchTildeCriterionName,
+    required Object? parentOptTildeCriterionValue,
+    required OptSelectionMode optSelectionMode,
+    required XData? optTildeCriterionXData,
+    required Object? patchValue,
   });
 
   // ***************************************************************************
   // ***************************************************************************
 
-  ///
-  /// Example:
-  ///
-  /// ```dart
-  ///  MyFilterCriteria createNewFilterCriteria({
-  ///     required Map<String, dynamic> tildeCriteriaMap,
-  ///  }) {
-  ///      return MyFilterCriteria(
-  ///         company: tildeCriteriaMap["company"],
-  ///         department: tildeCriteriaMap["department"],
-  ///      );
-  ///  }
-  /// ```
-  ///
+  /// Creates a strongly-typed [FILTER_CRITERIA] instance from the resolved tilde criteria map.
   @AbstractMethodAnnotation()
   FILTER_CRITERIA createNewFilterCriteria({
     required Map<String, dynamic> tildeCriteriaMap,
@@ -322,22 +258,6 @@ abstract class FilterModel<
   // SNAPSHOT SYNCHRONIZATION
   // ***************************************************************************
 
-  /// **CRITICAL ARCHITECTURAL CONTRACT**:
-  /// Calling this method mutates the committed snapshot state of this [FilterModel]
-  /// and **MUST ALWAYS** be coupled with an immediate, actual query execution process
-  /// (e.g. within [Block.query], [Scalar.query], or [Block.queryEmpty]).
-  ///
-  /// **Why standalone calls are strictly prohibited**:
-  /// 1. **Visual State Desynchronization**: If this method commits a new criteria snapshot
-  ///    (e.g. switching keyword from "Samsung" to "Apple") without immediately executing
-  ///    a query on active consumers, visible blocks will continue displaying stale records
-  ///    while the filter panel reflects the new criteria, severely confusing the user.
-  /// 2. **Broken Reactive Contracts**: Mutating [committedFilterCriteria] and [committedDataState]
-  ///    without dispatching an execution unit causes bound consumer blocks to calculate invalid
-  ///    freshness flags (such as [hasUnappliedFilter]) while remaining unqueried.
-  /// 3. **Cascade Multi-Block Inconsistency**: In multi-block setups sharing this [FilterModel],
-  ///    committing snapshot state without executing a query process leaves sibling blocks
-  ///    in an uncoordinated and desynchronized lifecycle.
   /// Applies the specified [FilterSyncDirective] to reconcile the draft workspace
   /// with the committed snapshot realm.
   ///
@@ -345,7 +265,7 @@ abstract class FilterModel<
   /// the directive and automatically commits the resulting snapshot to the committed realm.
   void _applyFilterSyncDirective({
     required FilterSyncDirective filterSyncDirective,
-    required FILTER_PATCH? filterPatch,
+    required FilterPatch? filterPatch,
   }) {
     // 1. Programmatic Input Override:
     // When code explicitly injects a filterPatch, it is an authoritative command
@@ -355,7 +275,7 @@ abstract class FilterModel<
       return;
     }
 
-    // 2. Error Recovery Van: If committed is broken but draft has been fixed,
+    // 2. Error Recovery: If committed is broken but draft has been fixed,
     // auto-commit the valid draft to escape the error trap.
     if (committedDataState.isError && draftDataState.isLoaded) {
       _commitDraftSnapshotToCommitted();
@@ -399,7 +319,7 @@ abstract class FilterModel<
     //
     _committedFilterCriteriaSnapshot = _draftFilterCriteriaSnapshot;
     _committedDataState = draftDataState;
-    // Notify..
+    // Notify bound Blocks and Scalars of state invalidation.
     if (anyChanged) {
       for (Block block in _blocks) {
         final BlockDataState blockDataState = block.dataState;
@@ -563,7 +483,7 @@ abstract class FilterModel<
     try {
       // SAME-AS: #0004
       if (!thisXFilterModel.loadedInSession) {
-        final filterPatch = thisXFilterModel.filterPatch as FILTER_PATCH?;
+        final FilterPatch? filterPatch = thisXFilterModel.filterPatch;
         //
         final bool isFirstTime = !__initiatedAtLeastOnce;
         executionTrace.addInfo(
@@ -830,17 +750,6 @@ abstract class FilterModel<
   // ***************************************************************************
   // ***************************************************************************
 
-  // void _formKeyPatchValue({required Map<String, dynamic> newCurrentValue}) {
-  //   try {
-  //     FlutterArtist._lockAddMoreQuery = true;
-  //     __lockAddMoreQuery = true;
-  //     _formKey.currentState?.patchValue(newCurrentValue);
-  //   } finally {
-  //     FlutterArtist._lockAddMoreQuery = false;
-  //     __lockAddMoreQuery = false;
-  //   }
-  // }
-
   void _formKeyPatchValue({required Map<String, dynamic> newCurrentValue}) {
     try {
       FlutterArtist._lockAddMoreQuery = true;
@@ -861,14 +770,12 @@ abstract class FilterModel<
   // ***************************************************************************
   // ***************************************************************************
 
-  ///
   /// Return null is error.
-  ///
   @_ImportantMethodAnnotation(
       "Called after changing in FilterPanel or Querying in Block or Scalar.")
   Future<FilterCriteriaSnapshot<FILTER_CRITERIA>?> _startNewFilterActivity({
     required ExecutionTrace executionTrace,
-    required FILTER_PATCH? filterPatch,
+    required FilterPatch? filterPatch,
     required FilterActivityType activityType,
     required Map<String, dynamic>? formKeyInstantValuesInUI,
   }) async {
@@ -877,6 +784,55 @@ abstract class FilterModel<
     if (activityType == FilterActivityType.newFilt) {
       debug._loadCount++;
     }
+
+    FilterPatch? defaultFilterPatch;
+    if (!__initiatedAtLeastOnce) {
+      try {
+        if (this is! _DefaultFilterModel) {
+          executionTrace.addControllableCall(
+            codeId: "#031010",
+            caller: this,
+            methodName: "buildDefaultFilterPatch",
+            suffixShortDesc: "",
+          );
+        }
+        defaultFilterPatch = buildDefaultFilterPatch();
+      } catch (e, stackTrace) {
+        final ErrorInfo errorInfo = _handleError(
+          module: shelf,
+          methodName: "buildDefaultFilterPatch",
+          error: e,
+          stackTrace: stackTrace,
+          showSnackBar: true,
+          tipDocument: null,
+        );
+        executionTrace.addInfo(
+          codeId: "#031015",
+          shortDesc:
+              "The ${debugObjHtml(this)}.buildDefaultFilterPatch() method encountered an error!",
+          errorInfo: errorInfo,
+        );
+        final dataStateError = FilterDataStateError(errorInfo: errorInfo);
+        _filterModelStructure._setDraftFilterDataState(dataStateError);
+        _draftFilterCriteriaSnapshot =
+            FilterCriteriaSnapshotError<FILTER_CRITERIA>(
+          errorInfo: errorInfo,
+        );
+        return _draftFilterCriteriaSnapshot;
+      }
+    }
+
+    final Map<String, XVal<Object?>>? defaultPatchData =
+        defaultFilterPatch?.toPatchData();
+    final FilterPatchSource defaultPatchSource =
+        defaultFilterPatch?.source ?? FilterPatchSource.unspecified;
+    final bool hasEffectiveDefaultPatch =
+        defaultPatchData != null && defaultPatchData.isNotEmpty;
+
+    final Map<String, XVal<Object?>>? patchData = filterPatch?.toPatchData();
+    final FilterPatchSource patchSource =
+        filterPatch?.source ?? FilterPatchSource.unspecified;
+    final bool hasEffectivePatch = patchData != null && patchData.isNotEmpty;
 
     final Map<String, dynamic> formKeyInstantValues =
         formKeyInstantValuesInUI ??
@@ -891,10 +847,16 @@ abstract class FilterModel<
       );
     }
     try {
+      if (hasEffectiveDefaultPatch) {
+        _filterModelStructure
+            ._validatePatchTildeCriterionNames(defaultPatchData.keys);
+      }
+      if (hasEffectivePatch) {
+        _filterModelStructure._validatePatchTildeCriterionNames(patchData.keys);
+      }
       _filterModelStructure._setupTemporaryStateForNewActivity(
         activityType: activityType,
         formKeyInstantValues: formKeyInstantValues,
-        filterPatch: filterPatch,
       );
     } catch (e, stackTrace) {
       dynamic error = e;
@@ -920,7 +882,7 @@ abstract class FilterModel<
       executionTrace.addInfo(
         codeId: "#031030",
         shortDesc:
-            "The ${debugObjHtml(this)}._loadManagedOptCriterionDataCascade() was called with an error.",
+            "The ${debugObjHtml(this)}._setupTemporaryStateForNewActivity() was called with an error.",
         errorInfo: errorInfo,
       );
       //
@@ -933,35 +895,83 @@ abstract class FilterModel<
       return _draftFilterCriteriaSnapshot;
     }
     //
-    // Load OptProp Data:
+    // Apply plain criteria patches (default baseline first, then explicit override):
+    //
+    if (hasEffectiveDefaultPatch || hasEffectivePatch) {
+      try {
+        if (hasEffectiveDefaultPatch) {
+          await _applyPatchDataForPlainTildeCriteria(
+            executionTrace: executionTrace,
+            patchSource: defaultPatchSource,
+            patchData: defaultPatchData,
+          );
+        }
+        if (hasEffectivePatch) {
+          await _applyPatchDataForPlainTildeCriteria(
+            executionTrace: executionTrace,
+            patchSource: patchSource,
+            patchData: patchData,
+          );
+        }
+      } catch (e, stackTrace) {
+        final ErrorInfo errorInfo = _handleError(
+          module: shelf,
+          methodName: "extractPatchValueForPlainTildeCriterion",
+          error: e,
+          stackTrace: stackTrace,
+          showSnackBar: true,
+          tipDocument: null,
+        );
+        //
+        executionTrace.addInfo(
+          codeId: "#031200",
+          shortDesc:
+              "The ${debugObjHtml(this)}.extractPatchValueForPlainTildeCriterion() method was called with an error.",
+          errorInfo: errorInfo,
+        );
+        //
+        final dataStateError = FilterDataStateError(errorInfo: errorInfo);
+        _filterModelStructure._setDraftFilterDataState(dataStateError);
+        _draftFilterCriteriaSnapshot =
+            FilterCriteriaSnapshotError<FILTER_CRITERIA>(
+          errorInfo: errorInfo,
+        );
+        return _draftFilterCriteriaSnapshot;
+      }
+    }
+    //
+    // Load OptCriterion Data (ManagedOpt & LookupOpt):
     //
     try {
-      for (ManagedOptTildeFilterCriterionModel managedOptCriterion
-          in _filterModelStructure._rootManagedOptCriterionModels) {
+      for (OptTildeFilterCriterionModel optCriterion
+          in _filterModelStructure._rootOptCriterionModels) {
         executionTrace.addNonControllableCall(
           codeId: "#031040",
           caller: this,
-          methodName: "_loadManagedOptCriterionDataCascade",
+          methodName: "_loadOptCriterionDataCascade",
           suffixShortDesc:
-              "To load data for ${debugObjHtml(managedOptCriterion)} and its descendants.",
+              "To load data for ${debugObjHtml(optCriterion)} and its descendants.",
           parameters: {
             "activityType": activityType,
-            "filterPatch": filterPatch,
-            "parentManagedOptTildeCriterionValue": null,
-            "managedOptCriterion": managedOptCriterion,
+            "defaultPatchData": defaultPatchData,
+            "patchData": patchData,
+            "parentOptTildeCriterionValue": null,
+            "optCriterion": optCriterion,
             "formKeyInstantValues": formKeyInstantValues,
           },
         );
         //
         // Load OptCriterion Data and set default and selected.
-        //
         // May throw ApiError.
         //
-        await _loadManagedOptCriterionDataCascade(
+        await _loadOptCriterionDataCascade(
           executionTrace: executionTrace,
-          filterPatch: filterPatch,
-          parentManagedOptTildeCriterionValue: null,
-          managedOptCriterion: managedOptCriterion,
+          defaultPatchSource: defaultPatchSource,
+          defaultPatchData: hasEffectiveDefaultPatch ? defaultPatchData : null,
+          patchSource: patchSource,
+          patchData: hasEffectivePatch ? patchData : null,
+          parentOptTildeCriterionValue: null,
+          optCriterion: optCriterion,
           formKeyInstantValues: formKeyInstantValues,
           activityType: activityType,
         );
@@ -981,7 +991,6 @@ abstract class FilterModel<
           errorStackTrace: stackTrace,
         );
       } else if (e is FilterMethodError) {
-        // TODO-xxx
         filterErrorInfo = FilterErrorInfo(
           filterErrorMethod: e.filterErrorMethod,
           activityType: activityType,
@@ -1009,7 +1018,7 @@ abstract class FilterModel<
       executionTrace.addInfo(
         codeId: "#031080",
         shortDesc:
-            "The ${debugObjHtml(this)}._loadManagedOptCriterionDataCascade() was called with an error.",
+            "The ${debugObjHtml(this)}._loadOptCriterionDataCascade() was called with an error.",
         errorInfo: errorInfo,
       );
       //
@@ -1020,123 +1029,6 @@ abstract class FilterModel<
         errorInfo: errorInfo,
       );
       return _draftFilterCriteriaSnapshot;
-    }
-    //
-    if (filterPatch != null) {
-      try {
-        executionTrace.addControllableCall(
-          codeId: "#031140",
-          caller: this,
-          methodName: "extractPatchValuesForPlainTildeCriteria",
-          suffixShortDesc:
-              "To get values from filterPatch to update for plainCriteria",
-          parameters: {
-            "filterPatch": filterPatch,
-          },
-        );
-        final Map<String, PlainValueWrap?> updatedPlainCriterionValues =
-            extractPatchValuesForPlainTildeCriteria(
-                  filterPatch: filterPatch,
-                ) ??
-                {};
-        for (String tildeCriterionName in updatedPlainCriterionValues.keys) {
-          // Check and throw error if 'tildeCriterionName' is not a PlainFilterCriterion:
-          __throwErrorIfNotAPlainCriterionName(
-            tildeCriterionName: tildeCriterionName,
-            filterErrorMethod:
-                FilterErrorMethod.extractPatchValuesForPlainTildeCriteria,
-          );
-          PlainValueWrap? valueWrap =
-              updatedPlainCriterionValues[tildeCriterionName];
-          // SAME-AS: #0012 (formModel)
-          if (valueWrap != null && valueWrap.use) {
-            _filterModelStructure._setTempPlainCriterionValue(
-              tildeCriterionName: tildeCriterionName,
-              value: valueWrap.value,
-            );
-          }
-        }
-      } catch (e, stackTrace) {
-        final ErrorInfo errorInfo = _handleError(
-          module: shelf,
-          methodName: "extractPatchValuesForPlainTildeCriteria",
-          error: e,
-          stackTrace: stackTrace,
-          showSnackBar: true,
-          tipDocument: null,
-        );
-        //
-        executionTrace.addInfo(
-          codeId: "#031200",
-          shortDesc:
-              "The ${debugObjHtml(this)}.extractPatchValuesForPlainTildeCriteria() method was called with an error.",
-          errorInfo: errorInfo,
-        );
-        //
-        final dataStateError = FilterDataStateError(errorInfo: errorInfo);
-        _filterModelStructure._setDraftFilterDataState(dataStateError);
-        _draftFilterCriteriaSnapshot =
-            FilterCriteriaSnapshotError<FILTER_CRITERIA>(
-          errorInfo: errorInfo,
-        );
-        return _draftFilterCriteriaSnapshot;
-      }
-    }
-    // filterPatch is null
-    else {
-      try {
-        if (!__initiatedAtLeastOnce) {
-          if (this is! _DefaultFilterModel) {
-            executionTrace.addControllableCall(
-              codeId: "#031300",
-              caller: this,
-              methodName: "specifyDefaultValuesForPlainTildeCriteria",
-              suffixShortDesc:
-                  "To get default values for <b>plain criteria</b>.",
-            );
-          }
-          final Map<String, dynamic> defaultPlainCriterionValues =
-              specifyDefaultValuesForPlainTildeCriteria() ?? {};
-
-          for (String tildeCriterionName in defaultPlainCriterionValues.keys) {
-            // Check and throw error if 'tildeCriterionName' is not a PlainFilterCriterion:
-            __throwErrorIfNotAPlainCriterionName(
-              tildeCriterionName: tildeCriterionName,
-              filterErrorMethod:
-                  FilterErrorMethod.specifyDefaultValuesForPlainTildeCriteria,
-            );
-            //
-            dynamic value = defaultPlainCriterionValues[tildeCriterionName];
-            _filterModelStructure._setTempPlainCriterionValue(
-              tildeCriterionName: tildeCriterionName,
-              value: value,
-            );
-          }
-        }
-      } catch (e, stackTrace) {
-        final ErrorInfo errorInfo = _handleError(
-          module: shelf,
-          methodName: "specifyDefaultValuesForPlainTildeCriteria",
-          error: e,
-          stackTrace: stackTrace,
-          showSnackBar: true,
-          tipDocument: null,
-        );
-        executionTrace.addInfo(
-          codeId: "#031380",
-          shortDesc:
-              "The ${debugObjHtml(this)}.specifyDefaultValuesForPlainTildeCriteria() method was called with an error.",
-          errorInfo: errorInfo,
-        );
-        //
-        final dataStateError = FilterDataStateError(errorInfo: errorInfo);
-        _filterModelStructure._setDraftFilterDataState(dataStateError);
-        _draftFilterCriteriaSnapshot =
-            FilterCriteriaSnapshotError<FILTER_CRITERIA>(
-          errorInfo: errorInfo,
-        );
-        return _draftFilterCriteriaSnapshot;
-      }
     }
     //
     try {
@@ -1154,7 +1046,7 @@ abstract class FilterModel<
         );
       }
       //
-      // Update Real FromData from Temporary FormData:
+      // Update Real Criteria from Temporary Criteria:
       //
       _filterModelStructure._updateTempToReal();
       //
@@ -1231,38 +1123,240 @@ abstract class FilterModel<
     }
   }
 
+  /// Applies [patchData] entries targeting [PlainTildeFilterCriterionModel] criteria.
+  Future<void> _applyPatchDataForPlainTildeCriteria({
+    required ExecutionTrace executionTrace,
+    required FilterPatchSource patchSource,
+    required Map<String, XVal<Object?>> patchData,
+  }) async {
+    for (final MapEntry<String, XVal<Object?>> entry in patchData.entries) {
+      final String patchTildeCriterionName = entry.key;
+      final XVal<Object?> xVal = entry.value;
+      if (!xVal.use) {
+        continue;
+      }
+
+      final TildeFilterCriterionModel? criterionModel = _filterModelStructure
+          ._getCriterionByPatchName(patchTildeCriterionName);
+      if (criterionModel == null ||
+          criterionModel is OptTildeFilterCriterionModel) {
+        // Option criteria are processed in _loadOptCriterionDataCascade.
+        continue;
+      }
+      if (criterionModel is! PlainTildeFilterCriterionModel) {
+        throw DevError(
+          errorMessage:
+              "Criterion '${criterionModel.tildeCriterionName}' (patchTildeCriterionName: '$patchTildeCriterionName') is not a ${getTypeNameWithoutGenerics(PlainTildeFilterCriterionModel)} and cannot be patched.",
+        );
+      }
+
+      executionTrace.addControllableCall(
+        codeId: "#031140",
+        caller: this,
+        methodName: "extractPatchValueForPlainTildeCriterion",
+        suffixShortDesc:
+            "To resolve patch value for plain criterion '${criterionModel.tildeCriterionName}'.",
+        parameters: {
+          "patchSource": patchSource,
+          "tildeCriterionName": criterionModel.tildeCriterionName,
+          "criterionBaseName": criterionModel.criterionName,
+          "patchTildeCriterionName": patchTildeCriterionName,
+          "patchValue": xVal.value,
+        },
+      );
+
+      final PlainValueWrap valueWrap =
+          await extractPatchValueForPlainTildeCriterion(
+        patchSource: patchSource,
+        tildeCriterionName: criterionModel.tildeCriterionName,
+        criterionBaseName: criterionModel.criterionName,
+        patchTildeCriterionName: patchTildeCriterionName,
+        patchValue: xVal.value,
+      );
+
+      if (valueWrap.use) {
+        _filterModelStructure._setTempPlainCriterionValue(
+          tildeCriterionName: criterionModel.tildeCriterionName,
+          value: valueWrap.value,
+        );
+      }
+    }
+  }
+
   // ***************************************************************************
   // ***************************************************************************
 
-  Future<void> _loadManagedOptCriterionDataCascade({
+  Future<void> _loadOptCriterionDataCascade({
     required ExecutionTrace executionTrace,
-    required FILTER_PATCH? filterPatch,
-    required Object? parentManagedOptTildeCriterionValue,
-    required ManagedOptTildeFilterCriterionModel managedOptCriterion,
+    required FilterPatchSource defaultPatchSource,
+    required Map<String, XVal<Object?>>? defaultPatchData,
+    required FilterPatchSource patchSource,
+    required Map<String, XVal<Object?>>? patchData,
+    required Object? parentOptTildeCriterionValue,
+    required OptTildeFilterCriterionModel optCriterion,
     required Map<String, dynamic> formKeyInstantValues,
     required FilterActivityType activityType,
   }) async {
-    final String managedOptTildeCriterionName =
-        managedOptCriterion.tildeCriterionName;
-    final String managedOptCriterionBaseName =
-        managedOptCriterion.criterionName;
-    final ManagedOptSelectionMode managedOptSelectionMode =
-        managedOptCriterion.selectionMode;
+    final String optTildeCriterionName = optCriterion.tildeCriterionName;
+    final String patchTildeCriterionName = optCriterion.patchTildeCriterionName;
+    final String optCriterionBaseName = optCriterion.criterionName;
+    final OptSelectionMode criterionOptSelectionMode =
+        optCriterion.selectionMode;
+    final XVal<Object?>? defaultPatchXVal =
+        defaultPatchData?[patchTildeCriterionName];
+    final XVal<Object?>? patchXVal = patchData?[patchTildeCriterionName];
 
     executionTrace.addInfo(
       codeId: "#082000",
       shortDesc:
-          "Begin of ${debugObjHtml(this)}._loadManagedOptCriterionDataCascade() method.",
+          "Begin of ${debugObjHtml(this)}._loadOptCriterionDataCascade() method.",
       parameters: {
-        "filterPatch": filterPatch,
-        "parentManagedOptTildeCriterionValue":
-            parentManagedOptTildeCriterionValue,
-        "managedOptCriterion": managedOptCriterion,
+        "defaultPatchData": defaultPatchData,
+        "patchData": patchData,
+        "parentOptTildeCriterionValue": parentOptTildeCriterionValue,
+        "optCriterion": optCriterion,
         "activityType": activityType,
       },
     );
 
-    final ManagedOptTildeFilterCriterionModel? managedOptCriterionParent =
+    // -------------------------------------------------------------------------
+    // BRANCH A: LookupOptTildeFilterCriterionModel (No XData; Virtual ID cascade)
+    // -------------------------------------------------------------------------
+    if (optCriterion is LookupOptTildeFilterCriterionModel) {
+      final dynamic tempCurrentLookupValue =
+          _filterModelStructure._getTempCurrentCriterionValue(
+        tildeCriterionName: optTildeCriterionName,
+      );
+
+      dynamic newSelectedValue = tempCurrentLookupValue;
+      if (activityType == FilterActivityType.updateFromFilterPanel) {
+        if (formKeyInstantValues.containsKey(optTildeCriterionName)) {
+          newSelectedValue = formKeyInstantValues[optTildeCriterionName];
+        }
+      }
+
+      final bool valueChanged = !optCriterion.isSameValueOrList(
+        tempCurrentLookupValue,
+        newSelectedValue,
+      );
+
+      optCriterion._tempCurrentValue = newSelectedValue;
+
+      if (valueChanged) {
+        _filterModelStructure._updateChildrenOptValueToNullCascade(
+          optCriterion: optCriterion,
+        );
+      }
+
+      OptValueWrap? inputValueWrap;
+      final defaultSettingPolicy = optCriterion.defaultSettingPolicy;
+      if (!__initiatedAtLeastOnce &&
+          defaultSettingPolicy == DefaultSettingPolicy.onInitialOnly &&
+          defaultPatchXVal != null &&
+          defaultPatchXVal.use) {
+        inputValueWrap = await __extractPatchValueForOptTildeCriterion(
+          executionTrace: executionTrace,
+          patchSource: defaultPatchSource,
+          parentOptTildeCriterionValue: parentOptTildeCriterionValue,
+          optTildeCriterionXData: null,
+          optCriterionBaseName: optCriterionBaseName,
+          optTildeCriterionName: optTildeCriterionName,
+          patchTildeCriterionName: patchTildeCriterionName,
+          optSelectionMode: criterionOptSelectionMode,
+          patchValue: defaultPatchXVal.value,
+        );
+      }
+      if (patchXVal != null && patchXVal.use) {
+        final OptValueWrap? patchedWrap =
+            await __extractPatchValueForOptTildeCriterion(
+          executionTrace: executionTrace,
+          patchSource: patchSource,
+          parentOptTildeCriterionValue: parentOptTildeCriterionValue,
+          optTildeCriterionXData: null,
+          optCriterionBaseName: optCriterionBaseName,
+          optTildeCriterionName: optTildeCriterionName,
+          patchTildeCriterionName: patchTildeCriterionName,
+          optSelectionMode: criterionOptSelectionMode,
+          patchValue: patchXVal.value,
+        );
+        if (patchedWrap != null) {
+          inputValueWrap = patchedWrap;
+        }
+      }
+
+      List? currentSelectedItems;
+      final dynamic tempCurrentValue =
+          _filterModelStructure._getTempCurrentCriterionValue(
+        tildeCriterionName: optTildeCriterionName,
+      );
+      if (tempCurrentValue != null) {
+        if (tempCurrentValue is List) {
+          currentSelectedItems =
+              tempCurrentValue.isEmpty ? null : tempCurrentValue;
+        } else {
+          currentSelectedItems = [tempCurrentValue];
+        }
+      }
+
+      List? candidateSelectedItems;
+      if (inputValueWrap != null) {
+        candidateSelectedItems = inputValueWrap.values;
+      } else {
+        candidateSelectedItems = currentSelectedItems;
+      }
+
+      if (candidateSelectedItems != null && candidateSelectedItems.isNotEmpty) {
+        if (optCriterion.selectionMode == OptSelectionMode.single) {
+          _formModelOrCriteriaUpdateSingle(
+            optTildeCriterionName,
+            candidateSelectedItems.first,
+          );
+        } else {
+          _filterModelStructure._updateCriteriaTempValues({
+            optTildeCriterionName: candidateSelectedItems,
+          });
+        }
+      } else {
+        _filterModelStructure._updateCriteriaTempValues({
+          optTildeCriterionName: null,
+        });
+      }
+
+      Object? tempSelectedCriterionValue =
+          _filterModelStructure._getTempCurrentCriterionValue(
+        tildeCriterionName: optTildeCriterionName,
+      );
+
+      if (tempSelectedCriterionValue != null) {
+        for (OptTildeFilterCriterionModel child in optCriterion.children) {
+          await _loadOptCriterionDataCascade(
+            executionTrace: executionTrace,
+            defaultPatchSource: defaultPatchSource,
+            defaultPatchData: defaultPatchData,
+            patchSource: patchSource,
+            patchData: patchData,
+            parentOptTildeCriterionValue: tempSelectedCriterionValue,
+            optCriterion: child,
+            activityType: activityType,
+            formKeyInstantValues: formKeyInstantValues,
+          );
+        }
+      }
+      return;
+    }
+
+    // -------------------------------------------------------------------------
+    // BRANCH B: ManagedOptTildeFilterCriterionModel (Real XData)
+    // -------------------------------------------------------------------------
+    final ManagedOptTildeFilterCriterionModel managedOptCriterion =
+        optCriterion as ManagedOptTildeFilterCriterionModel;
+    final String managedOptTildeCriterionName =
+        managedOptCriterion.tildeCriterionName;
+    final String managedOptCriterionBaseName =
+        managedOptCriterion.criterionName;
+    final OptSelectionMode optSelectionMode = managedOptCriterion.selectionMode;
+
+    final OptTildeFilterCriterionModel? managedOptCriterionParent =
         managedOptCriterion.parent;
     // Get current OptCriterion data:
     XData? tempManagedOptCriterionXData =
@@ -1305,33 +1399,40 @@ abstract class FilterModel<
     managedOptCriterion._tempCurrentValue = newSelectedValue;
     //
     if (valueChanged) {
-      _filterModelStructure._updateChildrenManagedOptValueToNullCascade(
-        managedOptCriterion: managedOptCriterion,
+      _filterModelStructure._updateChildrenOptValueToNullCascade(
+        optCriterion: managedOptCriterion,
       );
     }
     //
     if (managedOptCriterionParent != null) {
-      XData? tempManagedOptXDataParent =
-          _filterModelStructure._getTempManagedOptCriterionXData(
-        managedOptCriterionParent.tildeCriterionName,
+      Object? parentOptCriterionValueOLD =
+          _filterModelStructure._getCurrentCriterionValue(
+        tildeCriterionName: managedOptCriterionParent.tildeCriterionName,
       );
-      //
-      if (tempManagedOptXDataParent != null) {
-        // Item or Item List (Multi Selection):
-        Object? parentOptCriterionValueOLD =
-            _filterModelStructure._getCurrentCriterionValue(
-          tildeCriterionName: managedOptCriterionParent.tildeCriterionName,
-        );
-        // Parent Value change?
-        bool isSame = tempManagedOptXDataParent.isSameItemOrItemList(
-          itemOrItemList1: parentOptCriterionValueOLD,
-          itemOrItemList2: parentManagedOptTildeCriterionValue,
+      if (managedOptCriterionParent is LookupOptTildeFilterCriterionModel) {
+        bool isSame = managedOptCriterionParent.isSameValueOrList(
+          parentOptCriterionValueOLD,
+          parentOptTildeCriterionValue,
         );
         if (!isSame) {
           tempManagedOptCriterionXData = null;
         }
       } else {
-        tempManagedOptCriterionXData = null;
+        XData? tempManagedOptXDataParent =
+            _filterModelStructure._getTempManagedOptCriterionXData(
+          managedOptCriterionParent.tildeCriterionName,
+        );
+        if (tempManagedOptXDataParent != null) {
+          bool isSame = tempManagedOptXDataParent.isSameItemOrItemList(
+            itemOrItemList1: parentOptCriterionValueOLD,
+            itemOrItemList2: parentOptTildeCriterionValue,
+          );
+          if (!isSame) {
+            tempManagedOptCriterionXData = null;
+          }
+        } else {
+          tempManagedOptCriterionXData = null;
+        }
       }
     }
     //
@@ -1359,26 +1460,20 @@ abstract class FilterModel<
           shortDesc:
               "Calling ${debugObjHtml(this)}.performLoadManagedOptTildeCriterionXData():",
           parameters: {
-            "filterPatch": filterPatch,
-            "parentManagedOptTildeCriterionValue":
-                parentManagedOptTildeCriterionValue,
+            "patchData": patchData,
+            "parentOptTildeCriterionValue": parentOptTildeCriterionValue,
             "managedOptCriterionBaseName": managedOptCriterionBaseName,
             "managedOptTildeCriterionName": managedOptTildeCriterionName,
-            "managedOptSelectionMode": managedOptSelectionMode,
+            "optSelectionMode": optSelectionMode,
           },
         );
-        // May throw AppError, ApiError or others.
-        //
-        // Load OptCriterion data from Rest API.
-        // May throw ApiError.
-        //
+        // Load OptCriterion data from Rest API. May throw ApiError.
         tempManagedOptCriterionXData =
             await performLoadManagedOptTildeCriterionXData(
-          parentManagedOptTildeCriterionValue:
-              parentManagedOptTildeCriterionValue,
+          parentOptTildeCriterionValue: parentOptTildeCriterionValue,
           managedOptCriterionBaseName: managedOptCriterionBaseName,
           managedOptTildeCriterionName: managedOptTildeCriterionName,
-          managedOptSelectionMode: managedOptSelectionMode,
+          optSelectionMode: optSelectionMode,
         );
         executionTrace.addInfo(
           codeId: "#082400",
@@ -1388,12 +1483,11 @@ abstract class FilterModel<
           },
         );
       } catch (e, stackTrace) {
-        // TODO: Test Case??
         throw FilterMethodError(
           tildeCriterionName: managedOptTildeCriterionName,
           filterErrorMethod:
               FilterErrorMethod.performLoadManagedOptTildeCriterionXData,
-          error: e, // May be AppError, ApiError or others.
+          error: e,
           errorStackTrace: stackTrace,
         );
       }
@@ -1407,53 +1501,41 @@ abstract class FilterModel<
     List? candidateSelectedItems;
     if (tempManagedOptCriterionXData != null) {
       OptValueWrap? inputValueWrap;
-      if (filterPatch != null) {
-        // Test Case: [20c], [20d].
-        inputValueWrap = __extractPatchValueForManagedOptTildeCriterion(
-          filterPatch: filterPatch,
-          parentManagedOptTildeCriterionValue:
-              parentManagedOptTildeCriterionValue,
-          managedOptTildeCriterionXData: tempManagedOptCriterionXData,
-          managedOptCriterionBaseName: managedOptCriterionBaseName,
-          managedOptTildeCriterionName: managedOptTildeCriterionName,
-          managedOptSelectionMode: managedOptSelectionMode,
+      final defaultSettingPolicy = managedOptCriterion.defaultSettingPolicy;
+      if ((!__initiatedAtLeastOnce &&
+              defaultSettingPolicy == DefaultSettingPolicy.onInitialOnly) ||
+          (newLoaded &&
+              managedOptCriterion._tempCurrentValue == null &&
+              defaultSettingPolicy == DefaultSettingPolicy.onEveryLoad)) {
+        if (defaultPatchXVal != null && defaultPatchXVal.use) {
+          inputValueWrap = await __extractPatchValueForOptTildeCriterion(
+            executionTrace: executionTrace,
+            patchSource: defaultPatchSource,
+            parentOptTildeCriterionValue: parentOptTildeCriterionValue,
+            optTildeCriterionXData: tempManagedOptCriterionXData,
+            optCriterionBaseName: managedOptCriterionBaseName,
+            optTildeCriterionName: managedOptTildeCriterionName,
+            patchTildeCriterionName: patchTildeCriterionName,
+            optSelectionMode: optSelectionMode,
+            patchValue: defaultPatchXVal.value,
+          );
+        }
+      }
+      if (patchXVal != null && patchXVal.use) {
+        final OptValueWrap? patchedWrap =
+            await __extractPatchValueForOptTildeCriterion(
+          executionTrace: executionTrace,
+          patchSource: patchSource,
+          parentOptTildeCriterionValue: parentOptTildeCriterionValue,
+          optTildeCriterionXData: tempManagedOptCriterionXData,
+          optCriterionBaseName: managedOptCriterionBaseName,
+          optTildeCriterionName: managedOptTildeCriterionName,
+          patchTildeCriterionName: patchTildeCriterionName,
+          optSelectionMode: optSelectionMode,
+          patchValue: patchXVal.value,
         );
-      } else {
-        final parentMatchSuffix = managedOptCriterion.parentMatchSuffix;
-        final defaultSettingPolicy = managedOptCriterion.defaultSettingPolicy;
-        if ((!__initiatedAtLeastOnce &&
-                defaultSettingPolicy == DefaultSettingPolicy.onInitialOnly) ||
-            (newLoaded &&
-                managedOptCriterion._tempCurrentValue == null &&
-                defaultSettingPolicy == DefaultSettingPolicy.onEveryLoad)) {
-          executionTrace.addNonControllableCall(
-            codeId: "#082460",
-            caller: this,
-            methodName: "__specifyDefaultValueForManagedOptTildeCriterion",
-            suffixShortDesc: "",
-            parameters: {
-              "parentManagedOptTildeCriterionValue":
-                  parentManagedOptTildeCriterionValue,
-              "managedOptCriterionBaseName": managedOptCriterionBaseName,
-              "managedOptTildeCriterionName": managedOptTildeCriterionName,
-              "managedOptSelectionMode": managedOptSelectionMode,
-            },
-          );
-          inputValueWrap = __specifyDefaultValueForManagedOptTildeCriterion(
-            managedOptCriterionBaseName: managedOptCriterionBaseName,
-            managedOptTildeCriterionName: managedOptTildeCriterionName,
-            parentManagedOptTildeCriterionValue:
-                parentManagedOptTildeCriterionValue,
-            managedOptTildeCriterionXData: tempManagedOptCriterionXData,
-            managedOptSelectionMode: managedOptSelectionMode,
-          );
-          executionTrace.addInfo(
-            codeId: "#082470",
-            shortDesc: "Debug",
-            parameters: {
-              "inputValueWrap": inputValueWrap,
-            },
-          );
+        if (patchedWrap != null) {
+          inputValueWrap = patchedWrap;
         }
       }
       //
@@ -1482,9 +1564,9 @@ abstract class FilterModel<
         );
       }
       // Candidate Selected Items:
-      candidateSelectedItems = inputValueWrap?.values;
-
-      if (candidateSelectedItems == null || candidateSelectedItems.isEmpty) {
+      if (inputValueWrap != null) {
+        candidateSelectedItems = inputValueWrap.values;
+      } else {
         candidateSelectedItems = currentSelectedItems;
       }
     } else {
@@ -1507,30 +1589,18 @@ abstract class FilterModel<
       managedOptXData: tempManagedOptCriterionXData,
     );
     //
-    // TODO: Double check this code:
-    //
     if (candidateSelectedItems != null && candidateSelectedItems.isNotEmpty) {
-      if (managedOptCriterion.selectionMode == ManagedOptSelectionMode.single) {
-        // IMPORTANT:
-        //  - Update from ROOTs to LEAVES
-        //  - And make sure children-OptCriterion to null if parent-Value is null or not selected.
+      if (managedOptCriterion.selectionMode == OptSelectionMode.single) {
         Object? candidateSelectedItem = candidateSelectedItems.first;
         _filterModelStructure._updateCriteriaTempValues({
           managedOptTildeCriterionName: candidateSelectedItem,
         });
       } else {
-        // IMPORTANT:
-        //  - Update from ROOTs to LEAVES
-        //  - And make sure children-OptCriterion to null if parent-Value is null or not selected.
-        // Try MULTI SELECTED ITEMS:
         _filterModelStructure._updateCriteriaTempValues({
           managedOptTildeCriterionName: candidateSelectedItems,
         });
       }
     } else {
-      // IMPORTANT:
-      //  - Update from ROOTs to LEAVES
-      //  - And make sure children-OptCriterion to null if parent-Value is null or not selected.
       _filterModelStructure._updateCriteriaTempValues({
         managedOptTildeCriterionName: null,
       });
@@ -1550,139 +1620,93 @@ abstract class FilterModel<
     );
 
     if (tempSelectedCriterionValue != null) {
-      for (ManagedOptTildeFilterCriterionModel child
-          in managedOptCriterion.children) {
-        await _loadManagedOptCriterionDataCascade(
+      for (OptTildeFilterCriterionModel child in managedOptCriterion.children) {
+        await _loadOptCriterionDataCascade(
           executionTrace: executionTrace,
-          filterPatch: filterPatch,
-          parentManagedOptTildeCriterionValue: tempSelectedCriterionValue,
-          managedOptCriterion: child,
+          defaultPatchSource: defaultPatchSource,
+          defaultPatchData: defaultPatchData,
+          patchSource: patchSource,
+          patchData: patchData,
+          parentOptTildeCriterionValue: tempSelectedCriterionValue,
+          optCriterion: child,
           activityType: activityType,
           formKeyInstantValues: formKeyInstantValues,
         );
       }
-    } else {
-      // Do nothing.
     }
+  }
+
+  void _formModelOrCriteriaUpdateSingle(
+    String tildeCriterionName,
+    Object? singleValue,
+  ) {
+    _filterModelStructure._updateCriteriaTempValues({
+      tildeCriterionName: singleValue,
+    });
   }
 
   // ***************************************************************************
   // ***************************************************************************
 
-  void __createNullValueWrapAppError({
-    required String methodName,
-    required String managedOptTildeCriterionName,
-  }) {
-    ManagedOptTildeFilterCriterionModel? managedOptCriterion =
-        _filterModelStructure
-            ._getManagedOptFilterCriterion(managedOptTildeCriterionName);
-    if (managedOptCriterion == null) {
-      throw "The '$managedOptTildeCriterionName' is not $ManagedOptTildeFilterCriterionModel";
-    }
-    String message =
-        "The ${getClassName(this)}.$methodName() method must return a non-null $OptValueWrap for the managedOptTildeCriterionName '$managedOptTildeCriterionName'. ";
-    if (managedOptCriterion.selectionMode == ManagedOptSelectionMode.single) {
-      message += "$OptValueWrap.single(null) or $OptValueWrap.single(value). ";
-    } else {
-      message +=
-          "$OptValueWrap.multi([null]) or $OptValueWrap.multi([value]). ";
-    }
-    message +=
-        "And return null for not $ManagedOptTildeFilterCriterionModel. See the specification of this method for more information.";
-    // throw AppError(errorMessage: message);
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
-  void __throwErrorIfNotAPlainCriterionName({
-    required String tildeCriterionName,
-    required FilterErrorMethod filterErrorMethod,
-  }) {
-    if (_filterModelStructure
-        ._isManagedOptFilterCriterion(tildeCriterionName)) {
-      throw DevError(
-        errorMessage:
-            '$tildeCriterionName is not a ${getTypeNameWithoutGenerics(PlainTildeFilterCriterionModel)}',
-        errorDetails: [
-          "See ${getClassNameWithoutGenerics(this)}.${getClassNameWithoutGenerics(filterErrorMethod)}() method."
-        ],
-      );
-    }
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
-  OptValueWrap? __extractPatchValueForManagedOptTildeCriterion({
-    required String managedOptTildeCriterionName,
-    required String managedOptCriterionBaseName,
-    required Object? parentManagedOptTildeCriterionValue,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptTildeCriterionXData,
-    required FILTER_PATCH filterPatch,
-  }) {
-    OptValueWrap? valueWrap = extractPatchValueForManagedOptTildeCriterion(
-      filterPatch: filterPatch,
-      parentManagedOptTildeCriterionValue: parentManagedOptTildeCriterionValue,
-      managedOptTildeCriterionXData: managedOptTildeCriterionXData,
-      managedOptCriterionBaseName: managedOptCriterionBaseName,
-      managedOptTildeCriterionName: managedOptTildeCriterionName,
-      managedOptSelectionMode: managedOptSelectionMode,
+  /// Extracts and resolves a patch value for an option tilde criterion.
+  /// Returns `null` when [extractPatchValueForOptTildeCriterion] returns [OptValueWrap.ignore].
+  Future<OptValueWrap?> __extractPatchValueForOptTildeCriterion({
+    required ExecutionTrace executionTrace,
+    required FilterPatchSource patchSource,
+    required String optTildeCriterionName,
+    required String optCriterionBaseName,
+    required String patchTildeCriterionName,
+    required Object? parentOptTildeCriterionValue,
+    required OptSelectionMode optSelectionMode,
+    required XData? optTildeCriterionXData,
+    required Object? patchValue,
+  }) async {
+    executionTrace.addControllableCall(
+      codeId: "#082480",
+      caller: this,
+      methodName: "extractPatchValueForOptTildeCriterion",
+      suffixShortDesc: "",
+      parameters: {
+        "patchSource": patchSource,
+        "optTildeCriterionName": optTildeCriterionName,
+        "optCriterionBaseName": optCriterionBaseName,
+        "patchTildeCriterionName": patchTildeCriterionName,
+        "optSelectionMode": optSelectionMode,
+        "optTildeCriterionXData": optTildeCriterionXData,
+        "parentOptTildeCriterionValue": parentOptTildeCriterionValue,
+        "patchValue": patchValue,
+      },
     );
-    if (valueWrap == null) {
-      __createNullValueWrapAppError(
-        methodName: "extractPatchValueForManagedOptTildeCriterion",
-        managedOptTildeCriterionName: managedOptTildeCriterionName,
-      );
+    final OptValueWrap valueWrap = await extractPatchValueForOptTildeCriterion(
+      patchSource: patchSource,
+      parentOptTildeCriterionValue: parentOptTildeCriterionValue,
+      optTildeCriterionXData: optTildeCriterionXData,
+      optCriterionBaseName: optCriterionBaseName,
+      optTildeCriterionName: optTildeCriterionName,
+      patchTildeCriterionName: patchTildeCriterionName,
+      optSelectionMode: optSelectionMode,
+      patchValue: patchValue,
+    );
+    if (!valueWrap.use) {
       return null;
     }
-    List? value = valueWrap.values;
-    return OptValueWrap.multi(
-      managedOptTildeCriterionXData._resolveItemsFromRawData(
-        dynamicValues: value,
-        addOrphan: false,
-        clearOrphanItems: true,
-      ),
-    );
-  }
-
-  OptValueWrap? __specifyDefaultValueForManagedOptTildeCriterion({
-    required String managedOptTildeCriterionName,
-    required String managedOptCriterionBaseName,
-    required Object? parentManagedOptTildeCriterionValue,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptTildeCriterionXData,
-  }) {
-    OptValueWrap? valueWrap = specifyDefaultValueForManagedOptTildeCriterion(
-      managedOptCriterionBaseName: managedOptCriterionBaseName,
-      managedOptTildeCriterionName: managedOptTildeCriterionName,
-      parentManagedOptTildeCriterionValue: parentManagedOptTildeCriterionValue,
-      managedOptTildeCriterionXData: managedOptTildeCriterionXData,
-      managedOptSelectionMode: managedOptSelectionMode,
-    );
-    if (valueWrap == null) {
-      __createNullValueWrapAppError(
-        methodName: "specifyDefaultValueForManagedOptTildeCriterion",
-        managedOptTildeCriterionName: managedOptTildeCriterionName,
+    final List value = valueWrap.values;
+    if (optTildeCriterionXData != null) {
+      return OptValueWrap.multi(
+        optTildeCriterionXData._resolveItemsFromRawData(
+          dynamicValues: value,
+          addOrphan: false,
+          clearOrphanItems: true,
+        ),
       );
     }
-    List? value = valueWrap?.values ?? [];
-    return OptValueWrap.multi(
-      managedOptTildeCriterionXData._resolveItemsFromRawData(
-        dynamicValues: value,
-        addOrphan: false,
-        clearOrphanItems: true,
-      ),
-    );
+    return OptValueWrap.multi(value);
   }
 
   // ***************************************************************************
   // ***************************************************************************
 
-  ///
   /// Used for FilterPanel.
-  ///
   Map<String, dynamic> _initialValuesForFilterPanel() {
     return _filterModelStructure._currentCriteriaValues;
   }
@@ -1690,7 +1714,7 @@ abstract class FilterModel<
   // ***************************************************************************
   // ***************************************************************************
 
-  // Change Event from GUI.
+  /// Triggered when the user makes a change on the FilterPanel.
   @_ImportantMethodAnnotation(
       "Called when the user makes a change on the FilterPanel")
   @_FilterPanelChangeAnnotation()
@@ -1698,9 +1722,7 @@ abstract class FilterModel<
     required Map<String, dynamic> formKeyInstantValuesInUI,
   }) async {
     final XShelf xShelf = _XShelfFilterPanelChange(filterModel: this);
-    //
     final XFilterModel thisXFilterModel = xShelf.findXFilterModelByName(name)!;
-    // Add
     thisXFilterModel._createAndSetFilterModelExecutionIntentPanelChange(
       formKeyInstantValuesInUI: formKeyInstantValuesInUI,
     );
@@ -1730,17 +1752,6 @@ abstract class FilterModel<
     return "${getClassName(this)}${debugClassParametersDefinition()}";
   }
 
-  Type getFilterCriteriaType() {
-    return FILTER_CRITERIA;
-  }
-
-  Type getFilterPatchType() {
-    return FILTER_PATCH;
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
   // ***************************************************************************
   // ***************************************************************************
 
@@ -1749,7 +1760,7 @@ abstract class FilterModel<
   @_RootMethodAnnotation()
   @_ReturnExecutionUnitResultMethodAnnotation()
   Future<FilterModelQueryResult> queryAll({
-    FILTER_PATCH? filterPatch,
+    FilterPatch? filterPatch,
   }) async {
     if (__lockAddMoreQuery) {
       // IMPORTANT: Silently ignored as a no-op success.
@@ -1794,7 +1805,7 @@ abstract class FilterModel<
   @_RootMethodAnnotation()
   @_ReturnExecutionUnitResultMethodAnnotation()
   Future<FilterModelQueryResult> query({
-    FILTER_PATCH? filterPatch,
+    FilterPatch? filterPatch,
   }) async {
     if (__lockAddMoreQuery) {
       // IMPORTANT: Silently ignored as a no-op success.
@@ -1825,7 +1836,7 @@ abstract class FilterModel<
 
   Future<FilterModelQueryResult> __query({
     required ExecutionTrace executionTrace,
-    FILTER_PATCH? filterPatch,
+    FilterPatch? filterPatch,
     required String methodName,
     required bool forceQueryAll,
   }) async {
@@ -1836,22 +1847,6 @@ abstract class FilterModel<
       suffixShortDesc: "",
       parameters: {},
     );
-
-    final Actionable<FilterModelQueryPrecheck> actionable = checkBeforeQuery();
-    if (!actionable.yes) {
-      _addErrorLogActionable(
-        executionTrace: executionTrace,
-        traceStepCodeId: "#055200",
-        prefixShortDesc: 'checkBeforeQuery()',
-        module: shelf,
-        actionableFalse: actionable,
-        showErrSnackBar: true,
-        tipDocument: null,
-      );
-      return FilterModelQueryResult(
-        precheck: actionable.errCode,
-      );
-    }
 
     // Commit current draft snapshot to committed realm before query dispatch.
     _commitDraftSnapshotToCommitted();
@@ -1889,7 +1884,6 @@ abstract class FilterModel<
   Actionable<FilterModelQueryPrecheck> __checkBeforeQuery({
     required bool checkBusy,
   }) {
-    // Remove condition: __lockAddMoreQuery
     final bool isBusy = FlutterArtist.executor.isBusy;
 
     return FilterModelQueryPrecheckUtils.checkBeforeQuery(
@@ -1995,6 +1989,14 @@ abstract class FilterModel<
   // ***************************************************************************
   // ***************************************************************************
 
+  OptTildeFilterCriterionModel? findOptFilterCriterion({
+    required String optTildeCriterionName,
+  }) {
+    return _filterModelStructure._findOptFilterCriterion(
+      optTildeCriterionName: optTildeCriterionName,
+    );
+  }
+
   // SAME-AS: #0009 (form)
   ManagedOptTildeFilterCriterionModel? findManagedOptFilterCriterion({
     required String managedOptTildeCriterionName,
@@ -2004,10 +2006,35 @@ abstract class FilterModel<
     );
   }
 
+  LookupOptTildeFilterCriterionModel? findLookupOptFilterCriterion({
+    required String lookupOptTildeCriterionName,
+  }) {
+    return _filterModelStructure._findLookupOptFilterCriterion(
+      lookupOptTildeCriterionName: lookupOptTildeCriterionName,
+    );
+  }
+
   // SAME-AS: #0008 (formModel.debugGetManagedOptPropLoadCount())
   int debugGetManagedOptCriteriaLoadCount(String managedOptTildeCriterionName) {
     return _filterModelStructure._debugGetManagedOptCriterionLoadCount(
       managedOptTildeCriterionName: managedOptTildeCriterionName,
+    );
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+  // ***************************************************************************
+
+  @override
+  Widget buildDebugStateView({
+    required bool vertical,
+    bool showTitle = true,
+  }) {
+    return DebugFilterModelStateView(
+      filterModel: this,
+      vertical: vertical,
+      showTitle: showTitle,
+      debugFilterOptions: DebugFilterOptions(),
     );
   }
 

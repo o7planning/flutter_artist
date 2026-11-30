@@ -63,6 +63,9 @@ class _ProzessControlBarState extends _BaseControlBarState<Prozess,
   }
 
   @override
+  Prozess? get featureModel => widget.prozess;
+
+  @override
   BlockViewContext? get blockViewContext => null;
 
   @override

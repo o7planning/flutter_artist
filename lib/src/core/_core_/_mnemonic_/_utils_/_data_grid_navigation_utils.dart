@@ -30,7 +30,7 @@ class DataGridNavigationUtils {
         return true;
 
       case MnemonicShortcut.firstPage:
-        // You can call block.queryFirstPage() or block.query() with the page configuration set to 1
+      // You can call block.queryFirstPage() or block.query() with the page configuration set to 1
         block.query();
         return true;
 
@@ -39,7 +39,7 @@ class DataGridNavigationUtils {
         return true;
 
       default:
-        // Not a data navigation key
+      // Not a data navigation key
         return false;
     }
   }

@@ -22,10 +22,7 @@ typedef AnyBlock = Block<
     Comparable, //
     Identifiable<Comparable>,
     Identifiable<Comparable>,
-    FilterPatch,
-    FilterCriteria,
-    CreationPreset,
-    FormPatch>;
+    FilterCriteria>;
 
 /// Type alias representing any [DatasetModel] regardless of its concrete
 /// item and identifier types.

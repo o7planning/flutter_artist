@@ -8,11 +8,12 @@ class ManagedOptMsTildeFilterCriterionModel<V>
   ManagedOptMsTildeFilterCriterionModel({
     required super.parent,
     required super.tildeCriterionName,
+    super.patchTildeCriterionName,
     required super.criterionName,
     required super.tildeSuffix,
     required super.defaultSettingPolicy,
     required super.parentMatchSuffix,
-  }) : super._(selectionMode: ManagedOptSelectionMode.multi, children: const []);
+  }) : super._(selectionMode: OptSelectionMode.multi, children: const []);
 
   void __checkValue(dynamic value) {
     if (value == null) {
@@ -25,7 +26,6 @@ class ManagedOptMsTildeFilterCriterionModel<V>
         actualValue: value,
       );
     }
-    // value as List;
     for (dynamic v in value) {
       if (v == null) {
         continue;

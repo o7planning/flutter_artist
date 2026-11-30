@@ -48,6 +48,9 @@ class _BlockItemsViewBuilderState
   }
 
   @override
+  Block? get featureModel => widget.block;
+
+  @override
   BlockViewContext? get blockViewContext => widget.config.blockViewContext;
 
   @override

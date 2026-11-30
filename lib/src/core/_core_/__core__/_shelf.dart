@@ -18,6 +18,7 @@ abstract class Shelf extends FeatureModule {
   late final debug = _ShelfDebugInfo(shelf: this);
 
   late final ShelfConfig config;
+
   late final ShelfEffectiveConfig effectiveConfig;
 
   late final ShelfStructure _shelfStruct;
@@ -53,6 +54,7 @@ abstract class Shelf extends FeatureModule {
   }
 
   final Map<String, Block> __blockMap = {};
+
   final Map<String, LovModel> __lovModelMap = {};
 
   final List<Block> _rootBlocks = [];
@@ -80,9 +82,9 @@ abstract class Shelf extends FeatureModule {
 
   bool _isStructError = false;
 
-  String? _structError;
-
   bool get isStructError => _isStructError;
+
+  String? _structError;
 
   String? get structError => _structError;
 
@@ -135,11 +137,14 @@ abstract class Shelf extends FeatureModule {
       if (__isFilterModelAlreadyBound(filterModel)) {
         String existingOwnerInfo = __describeBoundFilterModel(filterModel);
         throw AppFatalErrorUtils.___registerError(
-            "Duplicate or reused FilterModel instance '${getClassName(filterModel)}' "
-            "detected for key '$filterModelName' in '${getClassName(this)}'.\n"
-            "This FilterModel instance is already bound ($existingOwnerInfo).\n"
-            "Always instantiate a new FilterModel directly inside "
-            "${getClassName(this)}.defineShelfStructure() and never share the same instance across entries or Shelves.");
+            "Duplicate or reused FilterModel instance '${getClassName(
+                filterModel)}' "
+                "detected for key '$filterModelName' in '${getClassName(
+                this)}'.\n"
+                "This FilterModel instance is already bound ($existingOwnerInfo).\n"
+                "Always instantiate a new FilterModel directly inside "
+                "${getClassName(
+                this)}.defineShelfStructure() and never share the same instance across entries or Shelves.");
       }
       filterModel.name = filterModelName;
       filterModel.shelf = this;
@@ -155,10 +160,12 @@ abstract class Shelf extends FeatureModule {
         String existingOwnerInfo = __describeBoundScalar(rootScalar);
         throw AppFatalErrorUtils.___registerError(
             "Duplicate or reused Scalar instance '${getClassName(rootScalar)}' "
-            "(name: '${rootScalar.name}') detected in '${getClassName(this)}'.\n"
-            "This Scalar instance is already bound ($existingOwnerInfo).\n"
-            "Always instantiate a new Scalar directly inside "
-            "${getClassName(this)}.defineShelfStructure() and never reuse the same instance.");
+                "(name: '${rootScalar.name}') detected in '${getClassName(
+                this)}'.\n"
+                "This Scalar instance is already bound ($existingOwnerInfo).\n"
+                "Always instantiate a new Scalar directly inside "
+                "${getClassName(
+                this)}.defineShelfStructure() and never reuse the same instance.");
       }
       rootScalar._parent = null;
       _rootScalars.add(rootScalar);
@@ -173,10 +180,12 @@ abstract class Shelf extends FeatureModule {
         String existingOwnerInfo = __describeBoundBlock(rootBlock);
         throw AppFatalErrorUtils.___registerError(
             "Duplicate or reused Block instance '${getClassName(rootBlock)}' "
-            "(name: '${rootBlock.name}') detected in '${getClassName(this)}'.\n"
-            "This Block instance is already bound ($existingOwnerInfo).\n"
-            "Always instantiate a new Block directly inside "
-            "${getClassName(this)}.defineShelfStructure() and never reuse the same instance.");
+                "(name: '${rootBlock.name}') detected in '${getClassName(
+                this)}'.\n"
+                "This Block instance is already bound ($existingOwnerInfo).\n"
+                "Always instantiate a new Block directly inside "
+                "${getClassName(
+                this)}.defineShelfStructure() and never reuse the same instance.");
       }
       rootBlock.parent = null;
       _rootBlocks.add(rootBlock);
@@ -210,7 +219,8 @@ abstract class Shelf extends FeatureModule {
 
   String __describeBoundFilterModel(FilterModel filterModel) {
     try {
-      return "shelf: '${filterModel.shelf.name}', filterName: '${filterModel.name}'";
+      return "shelf: '${filterModel.shelf.name}', filterName: '${filterModel
+          .name}'";
     } on Error {
       return "already registered in current Shelf";
     }
@@ -256,10 +266,8 @@ abstract class Shelf extends FeatureModule {
     }
   }
 
-  bool __isFormModelAlreadyBound(
-    BlockFormModel formModel,
-    Block expectedOwnerBlock,
-  ) {
+  bool __isFormModelAlreadyBound(BlockFormModel formModel,
+      Block expectedOwnerBlock,) {
     if (_allFormModels.any((f) => identical(f, formModel))) {
       return true;
     }
@@ -276,7 +284,8 @@ abstract class Shelf extends FeatureModule {
 
   String __describeBoundFormModel(BlockFormModel formModel) {
     try {
-      return "shelf: '${formModel.shelf.name}', blockName: '${formModel.block.name}'";
+      return "shelf: '${formModel.shelf.name}', blockName: '${formModel.block
+          .name}'";
     } on Error {
       return "already bound to another Block";
     }
@@ -310,15 +319,18 @@ abstract class Shelf extends FeatureModule {
       String existingOwnerInfo = __describeBoundLovModel(lovModel);
       throw AppFatalErrorUtils.___registerError(
           "Duplicate or reused LovModel instance '${getClassName(lovModel)}' "
-          "(name: '${lovModel.name}') detected in '${getClassName(this)}'.\n"
-          "This LovModel instance is already bound ($existingOwnerInfo).\n"
-          "Always instantiate a new LovModel directly inside "
-          "${getClassName(this)}.defineShelfStructure() and never reuse the same instance.");
+              "(name: '${lovModel.name}') detected in '${getClassName(
+              this)}'.\n"
+              "This LovModel instance is already bound ($existingOwnerInfo).\n"
+              "Always instantiate a new LovModel directly inside "
+              "${getClassName(
+              this)}.defineShelfStructure() and never reuse the same instance.");
     }
     if (__lovModelMap.containsKey(lovModel.name)) {
       throw AppFatalErrorUtils.___registerError(
           "Duplicate lovModel '${lovModel.name}' in '${getClassName(this)}'\n"
-          "Double-check ${getClassName(this)}.defineShelfStructure() method");
+              "Double-check ${getClassName(
+              this)}.defineShelfStructure() method");
     } else {
       __lovModelMap[lovModel.name] = lovModel;
     }
@@ -332,32 +344,15 @@ abstract class Shelf extends FeatureModule {
       if (__isFilterModelAlreadyBound(filterModel)) {
         String existingOwnerInfo = __describeBoundFilterModel(filterModel);
         throw AppFatalErrorUtils.___registerError(
-            "The FilterModel '${getClassName(filterModel)}' of LovModel '${lovModel.name}' "
-            "in '${getClassName(this)}' is already bound ($existingOwnerInfo).\n"
-            "Each LovModel must receive its own dedicated FilterModel instance created directly inside "
-            "${getClassName(this)}.defineShelfStructure() and cannot share it with ShelfStructure.filterModels, "
-            "another LovModel, or another Shelf.");
+            "The FilterModel '${getClassName(
+                filterModel)}' of LovModel '${lovModel.name}' "
+                "in '${getClassName(
+                this)}' is already bound ($existingOwnerInfo).\n"
+                "Each LovModel must receive its own dedicated FilterModel instance created directly inside "
+                "${getClassName(
+                this)}.defineShelfStructure() and cannot share it with ShelfStructure.filterModels, "
+                "another LovModel, or another Shelf.");
       }
-
-      const Type filterPatchType = FilterPatch;
-      final filterPatchBase = filterPatchType.toString();
-      final filterPatchF = filterModel.getFilterPatchType().toString();
-      final filterPatchL = lovModel.getFilterPatchType().toString();
-
-      if (filterPatchF == filterPatchBase) {
-        throw AppFatalErrorUtils.___registerError(
-            "You need to create your own class that extends the '$filterPatchBase' class \n"
-            "or use the 'EmptyFilterPatch' class to use in the '${getClassName(filterModel)}' declaration \n\n"
-            " >> Currently, ${getClassName(filterModel)}<FILTER_PATCH> = <$filterPatchF>");
-      }
-
-      if (filterPatchF != filterPatchL) {
-        throw AppFatalErrorUtils.___registerError(
-            "The LovModel and its FilterModel must have the same FILTER_PATCH type.\n\n"
-            " >> ${getClassName(lovModel)}<FILTER_PATCH> = <$filterPatchL> \n"
-            " >> ${getClassName(filterModel)}<FILTER_PATCH> = <$filterPatchF>");
-      }
-
       const Type filterCriteriaType = FilterCriteria;
       final filterCriteriaBase = filterCriteriaType.toString();
       final filterCriteriaF = filterModel.getFilterCriteriaType().toString();
@@ -366,15 +361,18 @@ abstract class Shelf extends FeatureModule {
       if (filterCriteriaF == filterCriteriaBase) {
         throw AppFatalErrorUtils.___registerError(
             "You need to create your own class that extends from '$filterCriteriaBase' "
-            "as FILTER_CRITERIA for '${getClassName(filterModel)}'\n\n"
-            " >> Currently, ${getClassName(filterModel)}<FILTER_CRITERIA> = <$filterCriteriaF>");
+                "as FILTER_CRITERIA for '${getClassName(filterModel)}'\n\n"
+                " >> Currently, ${getClassName(
+                filterModel)}<FILTER_CRITERIA> = <$filterCriteriaF>");
       }
 
       if (filterCriteriaF != filterCriteriaL) {
         throw AppFatalErrorUtils.___registerError(
             "The LovModel and its Filter-Model must have the same FILTER_CRITERIA type. \n"
-            " >> ${getClassName(lovModel)}<FILTER_CRITERIA> = <$filterCriteriaL> \n"
-            " >> ${getClassName(filterModel)}<FILTER_CRITERIA> = <$filterCriteriaF>");
+                " >> ${getClassName(
+                lovModel)}<FILTER_CRITERIA> = <$filterCriteriaL> \n"
+                " >> ${getClassName(
+                filterModel)}<FILTER_CRITERIA> = <$filterCriteriaF>");
       }
 
       filterModel.name = "${lovModel.name}-@-lov-filter-model";
@@ -382,26 +380,17 @@ abstract class Shelf extends FeatureModule {
       _allFilterModels.add(filterModel);
       lovModel._registeredOrDefaultFilterModel = filterModel;
     } else {
-      const Type emptyFilterPatchType = EmptyFilterPatch;
-      final filterPatchEmpty = emptyFilterPatchType.toString();
-      final filterPatchL = lovModel.getFilterPatchType().toString();
-
-      if (filterPatchL != filterPatchEmpty) {
-        throw AppFatalErrorUtils.___registerError(
-            "Filter-Patch of '${getClassName(lovModel)}' LovModel must be '$filterPatchEmpty' "
-            "because this LovModel does not have a FILTER_MODEL.\n\n"
-            " >> Currently, ${getClassName(lovModel)}<FILTER_PATCH> = <$filterPatchL>");
-      }
-
       const Type emptyFilterCriteriaType = EmptyFilterCriteria;
       final filterCriteriaEmpty = emptyFilterCriteriaType.toString();
       final filterCriteriaL = lovModel.getFilterCriteriaType().toString();
 
       if (filterCriteriaL != filterCriteriaEmpty) {
         throw AppFatalErrorUtils.___registerError(
-            "Filter-Criteria of '${getClassName(lovModel)}' LovModel must be '$filterCriteriaEmpty' "
-            "because this LovModel does not have a FILTER_MODEL.\n\n"
-            " >> Currently, ${getClassName(lovModel)}<FILTER_CRITERIA> = <$filterCriteriaL>");
+            "Filter-Criteria of '${getClassName(
+                lovModel)}' LovModel must be '$filterCriteriaEmpty' "
+                "because this LovModel does not have a FILTER_MODEL.\n\n"
+                " >> Currently, ${getClassName(
+                lovModel)}<FILTER_CRITERIA> = <$filterCriteriaL>");
       }
 
       FilterModel defaultFilterModel = _DefaultFilterModel(
@@ -421,15 +410,17 @@ abstract class Shelf extends FeatureModule {
       String existingOwnerInfo = __describeBoundScalar(scalar);
       throw AppFatalErrorUtils.___registerError(
           "Duplicate or reused Scalar instance '${getClassName(scalar)}' "
-          "(name: '${scalar.name}') detected in '${getClassName(this)}'.\n"
-          "This Scalar instance is already bound ($existingOwnerInfo).\n"
-          "Always instantiate a new Scalar directly inside "
-          "${getClassName(this)}.defineShelfStructure() and never reuse the same instance.");
+              "(name: '${scalar.name}') detected in '${getClassName(this)}'.\n"
+              "This Scalar instance is already bound ($existingOwnerInfo).\n"
+              "Always instantiate a new Scalar directly inside "
+              "${getClassName(
+              this)}.defineShelfStructure() and never reuse the same instance.");
     }
     if (__scalarMap.containsKey(scalar.name)) {
       throw AppFatalErrorUtils.___registerError(
           "Duplicate scalar '${scalar.name}' in '${getClassName(this)}'\n"
-          "Double-check ${getClassName(this)}.defineShelfStructure() method");
+              "Double-check ${getClassName(
+              this)}.defineShelfStructure() method");
     } else {
       __scalarMap[scalar.name] = scalar;
     }
@@ -437,33 +428,16 @@ abstract class Shelf extends FeatureModule {
     scalar.shelf = this;
     if (scalar.registeredFilterModelName != null) {
       FilterModel? filterModel =
-          _shelfStruct.filterModels[scalar.registeredFilterModelName!];
+      _shelfStruct.filterModels[scalar.registeredFilterModelName!];
       if (filterModel == null) {
         throw AppFatalErrorUtils.___registerError(
-            "FilterModel not found '${scalar.registeredFilterModelName}' in '${getClassName(this)}'\n"
-            "Double-check ${getClassName(this)}.defineShelfStructure() method");
+            "FilterModel not found '${scalar
+                .registeredFilterModelName}' in '${getClassName(this)}'\n"
+                "Double-check ${getClassName(
+                this)}.defineShelfStructure() method");
       }
       //
       //
-      const Type filterPatchType = FilterPatch;
-      final filterPatchBase = filterPatchType.toString();
-      final filterPatchBF = filterModel.getFilterPatchType().toString();
-      final filterPatchB = scalar.getFilterPatchType().toString();
-      //
-      if (filterPatchBF == filterPatchBase) {
-        throw AppFatalErrorUtils.___registerError(
-            "You need to create your own class that extends the '$filterPatchBase' class \n"
-            "or use the 'EmptyFilterPatch' class to use in the '${getClassName(filterModel)}' declaration \n\n"
-            " >> Currently, ${getClassName(filterModel)}<FILTER_PATCH> = <$filterPatchBF>");
-      }
-      //
-      if (filterPatchBF != filterPatchB) {
-        throw AppFatalErrorUtils.___registerError(
-            "The Scalar and its FilterModel must have the same FILTER_PATCH type.\n\n"
-            " >> ${getClassName(scalar)}<FILTER_PATCH> = <$filterPatchB> \n"
-            " >> ${getClassName(filterModel)}<FILTER_PATCH> = <$filterPatchBF>");
-      }
-      // -----------------
       const Type filterCriteriaType = FilterCriteria;
       final filterCriteriaBase = filterCriteriaType.toString();
       final filterCriteriaBF = filterModel.getFilterCriteriaType().toString();
@@ -472,15 +446,18 @@ abstract class Shelf extends FeatureModule {
       if (filterCriteriaBF == filterCriteriaBase) {
         throw AppFatalErrorUtils.___registerError(
             "You need to create your own class that extends from '$filterCriteriaBase' "
-            "as FILTER_CRITERIA for '${getClassName(filterModel)}'\n\n"
-            " >> Currently, ${getClassName(filterModel)}<FILTER_CRITERIA> = <$filterCriteriaBF>");
+                "as FILTER_CRITERIA for '${getClassName(filterModel)}'\n\n"
+                " >> Currently, ${getClassName(
+                filterModel)}<FILTER_CRITERIA> = <$filterCriteriaBF>");
       }
       //
       if (filterCriteriaBF != filterCriteriaB) {
         throw AppFatalErrorUtils.___registerError(
             "The Scalar and its Filter-Model must have the same FILTER_CRITERIA type. \n"
-            " >> ${getClassName(scalar)}<FILTER_CRITERIA> = <$filterCriteriaB> \n"
-            " >> ${getClassName(filterModel)}<FILTER_CRITERIA> = <$filterCriteriaBF>");
+                " >> ${getClassName(
+                scalar)}<FILTER_CRITERIA> = <$filterCriteriaB> \n"
+                " >> ${getClassName(
+                filterModel)}<FILTER_CRITERIA> = <$filterCriteriaBF>");
       }
       //
       filterModel._scalars.add(scalar);
@@ -501,9 +478,11 @@ abstract class Shelf extends FeatureModule {
       //
       if (filterCriteriaB != filterCriteriaEmpty) {
         throw AppFatalErrorUtils.___registerError(
-            "Filter-Criteria of '${getClassName(scalar)}' scalar must be '$filterCriteriaEmpty' "
-            "because this scalar does not have a FILTER_MODEL.\n\n"
-            " >> Currently, ${getClassName(scalar)}<FILTER_CRITERIA> = <$filterCriteriaB>");
+            "Filter-Criteria of '${getClassName(
+                scalar)}' scalar must be '$filterCriteriaEmpty' "
+                "because this scalar does not have a FILTER_MODEL.\n\n"
+                " >> Currently, ${getClassName(
+                scalar)}<FILTER_CRITERIA> = <$filterCriteriaB>");
       }
     }
     //
@@ -520,26 +499,30 @@ abstract class Shelf extends FeatureModule {
       String existingOwnerInfo = __describeBoundBlock(block);
       throw AppFatalErrorUtils.___registerError(
           "Duplicate or reused Block instance '${getClassName(block)}' "
-          "(name: '${block.name}') detected in '${getClassName(this)}'.\n"
-          "This Block instance is already bound ($existingOwnerInfo).\n"
-          "Always instantiate a new Block directly inside "
-          "${getClassName(this)}.defineShelfStructure() and never reuse the same instance.");
+              "(name: '${block.name}') detected in '${getClassName(this)}'.\n"
+              "This Block instance is already bound ($existingOwnerInfo).\n"
+              "Always instantiate a new Block directly inside "
+              "${getClassName(
+              this)}.defineShelfStructure() and never reuse the same instance.");
     }
     if (__blockMap.containsKey(block.name)) {
       throw AppFatalErrorUtils.___registerError(
           "Duplicate block '${block.name}' in '${getClassName(this)}'\n"
-          "Double-check ${getClassName(this)}.defineShelfStructure() method");
+              "Double-check ${getClassName(
+              this)}.defineShelfStructure() method");
     } else {
       __blockMap[block.name] = block;
       if (block.formModel != null) {
         if (__isFormModelAlreadyBound(block.formModel!, block)) {
           String existingOwnerInfo = __describeBoundFormModel(block.formModel!);
           throw AppFatalErrorUtils.___registerError(
-              "Duplicate or reused BlockFormModel instance '${getClassName(block.formModel)}' "
-              "on Block '${block.name}' in '${getClassName(this)}'.\n"
-              "This BlockFormModel instance is already bound ($existingOwnerInfo).\n"
-              "Always instantiate a new BlockFormModel directly inside "
-              "${getClassName(this)}.defineShelfStructure() and never reuse the same instance across Blocks.");
+              "Duplicate or reused BlockFormModel instance '${getClassName(
+                  block.formModel)}' "
+                  "on Block '${block.name}' in '${getClassName(this)}'.\n"
+                  "This BlockFormModel instance is already bound ($existingOwnerInfo).\n"
+                  "Always instantiate a new BlockFormModel directly inside "
+                  "${getClassName(
+                  this)}.defineShelfStructure() and never reuse the same instance across Blocks.");
         }
         _allFormModels.add(block.formModel!);
       }
@@ -548,33 +531,16 @@ abstract class Shelf extends FeatureModule {
     block.shelf = this;
     if (block.registeredFilterModelName != null) {
       FilterModel? filterModel =
-          _shelfStruct.filterModels[block.registeredFilterModelName!];
+      _shelfStruct.filterModels[block.registeredFilterModelName!];
       if (filterModel == null) {
         throw AppFatalErrorUtils.___registerError(
-            "FilterModel not found '${block.registeredFilterModelName}' in '${getClassName(this)}'\n"
-            "Double-check ${getClassName(this)}.defineShelfStructure() method");
+            "FilterModel not found '${block
+                .registeredFilterModelName}' in '${getClassName(this)}'\n"
+                "Double-check ${getClassName(
+                this)}.defineShelfStructure() method");
       }
       //
       //
-      const Type filterPatchType = FilterPatch;
-      final filterPatchBase = filterPatchType.toString();
-      final filterPatchBF = filterModel.getFilterPatchType().toString();
-      final filterPatchB = block.getFilterPatchType().toString();
-      //
-      if (filterPatchBF == filterPatchBase) {
-        throw AppFatalErrorUtils.___registerError(
-            "You need to create your own class that extends the '$filterPatchBase' class \n"
-            "or use the 'EmptyFilterPatch' class to use in the '${getClassName(filterModel)}' declaration \n\n"
-            " >> Currently, ${getClassName(filterModel)}<FILTER_PATCH> = <$filterPatchBF>");
-      }
-      //
-      if (filterPatchBF != filterPatchB) {
-        throw AppFatalErrorUtils.___registerError(
-            "The Block and its FilterModel must have the same FILTER_PATCH type.\n\n"
-            " >> ${getClassName(block)}<FILTER_PATCH> = <$filterPatchB> \n"
-            " >> ${getClassName(filterModel)}<FILTER_PATCH> = <$filterPatchBF>");
-      }
-      // -----------------
       const Type filterCriteriaType = FilterCriteria;
       final filterCriteriaBase = filterCriteriaType.toString();
       final filterCriteriaBF = filterModel.getFilterCriteriaType().toString();
@@ -583,15 +549,18 @@ abstract class Shelf extends FeatureModule {
       if (filterCriteriaBF == filterCriteriaBase) {
         throw AppFatalErrorUtils.___registerError(
             "You need to create your own class that extends from '$filterCriteriaBase' "
-            "as FILTER_CRITERIA for '${getClassName(filterModel)}'\n\n"
-            " >> Currently, ${getClassName(filterModel)}<FILTER_CRITERIA> = <$filterCriteriaBF>");
+                "as FILTER_CRITERIA for '${getClassName(filterModel)}'\n\n"
+                " >> Currently, ${getClassName(
+                filterModel)}<FILTER_CRITERIA> = <$filterCriteriaBF>");
       }
       //
       if (filterCriteriaBF != filterCriteriaB) {
         throw AppFatalErrorUtils.___registerError(
             "The Block and its Filter-Model must have the same FILTER_CRITERIA type. \n"
-            " >> ${getClassName(block)}<FILTER_CRITERIA> = <$filterCriteriaB> \n"
-            " >> ${getClassName(filterModel)}<FILTER_CRITERIA> = <$filterCriteriaBF>");
+                " >> ${getClassName(
+                block)}<FILTER_CRITERIA> = <$filterCriteriaB> \n"
+                " >> ${getClassName(
+                filterModel)}<FILTER_CRITERIA> = <$filterCriteriaBF>");
       }
       //
       filterModel._blocks.add(block);
@@ -612,21 +581,12 @@ abstract class Shelf extends FeatureModule {
       //
       if (filterCriteriaB != filterCriteriaEmpty) {
         throw AppFatalErrorUtils.___registerError(
-            "Filter-Criteria of '${getClassName(block)}' block must be '$filterCriteriaEmpty' "
-            "because this block does not have a FILTER_MODEL.\n\n"
-            " >> Currently, ${getClassName(block)}<FILTER_CRITERIA> = <$filterCriteriaB>");
+            "Filter-Criteria of '${getClassName(
+                block)}' block must be '$filterCriteriaEmpty' "
+                "because this block does not have a FILTER_MODEL.\n\n"
+                " >> Currently, ${getClassName(
+                block)}<FILTER_CRITERIA> = <$filterCriteriaB>");
       }
-    }
-    //
-    Type formPatchB = FormPatch;
-    String formPatchTypeB = formPatchB.toString();
-    String formPatchTypeStr = block.getFormPatchType().toString();
-
-    if (formPatchTypeStr == formPatchTypeB) {
-      throw AppFatalErrorUtils.___registerError(
-          "You need to create your own class that extends the '$formPatchTypeB' class \n"
-          "or use the 'EmptyFormPatch' class to use in the '${getClassName(block)}' declaration \n\n"
-          " >> Currently, ${getClassName(block)}<FORM_PATCH> = <$formPatchTypeStr>");
     }
     //
     for (Block childBlock in block.childBlocks) {
@@ -712,15 +672,6 @@ abstract class Shelf extends FeatureModule {
     return true;
   }
 
-  Future<void> _unitExecutionStarter({
-    required ExecutionTrace executionTrace,
-    required ExecutionUnitType executionUnitType,
-    required XShelf thisXShelf,
-  }) async {
-    __assertThisXShelf(thisXShelf);
-    print("####### - _unitExecutionStarter (_ShelfStarterExecutionUnit)");
-  }
-
   // ***************************************************************************
   // ***************************************************************************
   // ***************************************************************************
@@ -734,7 +685,7 @@ abstract class Shelf extends FeatureModule {
     executionTrace.addInfo(
       codeId: "#002000",
       shortDesc:
-          "Find lazy model-components (block, scalar or formModel) that are in a state where they need to query or load data.",
+      "Find lazy model-components (block, scalar or formModel) that are in a state where they need to query or load data.",
     );
     //
     // Natural Query:
@@ -745,7 +696,7 @@ abstract class Shelf extends FeatureModule {
         codeId: "#002100",
         shortDesc: "Create ${debugObjHtml(xShelf)} for <b>Natural-Load</b>.",
         note:
-            "<b>XShelf</b> is a <b>RootQueueItem</b> and contains multiple <b>Execution Units</b>.",
+        "<b>XShelf</b> is a <b>RootQueueItem</b> and contains multiple <b>Execution Units</b>.",
       );
       executionTrace.addNonControllableCall(
         codeId: "#002120",
@@ -757,7 +708,7 @@ abstract class Shelf extends FeatureModule {
       executionTrace.addInfo(
         codeId: "#002160",
         shortDesc:
-            "Add ${debugObjHtml(xShelf)} (RootQueueItem) to <b>Root-Queue</b>.",
+        "Add ${debugObjHtml(xShelf)} (RootQueueItem) to <b>Root-Queue</b>.",
       );
       FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
       //
@@ -766,7 +717,7 @@ abstract class Shelf extends FeatureModule {
         caller: FlutterArtist.executor,
         methodName: "_executeExecutionUnitQueue",
         suffixShortDesc:
-            "To execute <b>RootQueueItem(s)</b> on the queue and its <b>Execution Units</b>...",
+        "To execute <b>RootQueueItem(s)</b> on the queue and its <b>Execution Units</b>...",
       );
       await FlutterArtist.executor._executeExecutionUnitQueue();
     } finally {
@@ -815,7 +766,8 @@ abstract class Shelf extends FeatureModule {
     executionTrace.addInfo(
       codeId: "#052000",
       shortDesc:
-          "Creating <b>$_XShelfShelfExternalReaction</b> for ${debugObjHtml(this)}..",
+      "Creating <b>$_XShelfShelfExternalReaction</b> for ${debugObjHtml(
+          this)}..",
     );
     //
     final XShelf xShelf = _XShelfShelfExternalReaction(
@@ -832,7 +784,7 @@ abstract class Shelf extends FeatureModule {
 
   // OLD: `executeDelayedExternalReactionExecutionUnit`
   Future<ShelfDeferredEventExecutionResult>
-      executeDelayedExternalReactionExecutionUnit() async {
+  executeDelayedExternalReactionExecutionUnit() async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,
       methodName: "executeDelayedExternalReactionExecutionUnit",
@@ -851,7 +803,7 @@ abstract class Shelf extends FeatureModule {
       },
     );
     Actionable<ShelfDeferredEventExecutionPrecheck> actionable =
-        __checkBeforeExecuteDelayedExternalReaction(
+    __checkBeforeExecuteDelayedExternalReaction(
       checkBusy: checkBusyTrue,
     );
     //
@@ -881,7 +833,7 @@ abstract class Shelf extends FeatureModule {
 
   @_PrecheckMethod()
   Actionable<ShelfDeferredEventExecutionPrecheck>
-      checkBeforeExecuteDelayedExternalReaction() {
+  checkBeforeExecuteDelayedExternalReaction() {
     return __checkBeforeExecuteDelayedExternalReaction(checkBusy: true);
   }
 
@@ -889,7 +841,7 @@ abstract class Shelf extends FeatureModule {
 
   @_PrecheckPrivateMethod()
   Actionable<ShelfDeferredEventExecutionPrecheck>
-      __checkBeforeExecuteDelayedExternalReaction({
+  __checkBeforeExecuteDelayedExternalReaction({
     required bool checkBusy,
   }) {
     return ShelfDeferredEventPrecheckUtils

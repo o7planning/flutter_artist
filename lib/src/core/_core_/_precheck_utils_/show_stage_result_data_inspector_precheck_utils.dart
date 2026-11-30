@@ -6,7 +6,7 @@ class ShowStageResultDataInspectorPrecheckUtils {
   /// Evaluates whether the stage route status, [hasResultData], and user session
   /// permit opening the StageResultData debug inspector dialog.
   static Actionable<ShowStageResultDataInspectorPrecheck>
-      checkBeforeShowResultDataInspector({
+  checkBeforeShowResultDataInspector({
     required StageRouteStatus stageRouteStatus,
     required bool hasResultData,
     required ILoggedInUser? loggedInUser,

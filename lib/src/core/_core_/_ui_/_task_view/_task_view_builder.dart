@@ -46,6 +46,9 @@ class _TaskViewBuilderState extends _ContextProviderViewState<TaskViewBuilder> {
   }
 
   @override
+  Task? get featureModel => widget.task;
+
+  @override
   BlockViewContext? get blockViewContext => null;
 
   @override

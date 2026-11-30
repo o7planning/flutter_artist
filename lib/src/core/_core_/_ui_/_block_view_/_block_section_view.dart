@@ -5,10 +5,7 @@ BLOCK extends Block<
     Comparable, //
     Identifiable<Comparable>,
     Identifiable<Comparable>,
-    FilterPatch,
-    FilterCriteria,
-    CreationPreset,
-    FormPatch>> extends StatelessWidget {
+    FilterCriteria>> extends StatelessWidget {
   final BLOCK block;
   final BlockSectionViewConfig config;
 

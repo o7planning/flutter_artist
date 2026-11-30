@@ -37,7 +37,6 @@ class _SortPanelBuilderState
     return getClassName(widget.sortModel);
   }
 
-
   @override
   FocusRegionType getRegionType() {
     return FocusRegionType.sortPanel;
@@ -48,6 +47,9 @@ class _SortPanelBuilderState
     return widget.sortModel.name;
   }
 
+  // TODO: For Block SortPanel.
+  @override
+  FeatureModel? get featureModel => null;
 
   @override
   BlockViewContext? get blockViewContext => widget.config.blockViewContext;

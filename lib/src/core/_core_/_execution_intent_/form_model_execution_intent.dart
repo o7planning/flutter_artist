@@ -34,11 +34,10 @@ final class FormModelDoneIntent extends FormModelExecutionIntent {
   //
 }
 
-final class FormModelPatchFormFieldsIntent<FORM_PATCH extends FormPatch>
-    extends FormModelExecutionIntent<
-        FormModelPatchFormFieldsPrecheck, //
-        FormModelPatchFormFieldsResult> {
-  final FORM_PATCH formPatch;
+final class FormModelPatchFormFieldsIntent extends FormModelExecutionIntent<
+    FormModelPatchFormFieldsPrecheck, //
+    FormModelPatchFormFieldsResult> {
+  final FormPatch formPatch;
 
   FormModelPatchFormFieldsIntent({required this.formPatch});
 }

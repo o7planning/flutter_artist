@@ -12,6 +12,9 @@ class _StorageUiComponents extends _UiComponents {
   // Registered views: StorageSectionView widget states.
   final Map<_ContextProviderViewState, bool> _storageSectionViewStates = {};
 
+  // Registered views: MnemonicControl widget states.
+  final Map<_ContextProviderViewState, bool> _mnemonicControlViewStates = {};
+
   // ***************************************************************************
   // ***************************************************************************
 
@@ -121,6 +124,22 @@ class _StorageUiComponents extends _UiComponents {
       }
       widgetState.refreshState(force: true);
     }
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  void _addMnemonicControlViewState({
+    required _ContextProviderViewState widgetState,
+    required bool isVisible,
+  }) {
+    _mnemonicControlViewStates[widgetState] = isVisible;
+  }
+
+  void _removeMnemonicControlViewState({
+    required _ContextProviderViewState widgetState,
+  }) {
+    _mnemonicControlViewStates.remove(widgetState);
   }
 
   // ***************************************************************************

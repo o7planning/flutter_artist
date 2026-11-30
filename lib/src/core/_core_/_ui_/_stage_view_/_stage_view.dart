@@ -6,7 +6,6 @@ STAGE extends Stage<
     StageInitData,
     StageResultData,
     ProzessContextData,
-    FormPatch,
     FormOutput>> extends StatelessWidget {
   final STAGE stage;
   final QuickSuggestionMode quickSuggestionMode;
@@ -40,7 +39,6 @@ STAGE extends Stage<
     StageInitData,
     StageResultData,
     ProzessContextData,
-    FormPatch,
     FormOutput>> extends StageView<STAGE> {
   final TextStyle? textStyle;
 

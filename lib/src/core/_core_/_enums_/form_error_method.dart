@@ -12,11 +12,14 @@ enum FormErrorMethod {
   // OLD: getPlainPropValuesFromFormInput
   extractPatchValuesForPlainProps,
 
-  // OLD: specifyDefaultPlainPropValues
-  specifyDefaultValuesForPlainProps,
+  // // OLD: specifyDefaultPlainPropValues
+  // specifyDefaultValuesForPlainProps,
+  //
+  // // OLD: specifyDefaultManagedOptPropValue
+  // specifyDefaultValueForManagedOptProp,
 
-  // OLD: specifyDefaultManagedOptPropValue
-  specifyDefaultValueForManagedOptProp,
+  extractPatchValueForPlainProp,
+  extractPatchValueForOptProp,
   //
   unknown;
 }

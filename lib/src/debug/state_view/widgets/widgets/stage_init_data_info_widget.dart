@@ -42,8 +42,8 @@ class StageInitDataInfoWidget extends BaseInfoWidget {
       onPressed: stage.initData == null
           ? null
           : (BuildContext context) {
-              stage.showDebugInitDataInspector();
-            },
+        stage.showDebugInitDataInspector();
+      },
     );
   }
 }

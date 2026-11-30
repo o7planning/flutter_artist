@@ -16,12 +16,32 @@ class BlockFilterCriteriaInfoWidget extends BaseInfoWidget {
     required super.textStyle,
   });
 
+  bool _isLatest(FilterCriteria? filterModelCriteria,
+      FilterCriteria? blockCriteria,) {
+    return filterModelCriteria == blockCriteria;
+  }
+
+  String _formatCriteriaStatus(FilterCriteria? filterModelCriteria,
+      FilterCriteria? blockCriteria,) {
+    final bool isLatest = _isLatest(filterModelCriteria, blockCriteria);
+    if (blockCriteria == null) {
+      return isLatest ? "null (Latest)" : "null (Outdated)";
+    }
+    return isLatest ? "[Not Null] (Latest)" : "[Not Null] (Outdated)";
+  }
+
   @override
   Widget build(BuildContext context) {
     final FilterModel filterModel = block.registeredOrDefaultFilterModel;
     final FilterCriteria? filterModelFilterCriteria =
         filterModel.committedFilterCriteria;
     final FilterCriteria? blockFilterCriteria = block.filterCriteria;
+    final bool isLatest =
+    _isLatest(filterModelFilterCriteria, blockFilterCriteria);
+
+    final Color statusColor = isLatest
+        ? context.faColors.action.ink.success
+        : context.faColors.action.ink.error;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.start,
@@ -30,25 +50,20 @@ class BlockFilterCriteriaInfoWidget extends BaseInfoWidget {
         Expanded(
           child: IconLabelText(
             label: "Filter Criteria: ",
-            text: blockFilterCriteria == null ? "null" : "[Not Null]",
+            text: _formatCriteriaStatus(
+              filterModelFilterCriteria,
+              blockFilterCriteria,
+            ),
             labelStyle: labelStyle,
-            textStyle: textStyle,
+            textStyle: textStyle.copyWith(color: statusColor),
           ),
         ),
         Tooltip(
-          message: blockFilterCriteria == null
-              ? ""
-              : filterModelFilterCriteria == blockFilterCriteria
-              ? "The block is using the latest filtering criteria."
-              : "Warning: The block is using old filtering criteria.",
+          message: getButtonTooltip() ?? "",
           child: SimpleSmallIconButton(
             iconData: Icons.view_agenda,
             iconSize: 14,
-            iconColor: blockFilterCriteria == null
-                ? context.faColors.action.ink.info
-                : filterModelFilterCriteria == blockFilterCriteria
-                ? context.faColors.action.ink.success
-                : context.faColors.action.ink.error,
+            iconColor: blockFilterCriteria == null ? statusColor : statusColor,
             onPressed: blockFilterCriteria == null
                 ? null
                 : () {
@@ -66,23 +81,26 @@ class BlockFilterCriteriaInfoWidget extends BaseInfoWidget {
     final FilterCriteria? filterModelFilterCriteria =
         filterModel.committedFilterCriteria;
     final FilterCriteria? blockFilterCriteria = block.filterCriteria;
-    //
-    return blockFilterCriteria == null
-        ? ""
-        : filterModelFilterCriteria == blockFilterCriteria
-        ? "The block is using the latest filtering criteria."
-        : "Warning: The block is using old filtering criteria.";
+
+    if (_isLatest(filterModelFilterCriteria, blockFilterCriteria)) {
+      return "The block is using the latest filtering criteria.";
+    }
+    return "Warning: The block is out of sync with the latest FilterModel criteria.";
   }
 
   @override
   ButtonFunction? getButtonFunction() {
     final FilterCriteria? blockFilterCriteria = block.filterCriteria;
-    //
     if (blockFilterCriteria == null) {
       return null;
     }
     return ButtonFunction(
-      btnType: DebugBtnType.success,
+      btnType: _isLatest(
+        block.registeredOrDefaultFilterModel.committedFilterCriteria,
+        blockFilterCriteria,
+      )
+          ? DebugBtnType.success
+          : DebugBtnType.error,
       onPressed: (BuildContext context) {
         block.showDebugFilterCriteriaInspector();
       },
@@ -101,8 +119,9 @@ class BlockFilterCriteriaInfoWidget extends BaseInfoWidget {
 
   @override
   String getText() {
-    final FilterCriteria? blockFilterCriteria = block.filterCriteria;
-    //
-    return blockFilterCriteria == null ? "null" : "[Not Null]";
+    return _formatCriteriaStatus(
+      block.registeredOrDefaultFilterModel.committedFilterCriteria,
+      block.filterCriteria,
+    );
   }
 }

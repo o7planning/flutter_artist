@@ -3,6 +3,7 @@ part of '../../../core.dart';
 class PlainFormPropModel<V> extends FormPropModel<V> {
   PlainFormPropModel({
     required super.propName,
+    super.patchPropName,
   });
 
   void __checkValue(dynamic value) {
@@ -52,9 +53,7 @@ class PlainFormPropModel<V> extends FormPropModel<V> {
     required Map<String, dynamic> updateValues,
   }) {
     if (!_valueUpdated && _markTempDirty) {
-      // final dynamic oldValue = _tempCurrentValue;
       final dynamic newValue = updateValues[propName];
-      //
       _candidateUpdateValue = newValue;
       _valueUpdated = true;
     }

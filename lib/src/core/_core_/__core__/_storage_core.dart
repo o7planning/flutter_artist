@@ -17,32 +17,6 @@ abstract class _StorageCore extends _Core {
   // ***************************************************************************
   // ***************************************************************************
 
-  void collectGarbage() {
-    final now = FlutterArtist.clock.now();
-    //
-    final keys = _shelfMap.keys.toList();
-    for (final key in keys) {
-      final shelf = _shelfMap[key];
-      if (shelf == null) continue;
-      final orphanedAt = shelf.orphanedAt;
-      if (orphanedAt == null) continue;
-
-      if (now
-          .difference(orphanedAt)
-          .inMilliseconds >=
-          FlutterArtist.appConfig.garbageCollectionInterval.inMilliseconds) {
-        Shelf? shelf = _shelfMap.remove(key);
-        if (shelf != null) {
-          FlutterArtist._removeRecentModule(shelf);
-        }
-        print("Unmount $key");
-      }
-    }
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
   Shelf? findShelfByName(String shelfName) {
     return _shelfMap[shelfName];
   }
@@ -170,6 +144,14 @@ abstract class _StorageCore extends _Core {
   }
 
   // ***************************************************************************
+  // ***************************************************************************
+
+  void _checkToRemoveShelves() {
+    for (final Shelf shelf in _shelfMap.values.toList()) {
+      _checkToRemoveShelf(shelf);
+    }
+  }
+
   // ***************************************************************************
 
   void _checkToRemoveShelf(Shelf shelf) {

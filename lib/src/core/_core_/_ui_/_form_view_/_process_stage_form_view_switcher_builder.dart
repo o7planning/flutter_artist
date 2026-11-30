@@ -78,6 +78,10 @@ class _ProzessStageFormViewSwitcherBuilderState
     return _targetProzess?.name ?? "prozess";
   }
 
+
+  @override
+  Prozess? get featureModel => _targetProzess;
+
   @override
   BlockViewContext? get blockViewContext => null;
 

@@ -11,15 +11,13 @@ class _FlutterArtist extends _Core {
 
   final deskV1 = _DeskCoreV1();
 
-  final FocusTracker focusTracker = FocusTracker();
+  final focusTracker = FocusTracker();
 
-  final _Backstage backstage = _Backstage();
+  final backstage = _Backstage();
 
-  final List<FeatureModule> _recentModules = [];
+  final userWorkspace = UserWorkspaceState();
 
-  FeatureModule? _getRecentModule() {
-    return _recentModules.isEmpty ? null : _recentModules.first;
-  }
+  final mnemonicRegistry = FaMnemonicRegistry();
 
   _FlutterArtistNavigatorObserver? __navigatorObserver;
 
@@ -87,54 +85,6 @@ class _FlutterArtist extends _Core {
   // ***************************************************************************
   // ***************************************************************************
 
-  void _removeRecentModule(FeatureModule module) {
-    _recentModules.remove(module);
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
-  void _addRecentModule(FeatureModule module) {
-    if (_recentModules.isEmpty) {
-      _recentModules.add(module);
-    } else {
-      if (_recentModules.first == module) {
-        return;
-      } else {
-        int idx = _recentModules.indexOf(module);
-        if (idx == -1) {
-          _recentModules.insert(0, module);
-        } else {
-          var temp = _recentModules[0];
-          _recentModules[0] = _recentModules[idx];
-          _recentModules[idx] = temp;
-        }
-      }
-    }
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
-  List<FeatureModule> getRecentModules({required bool visibleOnly}) {
-    List<FeatureModule> ret = [];
-    for (FeatureModule module in _recentModules) {
-      if (module.markedAsOrphan) {
-        continue;
-      }
-      if (visibleOnly) {
-        if (!module.ui.hasMountedViews()) {
-          continue;
-        }
-      }
-      ret.add(module);
-    }
-    return ret;
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
   void _addCommonRouteKey(RouteKey routeKey) {
     __commonRouteKeys.add(routeKey);
   }
@@ -171,7 +121,7 @@ class _FlutterArtist extends _Core {
   Future<void> logout({required Function() offAllAndGotoRoute}) async {
     logger.clear();
     storage._logout();
-    _recentModules.clear();
+    userWorkspace.clear();
     await globalsManager._logout();
     offAllAndGotoRoute();
   }
@@ -183,6 +133,10 @@ class _FlutterArtist extends _Core {
 
   IGlobalData? get globalData {
     return globalsManager.globalData;
+  }
+
+  AppCatalog? get appCatalog {
+    return globalsManager.permittedAppCatalog;
   }
 
   ///
@@ -246,6 +200,10 @@ class _FlutterArtist extends _Core {
     required FlutterArtistRouter router,
   }) async {
     print("[FLUTTER-ARTIST] - FlutterArtist.start() - BEGIN");
+
+    // Install global focus & shortcut guard early so F1/F2/Cmd+K work even on screens without regions.
+    _GlobalFocusGuard.ensureInstalled();
+
     if (__appStarted) {
       throw DebugUtils.getFatalError("App already started!");
     }
@@ -259,7 +217,7 @@ class _FlutterArtist extends _Core {
     );
 
     final executionTrace =
-        FlutterArtist.codeFlowLogger._addStartup(ownerClassInstance: this);
+    FlutterArtist.codeFlowLogger._addStartup(ownerClassInstance: this);
     try {
       await __start(executionTrace: executionTrace);
       garbageScheduler.start();
@@ -312,13 +270,14 @@ class _FlutterArtist extends _Core {
     globalsManager = GlobalsManager._(
       loginLogoutAdapter: appConfig._loginLogoutAdapter,
       globalDataAdapter: appConfig._globalDataAdapter,
+      appCatalogAdapter: appConfig._appCatalogAdapter,
     );
     executionTrace.addNonControllableCall(
       codeId: "#S0500",
       caller: globalsManager,
       methodName: "_init",
       suffixShortDesc:
-          "This method will read all the user data that was previously stored in <b>Local</b>.",
+      "This method will read all the user data that was previously stored in <b>Local</b>.",
       tipDocument: TipDocument.globalData,
     );
     await globalsManager._init(executionTrace);
@@ -388,7 +347,8 @@ class _FlutterArtist extends _Core {
     //
     if (__notificationService != null) {
       print(
-          "[FLUTTER_ARTIST] ${getClassNameWithoutGenerics(__notificationService)}.initialize()");
+          "[FLUTTER_ARTIST] ${getClassNameWithoutGenerics(
+              __notificationService)}.initialize()");
       __notificationService.initialize();
     }
   }
@@ -442,14 +402,15 @@ class _FlutterArtist extends _Core {
     _runWithOverlay(
       asyncFunction: () async {
         await Future.doWhile(
-          () => Future.delayed(
-            // Default?
-            const Duration(milliseconds: 0),
-          ).then(
-            (_) {
-              return __futureExecutionUnitList.isNotEmpty;
-            },
-          ),
+              () =>
+              Future.delayed(
+                // Default?
+                const Duration(milliseconds: 0),
+              ).then(
+                    (_) {
+                  return __futureExecutionUnitList.isNotEmpty;
+                },
+              ),
         );
       },
     );
@@ -478,6 +439,7 @@ class _FlutterArtist extends _Core {
   }
 
   // ***************************************************************************
+  // DEBUG INSPECTOR PRECHECKS & CAPABILITY CHECKS
   // ***************************************************************************
 
   Actionable<ShowDebugInspectorPrecheck> checkBeforeShowDebugInspector({
@@ -486,14 +448,108 @@ class _FlutterArtist extends _Core {
     return ShowDebugInspectorPrecheckUtils.checkBeforeShowDebugInspector(
       loggedInUser: loggedInUser,
       requiresRecentModule: requiresRecentModule,
-      hasRecentModule: _getRecentModule() != null,
+      hasRecentModule: userWorkspace.hasRecentModule,
     );
   }
+
+  // 1. State Inspector (Block / Scalar / Prozess / Task)
+  Actionable<ShowDebugInspectorPrecheck> checkBeforeShowDebugState() {
+    return checkBeforeShowDebugInspector();
+  }
+
+  bool canShowDebugState() {
+    return checkBeforeShowDebugState().yes;
+  }
+
+  // 2. App Inspector
+  Actionable<ShowDebugInspectorPrecheck> checkBeforeShowDebugAppInspector() {
+    return checkBeforeShowDebugInspector();
+  }
+
+  bool canShowDebugAppInspector() {
+    return checkBeforeShowDebugAppInspector().yes;
+  }
+
+  // 3. Module Structure Inspector
+  Actionable<ShowDebugInspectorPrecheck>
+  checkBeforeShowDebugModuleStructureInspector() {
+    return checkBeforeShowDebugInspector(requiresRecentModule: true);
+  }
+
+  bool canShowDebugModuleStructureInspector() {
+    return checkBeforeShowDebugModuleStructureInspector().yes;
+  }
+
+  // 4. UI Context Inspector
+  Actionable<ShowDebugInspectorPrecheck>
+  checkBeforeShowDebugUiContextInspector() {
+    return checkBeforeShowDebugInspector(requiresRecentModule: true);
+  }
+
+  bool canShowDebugUiContextInspector() {
+    return checkBeforeShowDebugUiContextInspector().yes;
+  }
+
+  // 5. Theme Inspector
+  Actionable<ShowDebugInspectorPrecheck>
+  checkBeforeShowDebugFaThemeInspector() {
+    return checkBeforeShowDebugInspector();
+  }
+
+  bool canShowDebugFaThemeInspector() {
+    return checkBeforeShowDebugFaThemeInspector().yes;
+  }
+
+  bool canShowDebugThemeInspector() {
+    return checkBeforeShowDebugFaThemeInspector().yes;
+  }
+
+  // 6. FaColors Inspector
+  Actionable<ShowDebugInspectorPrecheck>
+  checkBeforeShowDebugFaColorsInspector() {
+    return checkBeforeShowDebugInspector();
+  }
+
+  bool canShowDebugFaColorsInspector() {
+    return checkBeforeShowDebugFaColorsInspector().yes;
+  }
+
+  // 7. Network Inspector
+  Actionable<ShowDebugInspectorPrecheck>
+  checkBeforeShowDebugNetworkInspector() {
+    return checkBeforeShowDebugInspector();
+  }
+
+  bool canShowDebugNetworkInspector() {
+    return checkBeforeShowDebugNetworkInspector().yes;
+  }
+
+  // 8. Code Flow Inspector
+  Actionable<ShowDebugInspectorPrecheck> checkBeforeShowDebugFlowInspector() {
+    return checkBeforeShowDebugInspector();
+  }
+
+  bool canShowDebugFlowInspector() {
+    return checkBeforeShowDebugFlowInspector().yes;
+  }
+
+  // 9. Log Viewer
+  Actionable<ShowDebugInspectorPrecheck> checkBeforeShowDebugLogViewer() {
+    return checkBeforeShowDebugInspector();
+  }
+
+  bool canShowDebugLogViewer() {
+    return logger.hasLogEntries();
+  }
+
+  // ***************************************************************************
+  // DEBUG INSPECTOR LAUNCHERS
+  // ***************************************************************************
 
   Future<Actionable<ShowDebugInspectorPrecheck>> showDebugNetworkInspector({
     bool showErrorSnackBar = true,
   }) async {
-    final actionable = checkBeforeShowDebugInspector();
+    final actionable = checkBeforeShowDebugNetworkInspector();
     if (!actionable.yes) {
       if (showErrorSnackBar) {
         final ShowDebugInspectorPrecheck err = actionable.errCode!;
@@ -515,9 +571,7 @@ class _FlutterArtist extends _Core {
   Future<Actionable<ShowDebugInspectorPrecheck>> showDebugUiContextInspector({
     bool showErrorSnackBar = true,
   }) async {
-    final actionable = checkBeforeShowDebugInspector(
-      requiresRecentModule: true,
-    );
+    final actionable = checkBeforeShowDebugUiContextInspector();
     if (!actionable.yes) {
       if (showErrorSnackBar) {
         final ShowDebugInspectorPrecheck err = actionable.errCode!;
@@ -528,7 +582,7 @@ class _FlutterArtist extends _Core {
       }
       return actionable;
     }
-    final FeatureModule module = _getRecentModule()!;
+    final FeatureModule module = userWorkspace._getRecentModule()!;
     return await module.showDebugUiContextInspector(
       showErrorSnackBar: showErrorSnackBar,
     );
@@ -540,7 +594,7 @@ class _FlutterArtist extends _Core {
   Future<Actionable<ShowDebugInspectorPrecheck>> showDebugAppInspector({
     bool showErrorSnackBar = true,
   }) async {
-    final actionable = checkBeforeShowDebugInspector();
+    final actionable = checkBeforeShowDebugAppInspector();
     if (!actionable.yes) {
       if (showErrorSnackBar) {
         final ShowDebugInspectorPrecheck err = actionable.errCode!;
@@ -559,20 +613,48 @@ class _FlutterArtist extends _Core {
     return actionable;
   }
 
-  Future<void> showDebugFaThemeInspector() async {
-    BuildContext context = FlutterArtistCore.context;
+  Future<Actionable<ShowDebugInspectorPrecheck>> showDebugFaThemeInspector({
+    bool showErrorSnackBar = true,
+  }) async {
+    final actionable = checkBeforeShowDebugFaThemeInspector();
+    if (!actionable.yes) {
+      if (showErrorSnackBar) {
+        final ShowDebugInspectorPrecheck err = actionable.errCode!;
+        this.showErrorSnackBar(
+          message: err.message,
+          errorDetails: err.details,
+        );
+      }
+      return actionable;
+    }
+    final BuildContext context = FlutterArtistCore.context;
     await FaThemeInspectorDialog.show(context);
+    return actionable;
   }
 
-  Future<void> showDebugFaColorsInspector() async {
-    BuildContext context = FlutterArtistCore.context;
+  Future<Actionable<ShowDebugInspectorPrecheck>> showDebugFaColorsInspector({
+    bool showErrorSnackBar = true,
+  }) async {
+    final actionable = checkBeforeShowDebugFaColorsInspector();
+    if (!actionable.yes) {
+      if (showErrorSnackBar) {
+        final ShowDebugInspectorPrecheck err = actionable.errCode!;
+        this.showErrorSnackBar(
+          message: err.message,
+          errorDetails: err.details,
+        );
+      }
+      return actionable;
+    }
+    final BuildContext context = FlutterArtistCore.context;
     await FaColorsInspectorDialog.show(context);
+    return actionable;
   }
 
   Future<Actionable<ShowDebugInspectorPrecheck>> showDebugFlowInspector({
     bool showErrorSnackBar = true,
   }) async {
-    final actionable = checkBeforeShowDebugInspector();
+    final actionable = checkBeforeShowDebugFlowInspector();
     if (!actionable.yes) {
       if (showErrorSnackBar) {
         final ShowDebugInspectorPrecheck err = actionable.errCode!;
@@ -589,12 +671,10 @@ class _FlutterArtist extends _Core {
   }
 
   Future<Actionable<ShowDebugInspectorPrecheck>>
-      showDebugModuleStructureInspector({
+  showDebugModuleStructureInspector({
     bool showErrorSnackBar = true,
   }) async {
-    final actionable = checkBeforeShowDebugInspector(
-      requiresRecentModule: true,
-    );
+    final actionable = checkBeforeShowDebugModuleStructureInspector();
     if (!actionable.yes) {
       if (showErrorSnackBar) {
         final ShowDebugInspectorPrecheck err = actionable.errCode!;
@@ -605,7 +685,7 @@ class _FlutterArtist extends _Core {
       }
       return actionable;
     }
-    final FeatureModule module = _getRecentModule()!;
+    final FeatureModule module = userWorkspace._getRecentModule()!;
     return await module.showDebugModuleStructureInspector(
       showErrorSnackBar: showErrorSnackBar,
     );
@@ -615,7 +695,7 @@ class _FlutterArtist extends _Core {
     int? logEntryId,
     bool showErrorSnackBar = true,
   }) async {
-    final actionable = checkBeforeShowDebugInspector();
+    final actionable = checkBeforeShowDebugLogViewer();
     if (!actionable.yes) {
       if (showErrorSnackBar) {
         final ShowDebugInspectorPrecheck err = actionable.errCode!;
@@ -639,7 +719,7 @@ class _FlutterArtist extends _Core {
   void internalNotifyLog() {
     Future.delayed(
       Duration.zero,
-      () {
+          () {
         for (ILogListener listener in [..._logListeners]) {
           if (listener is State) {
             State state = listener as State;
@@ -665,16 +745,6 @@ class _FlutterArtist extends _Core {
       }
       listener.handleNotification(notificationSummary);
     }
-  }
-
-  bool canShowDebugModuleStructureInspector() {
-    FeatureModule? module = _getRecentModule();
-    return module != null;
-  }
-
-  bool canShowDebugUiContextInspector() {
-    FeatureModule? module = _getRecentModule();
-    return module != null;
   }
 
   void showDebugMenu({

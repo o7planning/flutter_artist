@@ -1,7 +1,6 @@
 part of '__built_in_model.dart';
 
-class StringValueFilterModel
-    extends FilterModel<StringValueFilterPatch, StringValueFilterCriteria> {
+class StringValueFilterModel extends FilterModel<StringValueFilterCriteria> {
   final String? _stringValue;
 
   StringValueFilterModel({required String? stringValue})
@@ -14,7 +13,7 @@ class StringValueFilterModel
         plainCriterionDefs: [
           PlainFilterCriterionDef<String>(criterionBaseName: 'string'),
         ],
-        managedOptCriterionDefs: [],
+        optCriterionDefs: [],
       ),
       conditionStructure: FilterConditionStructure(
         connector: FilterConnector.and,
@@ -32,49 +31,45 @@ class StringValueFilterModel
   Future<XData?> performLoadManagedOptTildeCriterionXData({
     required String managedOptTildeCriterionName,
     required String managedOptCriterionBaseName,
-    required Object? parentManagedOptTildeCriterionValue,
-    required ManagedOptSelectionMode managedOptSelectionMode,
+    required Object? parentOptTildeCriterionValue,
+    required OptSelectionMode optSelectionMode,
   }) async {
     return null;
   }
 
   @override
-  OptValueWrap? extractPatchValueForManagedOptTildeCriterion({
-    required String managedOptTildeCriterionName,
-    required String managedOptCriterionBaseName,
-    required Object? parentManagedOptTildeCriterionValue,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required StringValueFilterPatch filterPatch,
-    required XData managedOptTildeCriterionXData,
-  }) {
-    return null;
-  }
-
-  @override
-  Map<String, PlainValueWrap?>? extractPatchValuesForPlainTildeCriteria({
-    required StringValueFilterPatch filterPatch,
-  }) {
-    return {
-      "string$tildeSymbol": PlainValueWrap.of(filterPatch.stringValue),
-    };
-  }
-
-  @override
-  OptValueWrap? specifyDefaultValueForManagedOptTildeCriterion({
-    required String managedOptTildeCriterionName,
-    required String managedOptCriterionBaseName,
-    required Object? parentManagedOptTildeCriterionValue,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptTildeCriterionXData,
-  }) {
-    return null;
-  }
-
-  @override
-  Map<String, dynamic>? specifyDefaultValuesForPlainTildeCriteria() {
-    return {
+  FilterPatch? buildDefaultFilterPatch() {
+    if (_stringValue == null) {
+      return null;
+    }
+    return MapFilterPatch.fromValues({
       "string$tildeSymbol": _stringValue,
-    };
+    });
+  }
+
+  @override
+  Future<OptValueWrap> extractPatchValueForOptTildeCriterion({
+    required FilterPatchSource patchSource,
+    required String optTildeCriterionName,
+    required String optCriterionBaseName,
+    required String patchTildeCriterionName,
+    required Object? parentOptTildeCriterionValue,
+    required OptSelectionMode optSelectionMode,
+    required XData? optTildeCriterionXData,
+    required Object? patchValue,
+  }) async {
+    return OptValueWrap.ignore();
+  }
+
+  @override
+  Future<PlainValueWrap> extractPatchValueForPlainTildeCriterion({
+    required FilterPatchSource patchSource,
+    required String tildeCriterionName,
+    required String criterionBaseName,
+    required String patchTildeCriterionName,
+    required Object? patchValue,
+  }) async {
+    return PlainValueWrap.of(patchValue as String?);
   }
 
   @override

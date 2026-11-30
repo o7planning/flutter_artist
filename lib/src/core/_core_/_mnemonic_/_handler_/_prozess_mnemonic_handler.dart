@@ -24,7 +24,7 @@ class _ProzessMnemonicHandler {
     }
 
     final MnemonicShortcut? shortcut =
-        _MnemonicDispatcher.resolveShortcut(event);
+    _MnemonicDispatcher.resolveShortcut(event);
     if (shortcut == null) return KeyEventResult.ignored;
 
     if (FlutterArtist.executor.isBusy) return KeyEventResult.handled;
@@ -70,7 +70,8 @@ class _ProzessMnemonicHandler {
 
       case MnemonicShortcut.submit:
       case MnemonicShortcut.save:
-        () async {
+        () async
+        {
           final result = await prozess.submitViewingStage();
           final NavigationIntent? intent =
               screenNavigationContext?.submitViewingStageNavigationIntent;
@@ -81,7 +82,8 @@ class _ProzessMnemonicHandler {
               intent: intent,
             );
           }
-        }();
+        }
+        ();
         return KeyEventResult.handled;
 
       case MnemonicShortcut.reset:

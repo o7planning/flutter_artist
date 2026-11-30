@@ -70,6 +70,9 @@ class _BlockControlBarState extends _BaseControlBarState<
   }
 
   @override
+  Block? get featureModel => widget.block;
+
+  @override
   BlockViewContext? get blockViewContext => widget.config.blockViewContext;
 
   @override

@@ -4,7 +4,6 @@ abstract class ScalarValueView<
 SCALAR extends Scalar<
     Comparable, //
     Identifiable<Comparable>,
-    FilterPatch,
     FilterCriteria>> extends StatelessWidget {
   final SCALAR scalar;
 

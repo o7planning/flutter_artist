@@ -34,6 +34,10 @@ abstract class AppConfiguration {
 
   FlutterArtistGlobalDataAdapter get globalDataAdapter;
 
+  FlutterArtistAppCatalogAdapter get appCatalogAdapter;
+
+  FlutterArtistUiAdapter? get uiAdapter;
+
   Future<void> showDebugNetworkInspector(BuildContext context);
 
   Duration get garbageCollectionInterval => Duration(seconds: 30);

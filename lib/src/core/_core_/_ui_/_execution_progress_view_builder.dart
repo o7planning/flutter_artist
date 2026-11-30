@@ -69,6 +69,9 @@ class _ExecutionProgressBuilderState
   bool onProgress = false;
 
   @override
+  FeatureModel? get featureModel => null;
+
+  @override
   BlockViewContext? get blockViewContext => null;
 
   @override

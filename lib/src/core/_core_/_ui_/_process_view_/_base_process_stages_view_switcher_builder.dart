@@ -47,6 +47,9 @@ W extends _BaseProzessStagesViewSwitcherBuilder>
   }
 
   @override
+  Prozess? get featureModel => prozess;
+
+  @override
   BlockViewContext? get blockViewContext => null;
 
   @override

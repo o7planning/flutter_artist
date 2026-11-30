@@ -18,7 +18,6 @@ FORM_PATCH extends FormPatch,
 FORM_OUTPUT extends FormOutput> extends Task<
     EmptyTaskInitData, //
     SimpleLoginTaskResultData<USER>,
-    FORM_PATCH,
     FORM_OUTPUT>
     implements SessionEstablisher<USER> {
   SimpleLoginTask({

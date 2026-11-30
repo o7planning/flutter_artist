@@ -22,10 +22,33 @@ class _FlutterArtistNavigatorObserver extends RouteObserver<ModalRoute> {
     }
   }
 
+  /// Records workspace recent access for [modalRoute] when it matches a
+  /// permitted [CatalogItem] route.
+  void __recordRecentRouteAccess(ModalRoute modalRoute) {
+    if (modalRoute is PopupRoute) return;
+
+    final AppCatalog? catalog =
+        FlutterArtist.globalsManager.permittedAppCatalog;
+    if (catalog == null) return;
+
+    String? routePath;
+    if (modalRoute.settings.arguments is FaRouteData) {
+      final FaRouteData data = modalRoute.settings.arguments as FaRouteData;
+      routePath = data.route.path;
+    } else {
+      routePath = modalRoute.settings.name;
+    }
+
+    if (routePath != null && routePath.isNotEmpty) {
+      FlutterArtist.userWorkspace.recordRouteAccess(catalog, routePath);
+    }
+  }
+
   @override
   void didPush(Route route, Route? previousRoute) {
     if (route is ModalRoute) {
       __addCommonRouteName(route);
+      __recordRecentRouteAccess(route);
     }
     DebugPrinter.printDebug(
       DebugCat.navigatorObserver,
@@ -104,6 +127,7 @@ class _FlutterArtistNavigatorObserver extends RouteObserver<ModalRoute> {
     }
     if (newRoute is ModalRoute) {
       __addCommonRouteName(newRoute);
+      __recordRecentRouteAccess(newRoute);
     }
     DebugPrinter.printDebug(
       DebugCat.navigatorObserver,

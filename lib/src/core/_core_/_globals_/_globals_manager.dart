@@ -7,32 +7,171 @@ class GlobalsManager extends _Core {
 
   IGlobalData? _globalData;
 
+  AppCatalog? _permittedAppCatalog;
+
   ILoggedInUser? _loggedInUser;
 
   ILoggedInUser? get loggedInUser => _loggedInUser;
 
   IGlobalData? get globalData => _globalData;
 
+  AppCatalog? get permittedAppCatalog => _permittedAppCatalog;
+
   final FlutterArtistLoginLogoutAdapter loginLogoutAdapter;
 
   final FlutterArtistGlobalDataAdapter globalDataAdapter;
 
+  final FlutterArtistAppCatalogAdapter? appCatalogAdapter;
+
   FaMetadata? _faMetadata;
 
   final ui = _LoggedInUserUiComponents();
-  bool __inited = false;
+  bool __initiated = false;
 
   GlobalsManager._({
     required this.loginLogoutAdapter,
     required this.globalDataAdapter,
+    this.appCatalogAdapter,
   });
+
+  /// Resolves the effective permitted [AppCatalog] using [appCatalogAdapter].
+  /// Returns `null` when [appCatalogAdapter] is not configured.
+  Future<AppCatalog?> _loadPermittedAppCatalog({
+    required ExecutionTrace executionTrace,
+    required ILoggedInUser loggedInUser,
+    required IGlobalData globalData,
+    required String loadStepCodeId,
+    required String loadErrorCodeId,
+    required String filterStepCodeId,
+    required String filterErrorCodeId,
+    required String resultCodeId,
+    required bool showSnackBarOnError,
+  }) async {
+    final FlutterArtistAppCatalogAdapter? adapter = appCatalogAdapter;
+    if (adapter == null) {
+      return null;
+    }
+
+    final AppCatalog rawCatalog;
+    try {
+      executionTrace.addControllableCall(
+        codeId: loadStepCodeId,
+        caller: adapter,
+        methodName: "performLoadAppCatalog",
+        suffixShortDesc: "",
+        parameters: {
+          "loggedInUser": loggedInUser,
+          "globalData": globalData,
+        },
+        note:
+        "Loading application catalog for user ${debugObjHtml(loggedInUser)}.",
+      );
+      rawCatalog = await adapter.performLoadAppCatalog(
+        loggedInUser: loggedInUser,
+        globalData: globalData,
+      );
+    } catch (e, stackTrace) {
+      final errorInfo = ErrorInfo.fromError(error: e, stackTrace: stackTrace);
+      if (showSnackBarOnError) {
+        showErrorSnackBar(
+          message: errorInfo.errorMessage,
+          errorDetails: errorInfo.errorDetails,
+        );
+      }
+      executionTrace.addInfo(
+        codeId: loadErrorCodeId,
+        shortDesc:
+        "The ${debugObjHtml(
+            adapter)}.performLoadAppCatalog() method was called with an error.",
+        errorInfo: errorInfo,
+      );
+      rethrow;
+    }
+
+    final Set<String>? allowedKeys;
+    try {
+      executionTrace.addControllableCall(
+        codeId: filterStepCodeId,
+        caller: adapter,
+        methodName: "performLoadPermittedCatalogItemKeys",
+        suffixShortDesc: "",
+        parameters: {
+          "loggedInUser": loggedInUser,
+          "globalData": globalData,
+        },
+        note:
+        "Resolving permitted CatalogItem.itemKey allow-list for ${debugObjHtml(
+            loggedInUser)}.",
+      );
+      allowedKeys = await adapter.performLoadPermittedCatalogItemKeys(
+        loggedInUser: loggedInUser,
+        globalData: globalData,
+      );
+    } catch (e, stackTrace) {
+      final errorInfo = ErrorInfo.fromError(error: e, stackTrace: stackTrace);
+      if (showSnackBarOnError) {
+        showErrorSnackBar(
+          message: errorInfo.errorMessage,
+          errorDetails: errorInfo.errorDetails,
+        );
+      }
+      executionTrace.addInfo(
+        codeId: filterErrorCodeId,
+        shortDesc:
+        "The ${debugObjHtml(
+            adapter)}.performLoadPermittedCatalogItemKeys() method was called with an error.",
+        errorInfo: errorInfo,
+      );
+      rethrow;
+    }
+
+    // When performLoadPermittedCatalogItemKeys() returns null, trust rawCatalog as-is;
+    // otherwise filter items and prune empty group branches.
+    final AppCatalog resolvedCatalog = allowedKeys == null
+        ? rawCatalog
+        : rawCatalog.filterByPermittedItemKeys(allowedKeys);
+
+    executionTrace.addInfo(
+      codeId: resultCodeId,
+      shortDesc:
+      "Resolved @permittedAppCatalog (${resolvedCatalog.referencedItems
+          .length} permitted items).",
+    );
+    final CatalogWarningInfo? catalogWarning = resolvedCatalog.warningInfo;
+    if (catalogWarning != null) {
+      executionTrace.addInfo(
+        codeId: "#CAT409",
+        shortDesc: catalogWarning.toString(),
+      );
+      if (showSnackBarOnError) {
+        final FlutterArtistAppCatalogAdapter adapter =
+            FlutterArtist.appConfig._appCatalogAdapter;
+        final String message =
+            "${catalogWarning.message}. See ${getClassNameWithoutGenerics(
+            adapter)}";
+
+        _addWarningToLogger(
+          module: null,
+          warningMessage: message,
+          warningDetails: catalogWarning.details,
+          stackTrace: null,
+          tipDocument: null,
+        );
+        showErrorSnackBar(
+          message: message,
+          errorDetails: catalogWarning.details,
+        );
+      }
+    }
+    return resolvedCatalog;
+  }
 
   ///
   /// This method is called only once when FlutterArtist is started.
   ///
   Future<void> _init(ExecutionTrace executionTrace) async {
-    if (__inited) return;
-    __inited = true;
+    if (__initiated) return;
+    __initiated = true;
     executionTrace.addInfo(
       codeId: "#GM000",
       shortDesc:
@@ -136,7 +275,8 @@ class GlobalsManager extends _Core {
         },
       );
       refreshedUser = await loginLogoutAdapter.performReloadLoggedInUser(
-          loggedInUser: loggedInUser);
+        loggedInUser: loggedInUser,
+      );
     } catch (e, stackTrace) {
       final errorInfo = ErrorInfo.fromError(error: e, stackTrace: stackTrace);
       //
@@ -160,20 +300,8 @@ class GlobalsManager extends _Core {
       executionTrace.printToConsole();
       return;
     }
-    // Save again:
-    await _setOrUpdateLoggedInUserSafely(
-      executionTrace: executionTrace,
-      loggedInUser: refreshedUser,
-      requiresTheSameUser: true,
-    );
-    //
-    // IMPORTANT: Set before calling globalData.
-    // (Do not remove this line).
-    //
-    _loggedInUser = refreshedUser;
-    //
-    // After reload User successfully.
-    //
+
+    // Run third-party login hooks with the freshly reloaded user before bootstrapping data.
     try {
       executionTrace.addControllableCall(
         codeId: "#GM200",
@@ -181,11 +309,11 @@ class GlobalsManager extends _Core {
         methodName: "addThirdPartyLogicOnLogin",
         suffixShortDesc: "",
         parameters: {
-          "loggedInUser": loggedInUser,
+          "loggedInUser": refreshedUser,
         },
         tipDocument: TipDocument.loginLogoutAdapter,
       );
-      loginLogoutAdapter.addThirdPartyLogicOnLogin(loggedInUser);
+      loginLogoutAdapter.addThirdPartyLogicOnLogin(refreshedUser);
     } catch (e, stackTrace) {
       final errorInfo = ErrorInfo.fromError(error: e, stackTrace: stackTrace);
       //
@@ -199,28 +327,26 @@ class GlobalsManager extends _Core {
       executionTrace.printToConsole();
       return;
     }
-    //
-    // Load Global Data:
-    //
-    IGlobalData? globalData;
+
+    // Load Global Data into a local variable first so failed startup never leaves a zombie session.
+    IGlobalData globalData;
     try {
       _performLoadGlobalDataCount++;
       executionTrace.addControllableCall(
         codeId: "#GM360",
-        caller: loginLogoutAdapter,
+        caller: globalDataAdapter,
         methodName: "performLoadGlobalData",
         suffixShortDesc: "",
         parameters: {
-          "loggedInUser": loggedInUser,
+          "loggedInUser": refreshedUser,
         },
         note:
         "This method requires calling an <b>API</b> to retrieve global data for user ${debugObjHtml(
-            loggedInUser)}.",
+            refreshedUser)}.",
         tipDocument: TipDocument.loginLogoutAdapter,
       );
-      // Load Global Data:
       globalData = await globalDataAdapter.performLoadGlobalData(
-        loggedInUser: loggedInUser,
+        loggedInUser: refreshedUser,
       );
     } catch (e, stackTrace) {
       ErrorInfo errorInfo = ErrorInfo.fromError(
@@ -237,7 +363,34 @@ class GlobalsManager extends _Core {
       executionTrace.printToConsole();
       return;
     }
+
+    // Load and filter permittedAppCatalog only after refreshedUser and globalData succeed.
+    final AppCatalog? permittedAppCatalog;
+    try {
+      permittedAppCatalog = await _loadPermittedAppCatalog(
+        executionTrace: executionTrace,
+        loggedInUser: refreshedUser,
+        globalData: globalData,
+        loadStepCodeId: "#GM450",
+        loadErrorCodeId: "#GM460",
+        filterStepCodeId: "#GM470",
+        filterErrorCodeId: "#GM480",
+        resultCodeId: "#GM490",
+        showSnackBarOnError: false,
+      );
+    } catch (_) {
+      executionTrace.printToConsole();
+      return;
+    }
+
+    // Commit session state atomically only after user, globalData, and permitted catalog succeed.
     _globalData = globalData;
+    _permittedAppCatalog = permittedAppCatalog;
+    await _setOrUpdateLoggedInUserSafely(
+      executionTrace: executionTrace,
+      loggedInUser: refreshedUser,
+      requiresTheSameUser: true,
+    );
     //
     executionTrace.addInfo(
       codeId: "#GM640",
@@ -317,7 +470,9 @@ class GlobalsManager extends _Core {
       );
       print("@SAVE userJson --> Call FaIsarStorage.saveSettings()");
       await FaIsarStorage.saveSettings(
-          userId: _loggedInUser!.userName, userJson: json);
+        userId: _loggedInUser!.userName,
+        userJson: json,
+      );
     } catch (e, stackTrace) {
       print("ERROR: $e");
       print(stackTrace);
@@ -325,7 +480,8 @@ class GlobalsManager extends _Core {
           "Warning: Unable to store <b>JSON String</b> to <b>Local</b>..\n"
           "This means that the login information cannot be remembered.";
       final appWarning = AppFatalErrorUtils._createAppWarning(
-          HtmlUtils.removeTags(warningHtmlMessage));
+        HtmlUtils.removeTags(warningHtmlMessage),
+      );
       //
       print(appWarning);
       //
@@ -346,11 +502,13 @@ class GlobalsManager extends _Core {
 
   ///
   /// IMPORTANT: This method never throw an error!
+  /// Loads GlobalData and optional permittedAppCatalog before mutating active session fields.
   ///
-  Future<bool> _performLoadGlobalDataSafely({
+  Future<bool> _performLoadGlobalDataAndCatalogSafely({
     required ExecutionTrace executionTrace,
     required ILoggedInUser loggedInUser,
   }) async {
+    final IGlobalData loadedGlobalData;
     try {
       // Load GlobalData:
       executionTrace.addControllableCall(
@@ -366,13 +524,12 @@ class GlobalsManager extends _Core {
         tipDocument: TipDocument.globalData,
       );
       _performLoadGlobalDataCount++;
-      IGlobalData globalData = await globalDataAdapter.performLoadGlobalData(
+      loadedGlobalData = await globalDataAdapter.performLoadGlobalData(
         loggedInUser: loggedInUser,
       );
-      _globalData = globalData;
       executionTrace.addInfo(
         codeId: "#034280",
-        shortDesc: "Got @globalData: ${debugObjHtml(globalData)}",
+        shortDesc: "Got @globalData: ${debugObjHtml(loadedGlobalData)}",
         tipDocument: TipDocument.globalData,
       );
     } catch (e, stackTrace) {
@@ -393,6 +550,26 @@ class GlobalsManager extends _Core {
       );
       return false;
     }
+
+    final AppCatalog? resolvedPermittedCatalog;
+    try {
+      resolvedPermittedCatalog = await _loadPermittedAppCatalog(
+        executionTrace: executionTrace,
+        loggedInUser: loggedInUser,
+        globalData: loadedGlobalData,
+        loadStepCodeId: "#034320",
+        loadErrorCodeId: "#034360",
+        filterStepCodeId: "#034370",
+        filterErrorCodeId: "#034380",
+        resultCodeId: "#034390",
+        showSnackBarOnError: true,
+      );
+    } catch (_) {
+      return false;
+    }
+
+    _globalData = loadedGlobalData;
+    _permittedAppCatalog = resolvedPermittedCatalog;
     //
     try {
       ui.refreshAllViews();
@@ -408,7 +585,7 @@ class GlobalsManager extends _Core {
   /// Internal method invoked exclusively by the framework's Task or Prozess execution units
   /// when a [SessionEstablisher] workflow completes its submission.
   ///
-  /// Returns `true` if the session and global data were successfully initialized;
+  /// Returns `true` if the session, global data, and permitted catalog were successfully initialized;
   /// throws an [AppError] or returns `false` if any step fails.
   Future<bool> _establishSessionFromWorkflow({
     required ExecutionTrace executionTrace,
@@ -453,29 +630,7 @@ class GlobalsManager extends _Core {
           "\n - @accessToken: <b>$tokenPrefix</b>.",
     );
 
-    // 3. Safely Update LoggedInUser in RAM & Persistent Storage
-    executionTrace.addNonControllableCall(
-      codeId: "#020200",
-      caller: this,
-      methodName: "_setOrUpdateLoggedInUserSafely",
-      suffixShortDesc: "",
-      parameters: {
-        "loggedInUser": loggedInUser,
-        "requiresTheSameUser": false,
-      },
-    );
-
-    bool success = await _setOrUpdateLoggedInUserSafely(
-      executionTrace: executionTrace,
-      loggedInUser: loggedInUser,
-      requiresTheSameUser: false,
-    );
-    if (!success) {
-      executionTrace.printToConsole();
-      return false;
-    }
-
-    // 4. Trigger Third-Party Login Adapters (Analytics, Push Notifications, etc.)
+    // 3. Trigger Third-Party Login Adapters (Analytics, Push Notifications, etc.)
     try {
       executionTrace.addControllableCall(
         codeId: "#022060",
@@ -499,12 +654,37 @@ class GlobalsManager extends _Core {
       return false;
     }
 
-    // 5. Bootstrap Global Application Data (Permissions, Master Data, etc.)
-    success = await _performLoadGlobalDataSafely(
+    // 4. Bootstrap Global Application Data and permittedAppCatalog before persisting session.
+    // If either fails, login is treated as unsuccessful without persisting partial session state.
+    bool loaded = await _performLoadGlobalDataAndCatalogSafely(
       executionTrace: executionTrace,
       loggedInUser: loggedInUser,
     );
-    if (!success) {
+    if (!loaded) {
+      _globalData = null;
+      _permittedAppCatalog = null;
+      executionTrace.printToConsole();
+      return false;
+    }
+
+    // 5. Safely Update LoggedInUser in RAM & Persistent Storage once bootstrap succeeds.
+    executionTrace.addNonControllableCall(
+      codeId: "#020200",
+      caller: this,
+      methodName: "_setOrUpdateLoggedInUserSafely",
+      suffixShortDesc: "",
+      parameters: {
+        "loggedInUser": loggedInUser,
+        "requiresTheSameUser": false,
+      },
+    );
+
+    bool saved = await _setOrUpdateLoggedInUserSafely(
+      executionTrace: executionTrace,
+      loggedInUser: loggedInUser,
+      requiresTheSameUser: false,
+    );
+    if (!saved) {
       executionTrace.printToConsole();
       return false;
     }
@@ -517,10 +697,17 @@ class GlobalsManager extends _Core {
 
   Future<void> _logout() async {
     if (_loggedInUser != null) {
-      FaIsarStorage.removeUser(_loggedInUser!.userName);
+      await FaIsarStorage.removeUser(_loggedInUser!.userName);
+    }
+    try {
+      loginLogoutAdapter.addThirdPartyLogicOnLogout();
+    } catch (e, stackTrace) {
+      print("ERROR in addThirdPartyLogicOnLogout: $e");
+      print(stackTrace);
     }
     _loggedInUser = null;
     _globalData = null;
+    _permittedAppCatalog = null;
     ui.refreshAllViews();
   }
 }

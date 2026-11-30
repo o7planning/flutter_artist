@@ -18,6 +18,9 @@ class _FocusableViewRegion extends StatefulWidget {
   final FocusIndicatorConfig indicatorConfig;
   final Widget child;
 
+  /// Block, Scalar, Prozess or Task.
+  final FeatureModel? featureModel;
+
   const _FocusableViewRegion({
     super.key,
     required this.debugLabel,
@@ -27,6 +30,7 @@ class _FocusableViewRegion extends StatefulWidget {
     this.onKeyEvent,
     required this.regionInfo,
     this.indicatorConfig = const FocusIndicatorConfig(),
+    required this.featureModel,
     required this.child,
   });
 
@@ -50,6 +54,29 @@ class _FocusableViewRegionState extends State<_FocusableViewRegion>
 
   /// Whether this region (or any input descendant inside it) currently holds focus.
   bool get hasRegionFocus => _focusNode.hasFocus || _focusNode.hasPrimaryFocus;
+
+  /// Opens [DebugStateDialog] for the stateful unit bound to this region.
+  Future<void> showDebugState() async {
+    final PrimaryFeatureModel? target = _resolveDebugTarget();
+    if (target == null) return;
+
+    await DebugStateDialog.show(
+      context: FlutterArtistCore.context,
+      target: target,
+    );
+  }
+
+  /// Returns `true` when this region is bound to a [Block], [Scalar],
+  /// [Prozess], or [Task].
+  bool get canShowDebugState {
+    PrimaryFeatureModel? featureModel = _resolveDebugTarget();
+    return featureModel is PrimaryFeatureModel;
+  }
+
+  PrimaryFeatureModel? _resolveDebugTarget() {
+    FeatureModel? model = widget.featureModel;
+    return model?.primaryModel;
+  }
 
   /// Evaluates whether this region belongs to the active top-most interaction layer
   /// (either the top-most Page/Dialog route, or the open Drawer/EndDrawer scope).
@@ -133,8 +160,8 @@ class _FocusableViewRegionState extends State<_FocusableViewRegion>
 
     if (widget.enabled) {
       _RegionDispatcher.register(this);
-      RegionTraversalUtils.ensureGlobalHandlerInstalled();
-      _GlobalFocusGuard.ensureInstalled();
+      // RegionTraversalUtils.ensureGlobalHandlerInstalled();
+      // _GlobalFocusGuard.ensureInstalled();
     }
   }
 
@@ -144,8 +171,8 @@ class _FocusableViewRegionState extends State<_FocusableViewRegion>
     if (oldWidget.enabled != widget.enabled) {
       if (widget.enabled) {
         _RegionDispatcher.register(this);
-        RegionTraversalUtils.ensureGlobalHandlerInstalled();
-        _GlobalFocusGuard.ensureInstalled();
+        // RegionTraversalUtils.ensureGlobalHandlerInstalled();
+        // _GlobalFocusGuard.ensureInstalled();
       } else {
         _RegionDispatcher.unregister(this);
         FlutterArtist.focusTracker.notifyRegionUnfocused(widget.regionInfo);

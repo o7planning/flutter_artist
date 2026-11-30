@@ -35,7 +35,7 @@ class LocaleProfile {
   }
 
   /// Combines the structural emoji flag badge with the native text layout.
-  /// Example: " Tiếng Việt (Việt Nam)"
+  /// Example: "🇻🇳 Tiếng Việt (Việt Nam)"
   String get visualMenuLabel {
     final flag = emojiFlag ?? "";
     return "$flag $nativeDisplayLabel".trim();

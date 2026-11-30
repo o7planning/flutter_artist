@@ -16,8 +16,7 @@ class _TaskDebugInfo {
   }
 
   String get classParametersDefinition {
-    return "<${_task.getInitDataType()}, ${_task.getResultDataType()}, ${_task
-        .getFormPatchType()}>";
+    return "<${_task.getInitDataType()}, ${_task.getResultDataType()}>";
   }
 
   _TaskDebugInfo({required Task task}) : _task = task;

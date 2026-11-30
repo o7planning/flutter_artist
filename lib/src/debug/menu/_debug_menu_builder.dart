@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_artist_core/flutter_artist_core.dart';
 import 'package:flutter_artist_styles_inspector/flutter_artist_styles_inspector.dart';
 
 import '../../core/_core_/core.dart';
@@ -19,27 +18,45 @@ class DebugMenuBuilder {
     RelativeRect? position,
     PopupMenuPositionBuilder? positionBuilder,
   }) async {
-    ILoggedInUser? loggedInUser = FlutterArtist.loggedInUser;
-    bool hasLogs = FlutterArtist.logger.hasLogEntries();
-    bool isSystemUser = loggedInUser?.isSystemUser ?? false;
-    //
+    final bool showLogViewer = FlutterArtist.canShowDebugLogViewer();
+    final bool showAppInspector = FlutterArtist.canShowDebugAppInspector();
+    final bool showModuleInspector =
+    FlutterArtist.canShowDebugModuleStructureInspector();
+    final bool showUiContextInspector =
+    FlutterArtist.canShowDebugUiContextInspector();
+    final bool showThemeInspector = FlutterArtist.canShowDebugThemeInspector();
+    final bool showFaColorsInspector =
+    FlutterArtist.canShowDebugFaColorsInspector();
+    final bool showFlowInspector = FlutterArtist.canShowDebugFlowInspector();
+    final bool showNetworkInspector =
+    FlutterArtist.canShowDebugNetworkInspector();
+
+    final bool hasInspectorSection = showAppInspector ||
+        showModuleInspector ||
+        showUiContextInspector ||
+        showThemeInspector ||
+        showFaColorsInspector;
+
     await showMenu(
       context: context,
       position: position,
       positionBuilder: positionBuilder,
       items: <PopupMenuEntry>[
-        if (hasLogs)
+        if (showLogViewer)
           _buildPopupMenuItem(
             iconData: FaIconConstants.errorIconData,
-            iconColor: Theme.of(context).colorScheme.error,
+            iconColor: Theme
+                .of(context)
+                .colorScheme
+                .error,
             title: 'Log Viewer',
             trainingTooltip: null,
             onTap: () {
               _showDebugLogViewer(context);
             },
           ),
-        if (isSystemUser && hasLogs) _divider(),
-        if (isSystemUser)
+        if (showLogViewer && hasInspectorSection) _divider(),
+        if (showAppInspector)
           _buildPopupMenuItem(
             iconData: FaIconConstants.appIconData,
             title: 'App Inspector',
@@ -48,8 +65,7 @@ class DebugMenuBuilder {
               _showDebugAppInspector(context);
             },
           ),
-        if (isSystemUser &&
-            FlutterArtist.canShowDebugModuleStructureInspector())
+        if (showModuleInspector)
           _buildPopupMenuItem(
             iconData: FaIconConstants.moduleStructureIconData,
             title: 'Module Structure Inspector',
@@ -58,7 +74,7 @@ class DebugMenuBuilder {
               _showDebugModuleStructureInspector(context);
             },
           ),
-        if (isSystemUser && FlutterArtist.canShowDebugUiContextInspector())
+        if (showUiContextInspector)
           _buildPopupMenuItem(
             iconData: FaIconConstants.uiComponentsIconData,
             title: 'UI Context Inspector',
@@ -67,7 +83,7 @@ class DebugMenuBuilder {
               _showDebugUiContextInspector(context);
             },
           ),
-        if (isSystemUser)
+        if (showThemeInspector)
           _buildPopupMenuItem(
             iconData: FaIconConstants.themeIconData,
             title: 'Theme Inspector',
@@ -76,7 +92,7 @@ class DebugMenuBuilder {
               _showDebugThemeInspector(context);
             },
           ),
-        if (isSystemUser)
+        if (showFaColorsInspector)
           _buildPopupMenuItem(
             iconData: FaIconConstants.themeIconData,
             title: 'FaColors Inspector',
@@ -89,8 +105,8 @@ class DebugMenuBuilder {
               _showFaColorCodeGenerator(context);
             },
           ),
-        if (isSystemUser) _divider(),
-        if (isSystemUser)
+        if (hasInspectorSection && showFlowInspector) _divider(),
+        if (showFlowInspector)
           _buildPopupMenuItem(
             iconData: FaIconConstants.flowLogIconData,
             title: 'Code Flow Inspector',
@@ -99,13 +115,13 @@ class DebugMenuBuilder {
               _showDebugFlowInspector(context);
             },
             trainingIconData: FaIconConstants.clearCodeFlowIconData,
-            // trainingIconColor: Theme.of(context).colorScheme.primary,
             trainingCallback: () {
               _clearCodeFlowLogger(context);
             },
           ),
-        if (isSystemUser) _divider(),
-        if (isSystemUser)
+        if ((hasInspectorSection || showFlowInspector) && showNetworkInspector)
+          _divider(),
+        if (showNetworkInspector)
           _buildPopupMenuItem(
             iconData: FaIconConstants.debugNetworkInspectorIconData,
             title: 'Network Inspector',
@@ -129,9 +145,9 @@ class DebugMenuBuilder {
     VoidCallback? trainingCallback,
   }) {
     return PopupMenuItem(
-      padding: EdgeInsets.all(0),
+      padding: EdgeInsets.zero,
       child: ListTile(
-        contentPadding: EdgeInsets.symmetric(horizontal: 8),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8),
         leading: Icon(
           iconData,
           size: menuItemIconSize,
@@ -140,14 +156,14 @@ class DebugMenuBuilder {
         trailing: trainingIconData == null
             ? null
             : IconButton(
-                icon: Icon(
-                  trainingIconData,
-                  size: menuItemIconSize,
-                  color: trainingIconColor,
-                ),
-                tooltip: trainingTooltip,
-                onPressed: trainingCallback,
-              ),
+          icon: Icon(
+            trainingIconData,
+            size: menuItemIconSize,
+            color: trainingIconColor,
+          ),
+          tooltip: trainingTooltip,
+          onPressed: trainingCallback,
+        ),
         title: SizedBox(
           width: 180,
           child: Text(
@@ -214,7 +230,6 @@ class DebugMenuBuilder {
 
   Future<void> _showDebugLogViewer(BuildContext context) async {
     Navigator.pop(context, null);
-    // docs: [14545].
     await FlutterArtist.showDebugLogViewer();
   }
 }

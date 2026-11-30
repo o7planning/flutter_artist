@@ -1,17 +1,17 @@
 part of '../core.dart';
 
 sealed class LovExecutionIntent<
-        ID extends Comparable, //
-        ITEM extends Identifiable<ID>,
-        PRECHECK,
-        EXECUTION_RESULT extends ExecutionUnitResult<PRECHECK>>
+ID extends Comparable, //
+ITEM extends Identifiable<ID>,
+PRECHECK,
+EXECUTION_RESULT extends ExecutionUnitResult<PRECHECK>>
     extends ExecutionIntent<PRECHECK, EXECUTION_RESULT> {
   LovExecutionIntent();
 }
 
 final class LovQueryIntent<
-    ID extends Comparable, //
-    ITEM extends Identifiable<ID>> extends LovExecutionIntent<
+ID extends Comparable, //
+ITEM extends Identifiable<ID>> extends LovExecutionIntent<
     ID, //
     ITEM,
     LovQueryPrecheck,
@@ -24,8 +24,8 @@ final class LovQueryIntent<
 }
 
 final class LovClearItemsIntent<
-    ID extends Comparable, //
-    ITEM extends Identifiable<ID>> extends LovExecutionIntent<
+ID extends Comparable, //
+ITEM extends Identifiable<ID>> extends LovExecutionIntent<
     ID, //
     ITEM,
     LovClearItemsPrecheck,
@@ -34,8 +34,8 @@ final class LovClearItemsIntent<
 }
 
 final class LovDoneIntent<
-    ID extends Comparable, //
-    ITEM extends Identifiable<ID>> extends LovExecutionIntent<
+ID extends Comparable, //
+ITEM extends Identifiable<ID>> extends LovExecutionIntent<
     ID, //
     ITEM,
     dynamic,
@@ -46,8 +46,8 @@ final class LovDoneIntent<
 }
 
 final class LovNullIntent<
-    ID extends Comparable, //
-    ITEM extends Identifiable<ID>> extends LovExecutionIntent<
+ID extends Comparable, //
+ITEM extends Identifiable<ID>> extends LovExecutionIntent<
     ID, //
     ITEM,
     dynamic,

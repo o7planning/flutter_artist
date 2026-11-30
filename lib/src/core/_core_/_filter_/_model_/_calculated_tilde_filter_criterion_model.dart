@@ -6,6 +6,7 @@ class CalculatedTildeFilterCriterionModel<V>
 
   CalculatedTildeFilterCriterionModel({
     required super.tildeCriterionName,
+    super.patchTildeCriterionName,
     required super.criterionName,
     required super.tildeSuffix,
     required this.calculate,

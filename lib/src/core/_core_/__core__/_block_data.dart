@@ -4,10 +4,7 @@ class _BlockData<
 ID extends Comparable,
 ITEM extends Identifiable<ID>,
 ITEM_DETAIL extends Identifiable<ID>,
-FILTER_PATCH extends FilterPatch,
-FILTER_CRITERIA extends FilterCriteria,
-CREATION_PRESET extends CreationPreset,
-FORM_PATCH extends FormPatch> {
+FILTER_CRITERIA extends FilterCriteria> {
   ///
   /// Owner block
   ///
@@ -15,10 +12,7 @@ FORM_PATCH extends FormPatch> {
       ID, //
       ITEM,
       ITEM_DETAIL,
-      FILTER_PATCH,
-      FILTER_CRITERIA,
-      CREATION_PRESET,
-      FORM_PATCH> block;
+      FILTER_CRITERIA> block;
 
   final List<ITEM> _items = [];
   final List<ITEM> _selectedItems = [];

@@ -2,8 +2,7 @@ part of '../../core.dart';
 
 class _TaskRestartExecutionUnit<
 TASK_INIT_DATA extends TaskInitData, //
-TASK_RESULT_DATA extends TaskResultData,
-FORM_PATCH extends FormPatch> extends _ActivityMemberExecutionUnit {
+TASK_RESULT_DATA extends TaskResultData> extends _ActivityMemberExecutionUnit {
   final XTask xTask;
 
   @override

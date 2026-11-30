@@ -23,7 +23,7 @@ class _TaskMnemonicHandler {
     }
 
     final MnemonicShortcut? shortcut =
-        _MnemonicDispatcher.resolveShortcut(event);
+    _MnemonicDispatcher.resolveShortcut(event);
     if (shortcut == null) return KeyEventResult.ignored;
 
     if (FlutterArtist.executor.isBusy) return KeyEventResult.handled;
@@ -38,7 +38,8 @@ class _TaskMnemonicHandler {
 
       case MnemonicShortcut.submit:
       case MnemonicShortcut.save:
-        () async {
+        () async
+        {
           final result = await task.submit();
           final NavigationIntent? intent =
               screenNavigationContext?.submitNavigationIntent;
@@ -49,12 +50,14 @@ class _TaskMnemonicHandler {
               intent: intent,
             );
           }
-        }();
+        }
+        ();
         return KeyEventResult.handled;
 
       case MnemonicShortcut.restart:
       case MnemonicShortcut.refresh:
-        () async {
+        () async
+        {
           final result = await task.restart();
           final NavigationIntent? intent =
               screenNavigationContext?.restartNavigationIntent;
@@ -65,7 +68,8 @@ class _TaskMnemonicHandler {
               intent: intent,
             );
           }
-        }();
+        }
+        ();
         return KeyEventResult.handled;
 
       case MnemonicShortcut.reset:

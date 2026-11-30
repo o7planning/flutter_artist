@@ -9,7 +9,7 @@ class XScalar<ID extends Comparable, VALUE extends Identifiable<ID>> {
 
   bool _queried = false;
 
-  final Scalar<ID, VALUE, FilterPatch, FilterCriteria> scalar;
+  final Scalar<ID, VALUE, FilterCriteria> scalar;
 
   ScalarExecutionIntent<
       ID, //
@@ -173,7 +173,7 @@ class XScalar<ID extends Comparable, VALUE extends Identifiable<ID>> {
           executionUnit: _ScalarLoadExtraDataQuickActionExecutionUnit(
             xScalar: this,
             executionIntent: _executionIntent
-                as ScalarLoadExtraDataQuickActionIntent<ID, VALUE, Object>,
+            as ScalarLoadExtraDataQuickActionIntent<ID, VALUE, Object>,
           ),
           info: output.debugInfo,
         );
@@ -183,7 +183,7 @@ class XScalar<ID extends Comparable, VALUE extends Identifiable<ID>> {
           executionUnit: _ScalarClearExecutionUnit(
             xScalar: this,
             executionIntent:
-                _executionIntent as ScalarClearValueIntent<ID, VALUE>,
+            _executionIntent as ScalarClearValueIntent<ID, VALUE>,
           ),
           info: output.debugInfo,
         );
@@ -229,13 +229,13 @@ class XScalar<ID extends Comparable, VALUE extends Identifiable<ID>> {
   // ***************************************************************************
 
   ScalarLoadExtraDataQuickActionIntent<ID, VALUE, DATA>
-      _createAndSetScalarExecutionIntentLoadExtraDataQuickAction<
-          DATA extends Object>({
+  _createAndSetScalarExecutionIntentLoadExtraDataQuickAction<
+  DATA extends Object>({
     required ScalarQuickExtraDataLoadAction<DATA> action,
     required AfterScalarLoadExtraDataQuickAction afterQuickAction,
   }) {
     final executionIntent =
-        ScalarLoadExtraDataQuickActionIntent<ID, VALUE, DATA>(
+    ScalarLoadExtraDataQuickActionIntent<ID, VALUE, DATA>(
       action: action,
       afterQuickAction: afterQuickAction,
     );
@@ -257,12 +257,14 @@ class XScalar<ID extends Comparable, VALUE extends Identifiable<ID>> {
   void printInfo() {
     bool hasActiveUI = scalar.ui.hasVisibleViews();
     String msg =
-        "${getClassName(this)}(${getClassName(scalar)} - UiActive: $hasActiveUI - queryHint: $queryHint)";
+        "${getClassName(this)}(${getClassName(
+        scalar)} - UiActive: $hasActiveUI - queryHint: $queryHint)";
     print(msg);
   }
 
   String toDebugHtmlString() {
-    return " - <b>XScalar (${getClassName(scalar)})</b> - <b>queryHint</b>: $queryHint";
+    return " - <b>XScalar (${getClassName(
+        scalar)})</b> - <b>queryHint</b>: $queryHint";
   }
 
   @override

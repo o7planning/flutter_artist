@@ -39,6 +39,10 @@ class _TaskFormViewBuilderState
     return widget.formModel.task.name;
   }
 
+
+  @override
+  BaseFormModel? get featureModel => widget.formModel;
+
   @override
   BlockViewContext? get blockViewContext => null;
 

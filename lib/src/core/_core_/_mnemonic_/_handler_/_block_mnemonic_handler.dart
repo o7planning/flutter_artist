@@ -23,7 +23,7 @@ class _BlockMnemonicHandler {
     }
 
     final MnemonicShortcut? shortcut =
-        _MnemonicDispatcher.resolveShortcut(event);
+    _MnemonicDispatcher.resolveShortcut(event);
     if (shortcut == null) {
       return KeyEventResult.ignored;
     }
@@ -61,7 +61,8 @@ class _BlockMnemonicHandler {
         return false;
 
       case MnemonicShortcut.create:
-        () async {
+        () async
+        {
           final result = await block.prepareFormToCreateItem();
           final NavigationIntent? intent =
               screenNavigationContext?.createNavigationIntent;
@@ -72,11 +73,13 @@ class _BlockMnemonicHandler {
               intent: intent,
             );
           }
-        }();
+        }
+        ();
         return true;
 
       case MnemonicShortcut.edit:
-        () async {
+        () async
+        {
           final result = await block.prepareFormToEditCurrentItem();
           final NavigationIntent? intent =
               screenNavigationContext?.editNavigationIntent;
@@ -87,11 +90,13 @@ class _BlockMnemonicHandler {
               intent: intent,
             );
           }
-        }();
+        }
+        ();
         return true;
 
       case MnemonicShortcut.delete:
-        () async {
+        () async
+        {
           final result = await block.deleteCurrentItem();
           final NavigationIntent? intent =
               screenNavigationContext?.deleteNavigationIntent;
@@ -102,11 +107,13 @@ class _BlockMnemonicHandler {
               intent: intent,
             );
           }
-        }();
+        }
+        ();
         return true;
 
       case MnemonicShortcut.save:
-        () async {
+        () async
+        {
           final result = await block.saveForm();
           final NavigationIntent? intent =
               screenNavigationContext?.saveNavigationIntent;
@@ -117,7 +124,8 @@ class _BlockMnemonicHandler {
               intent: intent,
             );
           }
-        }();
+        }
+        ();
         return true;
 
       case MnemonicShortcut.refresh:

@@ -51,6 +51,9 @@ class _StageViewBuilderState
   }
 
   @override
+  Stage? get featureModel => widget.stage;
+
+  @override
   BlockViewContext? get blockViewContext => null;
 
   @override

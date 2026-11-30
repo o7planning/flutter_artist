@@ -49,6 +49,9 @@ class _ScalarValueViewBuilderState
   }
 
   @override
+  Scalar? get featureModel => widget.scalar;
+
+  @override
   BlockViewContext? get blockViewContext => null;
 
   @override

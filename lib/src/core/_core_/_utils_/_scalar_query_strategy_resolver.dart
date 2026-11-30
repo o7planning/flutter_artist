@@ -9,7 +9,6 @@ class ScalarQueryStrategyResolver {
     required Scalar<
         ID, //
         Identifiable<ID>,
-        FilterPatch,
         FilterCriteria>
     scalar,
     required DebugScalarSyncSessionState<ID>? syncSessionState,

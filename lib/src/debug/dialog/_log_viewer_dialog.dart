@@ -10,8 +10,7 @@ import '../../core/_core_/core.dart';
 import '../../core/icon/icon_constants.dart';
 import '../../core/logger/_logger.dart';
 import '../../core/widgets/__widgets.dart';
-import '../section/_error_info_viewer.dart';
-import '../section/_warn_info_viewer.dart';
+import '../section/_log_entry_info_view.dart';
 import '_tip_document_viewer_dialog.dart';
 
 class LogViewerDialog extends StatefulWidget {
@@ -117,43 +116,71 @@ class _LogViewerDialogState extends State<LogViewerDialog> {
             ),
           ),
           const Spacer(),
-          _buildStatItem("Recent: ", widget.logger.recentErrorCount,
-              widget.logger.recentWarningCount, fontSize, iconSize),
+          _buildStatItem(
+            "Recent: ",
+            widget.logger.recentErrorCount,
+            widget.logger.recentWarningCount,
+            fontSize,
+            iconSize,
+          ),
           const SizedBox(width: 16),
-          _buildStatItem("Total: ", widget.logger.totalErrorCount,
-              widget.logger.totalWarningCount, fontSize, iconSize),
+          _buildStatItem(
+            "Total: ",
+            widget.logger.totalErrorCount,
+            widget.logger.totalWarningCount,
+            fontSize,
+            iconSize,
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildStatItem(String label, int errors, int warnings, double fontSize,
-      double iconSize) {
+  Widget _buildStatItem(String label,
+      int errors,
+      int warnings,
+      double fontSize,
+      double iconSize,) {
     return Row(
       children: [
-        Text(label,
-            style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: fontSize,
-                color: context.faColors.ink.label)),
+        Text(
+          label,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: fontSize,
+            color: context.faColors.ink.label,
+          ),
+        ),
         const SizedBox(width: 4),
-        Icon(FaIconConstants.dataStateErrorIconData,
-            size: iconSize, color: context.faColors.ink.danger),
+        Icon(
+          FaIconConstants.dataStateErrorIconData,
+          size: iconSize,
+          color: context.faColors.ink.danger,
+        ),
         const SizedBox(width: 2),
-        Text(errors.toString(),
-            style: TextStyle(
-                fontSize: fontSize,
-                fontFamily: 'Courier',
-                color: context.faColors.ink.danger)),
+        Text(
+          errors.toString(),
+          style: TextStyle(
+            fontSize: fontSize,
+            fontFamily: 'Courier',
+            color: context.faColors.ink.danger,
+          ),
+        ),
         const SizedBox(width: 8),
-        Icon(FaIconConstants.dataStateWarningIconData,
-            size: iconSize, color: context.faColors.ink.warning),
+        Icon(
+          FaIconConstants.dataStateWarningIconData,
+          size: iconSize,
+          color: context.faColors.ink.warning,
+        ),
         const SizedBox(width: 2),
-        Text(warnings.toString(),
-            style: TextStyle(
-                fontSize: fontSize,
-                fontFamily: 'Courier',
-                color: context.faColors.ink.warning)),
+        Text(
+          warnings.toString(),
+          style: TextStyle(
+            fontSize: fontSize,
+            fontFamily: 'Courier',
+            color: context.faColors.ink.warning,
+          ),
+        ),
       ],
     );
   }
@@ -211,15 +238,13 @@ class _LogViewerDialogState extends State<LogViewerDialog> {
   }
 
   Widget _buildContent() {
-    if (_logEntry == null) return const SizedBox();
+    final LogEntry? entry = _logEntry;
+    if (entry == null) return const SizedBox();
 
-    Widget view;
-    switch (_logEntry!.logEntryType) {
-      case LogEntryType.error:
-        view = ErrorInfoView(errorInfo: _logEntry!.errorInfo!);
-      case LogEntryType.warning:
-        view = WarningInfoView(warningInfo: _logEntry!.warningInfo!);
-    }
+    final Widget infoView = switch (entry.logEntryType) {
+      LogEntryType.error => LogEntryInfoView.fromError(entry.errorInfo!),
+      LogEntryType.warning => LogEntryInfoView.fromWarning(entry.warningInfo!),
+    };
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.start,
@@ -234,7 +259,7 @@ class _LogViewerDialogState extends State<LogViewerDialog> {
             alignment: Alignment.topLeft,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
-              child: view,
+              child: infoView,
             ),
           ),
         ),

@@ -4,7 +4,7 @@ part of '__precheck_utils.dart';
 class BlockRefreshCurrentItemPrecheckUtils {
   /// Evaluates whether refreshing the active current item is permitted.
   static Actionable<BlockRefreshCurrentItemPrecheck>
-      checkBeforeRefreshCurrentItem<ITEM>({
+  checkBeforeRefreshCurrentItem<ITEM>({
     required ITEM? currentItem,
     required bool checkBusy,
     required bool isBusy,

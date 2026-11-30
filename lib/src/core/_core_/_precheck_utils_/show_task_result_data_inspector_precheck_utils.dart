@@ -6,7 +6,7 @@ class ShowTaskResultDataInspectorPrecheckUtils {
   /// Evaluates whether the current session and [hasResultData] permit opening
   /// the TaskResultData debug inspector dialog.
   static Actionable<ShowTaskResultDataInspectorPrecheck>
-      checkBeforeShowResultDataInspector({
+  checkBeforeShowResultDataInspector({
     required bool hasResultData,
     required ILoggedInUser? loggedInUser,
   }) {

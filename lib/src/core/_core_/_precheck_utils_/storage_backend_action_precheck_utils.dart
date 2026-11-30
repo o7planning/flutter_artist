@@ -4,7 +4,7 @@ part of '__precheck_utils.dart';
 class StorageBackendActionPrecheckUtils {
   /// Evaluates whether executing an application backend action is permitted.
   static Actionable<StorageBackendActionPrecheck>
-      checkBeforeExecuteStorageBackendAction({
+  checkBeforeExecuteStorageBackendAction({
     required bool checkBusy,
     required bool isBusy,
   }) {

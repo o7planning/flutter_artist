@@ -3,43 +3,37 @@ part of '../../core.dart';
 abstract class BlockFormModel<
         ID extends Comparable,
         ITEM_DETAIL extends Identifiable<ID>,
-        CREATION_PRESET extends CreationPreset,
-        FORM_PATCH extends FormPatch,
         FORM_OUTPUT extends FormOutput,
         ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
-    extends BaseFormModel<
-        FORM_PATCH, //
-        FORM_OUTPUT,
-        ADDITIONAL_FORM_RELATED_DATA> {
+    extends BaseFormModel<FORM_OUTPUT, ADDITIONAL_FORM_RELATED_DATA> {
   @override
   Map<String, Type> getGenericsInfoMap() {
     return {
       "ID": ID,
       "ITEM_DETAIL": ITEM_DETAIL,
-      "CREATION_PRESET": CREATION_PRESET,
-      "FORM_PATCH": FORM_PATCH,
       "FORM_OUTPUT": FORM_OUTPUT,
       "ADDITIONAL_FORM_RELATED_DATA": ADDITIONAL_FORM_RELATED_DATA,
     };
   }
 
+  @override
   Block<
       ID, //
       Identifiable<ID>,
       ITEM_DETAIL,
-      FilterPatch,
-      FilterCriteria,
-      CREATION_PRESET,
-      FORM_PATCH> get block => blockCurrentItemModel.block;
+      FilterCriteria> get primaryModel => block;
+
+  Block<
+      ID, //
+      Identifiable<ID>,
+      ITEM_DETAIL,
+      FilterCriteria> get block => blockCurrentItemModel.block;
 
   late final BlockCurrentItemModel<
       ID, //
       Identifiable<ID>,
       ITEM_DETAIL,
-      FilterPatch,
-      FilterCriteria,
-      CREATION_PRESET,
-      FORM_PATCH> blockCurrentItemModel;
+      FilterCriteria> blockCurrentItemModel;
 
   @override
   String get name => block.name;
@@ -69,22 +63,40 @@ abstract class BlockFormModel<
   @override
   bool get hasError => dataState.isFatalError;
 
-  XBlockFormModel<ID, ITEM_DETAIL, FORM_PATCH> _createXBlockFormModel({
-    required FORM_PATCH? formPatch,
+  XBlockFormModel<ID, ITEM_DETAIL> _createXBlockFormModel({
+    required FormPatch? formPatch,
   }) {
-    return XBlockFormModel<ID, ITEM_DETAIL, FORM_PATCH>._(
+    return XBlockFormModel<ID, ITEM_DETAIL>._(
       formModel: this,
       formPatch: formPatch,
     );
   }
 
   // ===========================================================================
-
-  Type getCreationPresetType() => CREATION_PRESET;
-
-  // ===========================================================================
   // POLYMORPHIC BRIDGES IMPLEMENTATION
   // ===========================================================================
+
+  @override
+  FormPatch? _internalBuildDefaultCreationFormPatch({
+    required ExecutionTrace executionTrace,
+    required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
+  }) {
+    final ancestorContext = BlockAncestorContext(currentBlock: block);
+    executionTrace.addControllableCall(
+      codeId: "#005000",
+      caller: this,
+      methodName: "buildDefaultCreationFormPatch",
+      suffixShortDesc: "",
+      parameters: {
+        "ancestorContext": ancestorContext,
+        "additionalFormRelatedData": additionalFormRelatedData,
+      },
+    );
+    return buildDefaultCreationFormPatch(
+      ancestorContext: ancestorContext,
+      additionalFormRelatedData: additionalFormRelatedData,
+    );
+  }
 
   @override
   Map<String, dynamic>? _internalResolveInitialPlainPropValues({
@@ -92,157 +104,85 @@ abstract class BlockFormModel<
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
   }) {
     final ITEM_DETAIL? itemDetail = block.currentItemDetail;
-    final ancestorContext = BlockAncestorContext(currentBlock: block);
-
-    if (itemDetail != null) {
-      executionTrace.addControllableCall(
-        codeId: "#006200",
-        caller: this,
-        methodName: "extractPlainPropValuesFromItemDetail",
-        suffixShortDesc: "",
-        parameters: {
-          "ancestorContext": ancestorContext,
-          "additionalFormRelatedData": additionalFormRelatedData,
-          "itemDetail": itemDetail,
-        },
-      );
-      return extractPlainPropValuesFromItemDetail(
-        ancestorContext: ancestorContext,
-        additionalFormRelatedData: additionalFormRelatedData,
-        itemDetail: itemDetail,
-      );
-    } else {
-      final CREATION_PRESET? creationPreset =
-          block._buildCreationPreset(executionTrace);
-      if (creationPreset == null) {
-        return null;
-      }
-      executionTrace.addControllableCall(
-        codeId: "#006540",
-        caller: this,
-        methodName: "specifyCreationValuesForPlainProps",
-        suffixShortDesc: "",
-        parameters: {
-          "ancestorContext": ancestorContext,
-          "creationPreset": creationPreset,
-          "additionalFormRelatedData": additionalFormRelatedData,
-        },
-      );
-      return specifyCreationValuesForPlainProps(
-        ancestorContext: ancestorContext,
-        creationPreset: creationPreset,
-        additionalFormRelatedData: additionalFormRelatedData,
-      );
+    if (itemDetail == null) {
+      // Creation mode relies on FormPatch for initial values.
+      return null;
     }
+
+    final ancestorContext = BlockAncestorContext(currentBlock: block);
+    executionTrace.addControllableCall(
+      codeId: "#006200",
+      caller: this,
+      methodName: "extractPlainPropValuesFromItemDetail",
+      suffixShortDesc: "",
+      parameters: {
+        "ancestorContext": ancestorContext,
+        "additionalFormRelatedData": additionalFormRelatedData,
+        "itemDetail": itemDetail,
+      },
+    );
+    return extractPlainPropValuesFromItemDetail(
+      ancestorContext: ancestorContext,
+      additionalFormRelatedData: additionalFormRelatedData,
+      itemDetail: itemDetail,
+    );
   }
 
   @override
-  OptValueWrap? _internalResolveInitialManagedOptPropValue({
+  OptValueWrap? _internalResolveInitialOptPropValue({
     required ExecutionTrace executionTrace,
-    required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptPropXData,
-    required Object? parentManagedOptPropValue,
+    required String optPropName,
+    required OptSelectionMode optSelectionMode,
+    required XData? optPropXData,
+    required Object? parentOptPropValue,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
   }) {
     final ITEM_DETAIL? itemDetail = block.currentItemDetail;
-    final ancestorContext = BlockAncestorContext(currentBlock: block);
-
-    if (itemDetail != null) {
-      executionTrace.addControllableCall(
-        codeId: "#032000",
-        caller: this,
-        methodName: "extractManagedOptPropValueFromItemDetail",
-        suffixShortDesc: "",
-        parameters: {
-          "managedOptPropName": managedOptPropName,
-          "parentManagedOptPropValue": parentManagedOptPropValue,
-          "managedOptSelectionMode": managedOptSelectionMode,
-          "managedOptPropXData": managedOptPropXData,
-          "itemDetail": itemDetail,
-          "ancestorContext": ancestorContext,
-          "additionalFormRelatedData": additionalFormRelatedData,
-        },
-      );
-      OptValueWrap? valueWrap = extractManagedOptPropValueFromItemDetail(
-        managedOptPropName: managedOptPropName,
-        managedOptSelectionMode: managedOptSelectionMode,
-        managedOptPropXData: managedOptPropXData,
-        itemDetail: itemDetail,
-        parentManagedOptPropValue: parentManagedOptPropValue,
-        ancestorContext: ancestorContext,
-        additionalFormRelatedData: additionalFormRelatedData,
-      );
-      if (valueWrap == null) {
-        __createNullValueWrapAppError(
-          methodName: "extractManagedOptPropValueFromItemDetail",
-          managedOptPropName: managedOptPropName,
-        );
-      }
-      return valueWrap;
-    } else {
-      if (_defaultManagedOptValuesInitiated) {
-        return null;
-      }
-      final CREATION_PRESET? creationPreset =
-          block._buildCreationPreset(executionTrace);
-      if (creationPreset == null) {
-        return null;
-      }
-      executionTrace.addControllableCall(
-        codeId: "#033000",
-        caller: this,
-        methodName: "specifyCreationValueForManagedOptProp",
-        suffixShortDesc: "",
-        parameters: {
-          "managedOptPropXData": managedOptPropXData,
-          "managedOptPropName": managedOptPropName,
-          "managedOptSelectionMode": managedOptSelectionMode,
-          "parentManagedOptPropValue": parentManagedOptPropValue,
-          "ancestorContext": ancestorContext,
-          "creationPreset": creationPreset,
-          "additionalFormRelatedData": additionalFormRelatedData,
-        },
-      );
-      OptValueWrap? valueWrap = specifyCreationValueForManagedOptProp(
-        managedOptPropXData: managedOptPropXData,
-        managedOptPropName: managedOptPropName,
-        managedOptSelectionMode: managedOptSelectionMode,
-        parentManagedOptPropValue: parentManagedOptPropValue,
-        ancestorContext: ancestorContext,
-        creationPreset: creationPreset,
-        additionalFormRelatedData: additionalFormRelatedData,
-      );
-      if (valueWrap == null) {
-        __createNullValueWrapAppError(
-          methodName: "specifyCreationValueForManagedOptProp",
-          managedOptPropName: managedOptPropName,
-        );
-        return null;
-      }
-      List? value = valueWrap.values;
-      return OptValueWrap.multi(
-        managedOptPropXData._resolveItemsFromRawData(
-          dynamicValues: value,
-          addOrphan: true,
-          clearOrphanItems: true,
-        ),
-      );
+    if (itemDetail == null) {
+      // Creation mode relies on FormPatch for initial values.
+      return null;
     }
+
+    final ancestorContext = BlockAncestorContext(currentBlock: block);
+    executionTrace.addControllableCall(
+      codeId: "#032000",
+      caller: this,
+      methodName: "extractOptPropValueFromItemDetail",
+      suffixShortDesc: "",
+      parameters: {
+        "optPropName": optPropName,
+        "parentOptPropValue": parentOptPropValue,
+        "optSelectionMode": optSelectionMode,
+        "optPropXData": optPropXData,
+        "itemDetail": itemDetail,
+        "ancestorContext": ancestorContext,
+        "additionalFormRelatedData": additionalFormRelatedData,
+      },
+    );
+    final OptValueWrap valueWrap = extractOptPropValueFromItemDetail(
+      optPropName: optPropName,
+      optSelectionMode: optSelectionMode,
+      optPropXData: optPropXData,
+      itemDetail: itemDetail,
+      parentOptPropValue: parentOptPropValue,
+      ancestorContext: ancestorContext,
+      additionalFormRelatedData: additionalFormRelatedData,
+    );
+    return valueWrap.use ? valueWrap : null;
   }
 
   @override
   Future<XData?> _internalPerformLoadManagedOptPropXData({
     required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required Object? parentManagedOptPropValue,
+    required OptSelectionMode optSelectionMode,
+    required Object? parentOptPropValue,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
     required Object? rawDomainData,
   }) {
     return performLoadManagedOptPropXData(
       managedOptPropName: managedOptPropName,
-      managedOptSelectionMode: managedOptSelectionMode,
-      parentManagedOptPropValue: parentManagedOptPropValue,
+      optSelectionMode: optSelectionMode,
+      parentOptPropValue: parentOptPropValue,
       additionalFormRelatedData: additionalFormRelatedData,
       itemDetail: rawDomainData as ITEM_DETAIL?,
     );
@@ -260,32 +200,26 @@ abstract class BlockFormModel<
   }
 
   // ===========================================================================
-  // ABSTRACT CONTRACTS (User override in concrete BlockFormModel)
+  // OVERRIDABLE & ABSTRACT CONTRACTS (User override in concrete BlockFormModel)
   // ===========================================================================
 
-  @AbstractMethodAnnotation()
-  OptValueWrap? specifyCreationValueForManagedOptProp({
+  /// Builds a default [FormPatch] when this form enters creation mode without
+  /// an explicit [FormPatch] (e.g., when clicking the Create button on [BlockControlBar]).
+  ///
+  /// Synchronous and in-memory execution. Returns `null` by default.
+  FormPatch? buildDefaultCreationFormPatch({
     required BlockAncestorContext ancestorContext,
-    required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptPropXData,
-    required Object? parentManagedOptPropValue,
-    required CREATION_PRESET creationPreset,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
-  });
+  }) {
+    return null;
+  }
 
-  @AbstractMethodAnnotation()
-  Map<String, dynamic>? specifyCreationValuesForPlainProps({
-    required BlockAncestorContext ancestorContext,
-    required CREATION_PRESET creationPreset,
-    required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
-  });
-
+  /// Called ONLY for [ManagedOptFormPropDef]. Never called for [LookupOptFormPropDef].
   @AbstractMethodAnnotation()
   Future<XData?> performLoadManagedOptPropXData({
     required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required Object? parentManagedOptPropValue,
+    required OptSelectionMode optSelectionMode,
+    required Object? parentOptPropValue,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
     required ITEM_DETAIL? itemDetail,
   });
@@ -297,12 +231,14 @@ abstract class BlockFormModel<
     required ITEM_DETAIL itemDetail,
   });
 
+  /// Called for ALL [OptFormPropDef] ([ManagedOptFormPropDef] and [LookupOptFormPropDef]).
+  /// [optPropXData] is non-null for [ManagedOptFormPropDef] and `null` for [LookupOptFormPropDef].
   @AbstractMethodAnnotation()
-  OptValueWrap? extractManagedOptPropValueFromItemDetail({
-    required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptPropXData,
-    required Object? parentManagedOptPropValue,
+  OptValueWrap extractOptPropValueFromItemDetail({
+    required String optPropName,
+    required OptSelectionMode optSelectionMode,
+    required XData? optPropXData,
+    required Object? parentOptPropValue,
     required BlockAncestorContext ancestorContext,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
     required ITEM_DETAIL itemDetail,
@@ -415,8 +351,7 @@ abstract class BlockFormModel<
       return true;
     }
 
-    //
-    final formPatch = thisXBlockFormModel.formPatch as FORM_PATCH?;
+    final FormPatch? formPatch = thisXBlockFormModel.formPatch;
     final bool success = await _startNewFormActivity(
       executionTrace: executionTrace,
       formPatch: formPatch,
@@ -451,7 +386,7 @@ abstract class BlockFormModel<
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
     required XBlockFormModel thisXBlockFormModel,
-    required FormModelPatchFormFieldsIntent<FORM_PATCH> executionIntent,
+    required FormModelPatchFormFieldsIntent executionIntent,
   }) async {
     __assertThisXBlockFormModel(thisXBlockFormModel);
     thisXBlockFormModel._createAndSetFormModelExecutionIntentDone();
@@ -476,7 +411,7 @@ abstract class BlockFormModel<
   Future<void> _unitSaveForm({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XBlockFormModel<ID, ITEM_DETAIL, FORM_PATCH> thisXBlockFormModel,
+    required XBlockFormModel<ID, ITEM_DETAIL> thisXBlockFormModel,
     required FormModelSaveIntent executionIntent,
   }) async {
     __assertThisXBlockFormModel(thisXBlockFormModel);
@@ -598,7 +533,7 @@ abstract class BlockFormModel<
   @_RootMethodAnnotation()
   @_FormModelPatchFormFieldsAnnotation()
   Future<FormModelPatchFormFieldsResult> patchFormFields({
-    required FORM_PATCH formPatch,
+    required FormPatch formPatch,
   }) async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,

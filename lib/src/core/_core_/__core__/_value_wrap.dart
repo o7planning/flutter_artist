@@ -1,43 +1,75 @@
 part of '../core.dart';
 
-class OptValueWrap<VALUE extends Object> {
-  List<VALUE?> values = [];
-
-  OptValueWrap.single(VALUE? value) {
-    if (value == null) {
-      values = [];
-    } else {
-      values = [value];
-    }
-  }
-
-  OptValueWrap.multi(List<VALUE?> values) {
-    this.values = values.where((v) => v != null).toList();
-  }
-
-  @override
-  String toString() {
-    return values.toString();
-  }
-}
-
+/// Tri-state wrapper for a plain property or criterion value:
+/// - [PlainValueWrap.of]: applies the given value (including `null` to clear).
+/// - [PlainValueWrap.useIfNotNull]: applies the value if non-null; otherwise ignores.
+/// - [PlainValueWrap.ignore]: ignores the patch entry and preserves the current value.
 class PlainValueWrap<VALUE extends Object> {
   final VALUE? value;
   final bool use;
 
-  PlainValueWrap._(this.value, this.use);
+  const PlainValueWrap._(this.value, this.use);
 
-  PlainValueWrap.of(this.value) : use = true;
+  const PlainValueWrap.of(this.value) : use = true;
 
   factory PlainValueWrap.useIfNotNull(VALUE? value) {
     if (value == null) {
-      return PlainValueWrap._(value, false);
+      return const PlainValueWrap.ignore();
     }
     return PlainValueWrap._(value, true);
   }
 
+  const PlainValueWrap.ignore()
+      : value = null,
+        use = false;
+
   @override
   String toString() {
-    return "PlainValueWrap($value)";
+    return use ? "PlainValueWrap($value)" : "PlainValueWrap.ignore()";
+  }
+}
+
+/// Tri-state wrapper for a single- or multi-selection option value:
+/// - [OptValueWrap.single] / [OptValueWrap.multi]: applies the selection (empty clears).
+/// - [OptValueWrap.useSingleIfNotNull] / [OptValueWrap.useMultiIfNotNull]: applies if non-null; otherwise ignores.
+/// - [OptValueWrap.ignore]: ignores the patch entry and preserves the current selection.
+class OptValueWrap<VALUE extends Object> {
+  final List<VALUE> values;
+  final bool use;
+
+  const OptValueWrap._(this.values, this.use);
+
+  factory OptValueWrap.single(VALUE? value) {
+    if (value == null) {
+      return const OptValueWrap._([], true);
+    }
+    return OptValueWrap._([value], true);
+  }
+
+  factory OptValueWrap.multi(List<VALUE?> values) {
+    return OptValueWrap._(values.whereType<VALUE>().toList(), true);
+  }
+
+  factory OptValueWrap.useSingleIfNotNull(VALUE? value) {
+    if (value == null) {
+      return const OptValueWrap.ignore();
+    }
+    return OptValueWrap._([value], true);
+  }
+
+  factory OptValueWrap.useMultiIfNotNull(List<VALUE?>? values) {
+    if (values == null) {
+      return const OptValueWrap.ignore();
+    }
+    return OptValueWrap._(values.whereType<VALUE>().toList(), true);
+  }
+
+  const OptValueWrap.ignore()
+      : values = const [],
+        use = false;
+
+  @override
+  String toString() {
+    return use ? "OptValueWrap($values)" : "OptValueWrap.ignore()";
   }
 }

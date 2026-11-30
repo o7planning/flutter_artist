@@ -1,10 +1,10 @@
 part of '../core.dart';
 
 abstract class Prozess<
-        STAGE_ENUM extends StageEnum, //
-        PROZESS_INIT_DATA extends ProzessInitData,
-        PROZESS_CONTEXT_DATA extends ProzessContextData> extends _Core
-    implements MnemonicScope, ClassDefViewable {
+STAGE_ENUM extends StageEnum, //
+PROZESS_INIT_DATA extends ProzessInitData,
+PROZESS_CONTEXT_DATA extends ProzessContextData> extends _Core
+    implements PrimaryFeatureModel, MnemonicScope, ClassDefViewable {
   @override
   Map<String, Type> getGenericsInfoMap() {
     return {
@@ -14,6 +14,7 @@ abstract class Prozess<
     };
   }
 
+  @override
   final String name;
 
   STAGE_ENUM? _viewingStageEnum;
@@ -55,7 +56,14 @@ abstract class Prozess<
 
   late final Activity activity;
 
+  @override
   Activity get module => activity;
+
+  @override
+  Prozess<
+      STAGE_ENUM, //
+      PROZESS_INIT_DATA,
+      PROZESS_CONTEXT_DATA> get primaryModel => this;
 
   late final ui = _ProzessUiComponents(prozess: this);
 
@@ -84,7 +92,7 @@ abstract class Prozess<
   // ***************************************************************************
 
   XProzess<STAGE_ENUM, PROZESS_INIT_DATA, PROZESS_CONTEXT_DATA>
-      _createXProzess({
+  _createXProzess({
     required XActivity xActivity,
   }) {
     return XProzess<STAGE_ENUM, PROZESS_INIT_DATA, PROZESS_CONTEXT_DATA>._(
@@ -97,7 +105,7 @@ abstract class Prozess<
 
   void __initializeProzess() {
     final ProzessStructure<STAGE_ENUM, PROZESS_CONTEXT_DATA> flowStructure =
-        defineProzessStructure();
+    defineProzessStructure();
 
     final stages = flowStructure.stages;
 
@@ -116,7 +124,7 @@ abstract class Prozess<
     if (stages.length != expectedCount) {
       throw AppFatalErrorUtils.___registerError(
         "Invalid number of stages in Prozess '${getClassName(this)}': "
-        "expected $expectedCount, but found ${stages.length}.",
+            "expected $expectedCount, but found ${stages.length}.",
       );
     }
 
@@ -134,10 +142,12 @@ abstract class Prozess<
         final String existingOwnerInfo = __describeBoundStage(stage);
         throw AppFatalErrorUtils.___registerError(
           "Duplicate or reused Stage instance '${getClassName(stage)}' "
-          "(name: '${stage.name}') detected in Prozess '${getClassName(this)}'.\n"
-          "This Stage instance is already bound ($existingOwnerInfo).\n"
-          "Always instantiate a new Stage directly inside "
-          "${getClassName(this)}.defineProzessStructure() and never reuse the same instance.",
+              "(name: '${stage.name}') detected in Prozess '${getClassName(
+              this)}'.\n"
+              "This Stage instance is already bound ($existingOwnerInfo).\n"
+              "Always instantiate a new Stage directly inside "
+              "${getClassName(
+              this)}.defineProzessStructure() and never reuse the same instance.",
         );
       }
       seenStageInstances.add(stage);
@@ -145,7 +155,8 @@ abstract class Prozess<
       // Validate duplicate Stage names.
       if (!stageNames.add(stage.name)) {
         throw AppFatalErrorUtils.___registerError(
-          "Duplicate Stage name '${stage.name}' in Prozess '${getClassName(this)}'.",
+          "Duplicate Stage name '${stage.name}' in Prozess '${getClassName(
+              this)}'.",
         );
       }
 
@@ -154,19 +165,22 @@ abstract class Prozess<
       // Validate duplicate Stage IDs.
       if (!stageIds.add(stageEnum)) {
         throw AppFatalErrorUtils.___registerError(
-          "Duplicate Stage Enum '${stage.stageId}' in Prozess '${getClassName(this)}'.",
+          "Duplicate Stage Enum '${stage.stageId}' in Prozess '${getClassName(
+              this)}'.",
         );
       }
       // Validate duplicate Stage Orders.
       if (!stageOrders.add(stageEnum.stageOrder)) {
         throw AppFatalErrorUtils.___registerError(
-          "Duplicate Stage Order '${stageEnum.stageOrder}' in StageEnum '${getClassName(stageEnum)}'.",
+          "Duplicate Stage Order '${stageEnum
+              .stageOrder}' in StageEnum '${getClassName(stageEnum)}'.",
         );
       }
       // Validate duplicate Stage Codes.
       if (!stageCodes.add(stageEnum.stageCode)) {
         throw AppFatalErrorUtils.___registerError(
-          "Duplicate Stage Code '${stageEnum.stageCode}' in StageEnum '${getClassName(stageEnum)}'.",
+          "Duplicate Stage Code '${stageEnum
+              .stageCode}' in StageEnum '${getClassName(stageEnum)}'.",
         );
       }
 
@@ -176,39 +190,49 @@ abstract class Prozess<
         if (seenFormModelInstances.any((f) => identical(f, formModel)) ||
             __isStageFormModelAlreadyBound(formModel, stage)) {
           final String existingOwnerInfo =
-              __describeBoundStageFormModel(formModel);
+          __describeBoundStageFormModel(formModel);
           throw AppFatalErrorUtils.___registerError(
-            "Duplicate or reused StageFormModel instance '${getClassName(formModel)}' "
-            "on Stage '${stage.name}' in Prozess '${getClassName(this)}'.\n"
-            "This StageFormModel instance is already bound ($existingOwnerInfo).\n"
-            "Always instantiate a new StageFormModel directly inside "
-            "${getClassName(this)}.defineProzessStructure() and never reuse the same instance across Stages.",
+            "Duplicate or reused StageFormModel instance '${getClassName(
+                formModel)}' "
+                "on Stage '${stage.name}' in Prozess '${getClassName(this)}'.\n"
+                "This StageFormModel instance is already bound ($existingOwnerInfo).\n"
+                "Always instantiate a new StageFormModel directly inside "
+                "${getClassName(
+                this)}.defineProzessStructure() and never reuse the same instance across Stages.",
           );
         }
         seenFormModelInstances.add(formModel);
 
         final String prozessStageEnumType = getStageEnumType().toString();
         final String formStageEnumType =
-            formModel.getStageEnumType().toString();
+        formModel.getStageEnumType().toString();
         if (formStageEnumType != prozessStageEnumType) {
           throw AppFatalErrorUtils.___registerError(
-            "StageFormModel '${getClassName(formModel)}' on Stage '${stage.name}' "
-            "must have the same STAGE_ENUM type as Prozess '${getClassName(this)}'.\n\n"
-            " >> ${getClassName(this)}<STAGE_ENUM> = <$prozessStageEnumType>\n"
-            " >> ${getClassName(formModel)}<STAGE_ENUM> = <$formStageEnumType>",
+            "StageFormModel '${getClassName(formModel)}' on Stage '${stage
+                .name}' "
+                "must have the same STAGE_ENUM type as Prozess '${getClassName(
+                this)}'.\n\n"
+                " >> ${getClassName(
+                this)}<STAGE_ENUM> = <$prozessStageEnumType>\n"
+                " >> ${getClassName(
+                formModel)}<STAGE_ENUM> = <$formStageEnumType>",
           );
         }
 
         final String prozessContextType =
-            getProzessContextDataType().toString();
+        getProzessContextDataType().toString();
         final String formContextType =
-            formModel.getProzessContextDataType().toString();
+        formModel.getProzessContextDataType().toString();
         if (formContextType != prozessContextType) {
           throw AppFatalErrorUtils.___registerError(
-            "StageFormModel '${getClassName(formModel)}' on Stage '${stage.name}' "
-            "must have the same PROZESS_CONTEXT_DATA type as Prozess '${getClassName(this)}'.\n\n"
-            " >> ${getClassName(this)}<PROZESS_CONTEXT_DATA> = <$prozessContextType>\n"
-            " >> ${getClassName(formModel)}<PROZESS_CONTEXT_DATA> = <$formContextType>",
+            "StageFormModel '${getClassName(formModel)}' on Stage '${stage
+                .name}' "
+                "must have the same PROZESS_CONTEXT_DATA type as Prozess '${getClassName(
+                this)}'.\n\n"
+                " >> ${getClassName(
+                this)}<PROZESS_CONTEXT_DATA> = <$prozessContextType>\n"
+                " >> ${getClassName(
+                formModel)}<PROZESS_CONTEXT_DATA> = <$formContextType>",
           );
         }
       }
@@ -218,8 +242,9 @@ abstract class Prozess<
     final STAGE_ENUM? initialStageId = flowStructure.initialStageId;
     if (initialStageId != null && !stageIds.contains(initialStageId)) {
       throw AppFatalErrorUtils.___registerError(
-        "Invalid initialStageId '$initialStageId' in Prozess '${getClassName(this)}': "
-        "it does not match any Stage configured in defineProzessStructure().",
+        "Invalid initialStageId '$initialStageId' in Prozess '${getClassName(
+            this)}': "
+            "it does not match any Stage configured in defineProzessStructure().",
       );
     }
 
@@ -227,7 +252,8 @@ abstract class Prozess<
     // PHASE 2: SORT
     // ===========================================================================
 
-    final orderedStages = [...stages]..sort((a, b) {
+    final orderedStages = [...stages]
+      ..sort((a, b) {
         final aOrder = a.stageId.stageOrder;
         final bOrder = b.stageId.stageOrder;
 
@@ -282,10 +308,8 @@ abstract class Prozess<
     }
   }
 
-  bool __isStageFormModelAlreadyBound(
-    StageFormModel formModel,
-    Stage expectedOwnerStage,
-  ) {
+  bool __isStageFormModelAlreadyBound(StageFormModel formModel,
+      Stage expectedOwnerStage,) {
     try {
       return !identical(formModel.stage, expectedOwnerStage);
     } on Error {
@@ -306,7 +330,8 @@ abstract class Prozess<
       final Activity existingActivity = activity;
       throw AppFatalErrorUtils.___registerError(
         "Prozess '${getClassName(this)}' (name: '$name') is already bound to "
-        "Activity '${existingActivity.name}' and cannot be bound to '${parentActivity.name}'.",
+            "Activity '${existingActivity
+            .name}' and cannot be bound to '${parentActivity.name}'.",
       );
     } on Error catch (e) {
       if (e is String) {
@@ -411,8 +436,7 @@ abstract class Prozess<
 
   @_PrecheckMethod()
   Actionable<ProzessMoveToStagePrecheck> checkBeforeMoveToStage(
-    STAGE_ENUM stageId,
-  ) {
+      STAGE_ENUM stageId,) {
     return __checkBeforeMoveToStage(
       stageId: stageId,
       checkBusy: true,
@@ -452,7 +476,7 @@ abstract class Prozess<
     );
 
     final Actionable<ProzessMoveToStagePrecheck> actionable =
-        checkBeforeMoveToStage(stageId);
+    checkBeforeMoveToStage(stageId);
 
     if (!actionable.yes) {
       _addErrorLogActionable(
@@ -474,7 +498,7 @@ abstract class Prozess<
 
   @_PrecheckMethod()
   Actionable<ShowProzessContextDataInspectorPrecheck>
-      checkBeforeShowContextDataInspector() {
+  checkBeforeShowContextDataInspector() {
     return ShowProzessContextDataInspectorPrecheckUtils
         .checkBeforeShowContextDataInspector(
       hasContextData: _prozessContextData != null,
@@ -498,7 +522,7 @@ abstract class Prozess<
 
   @_PrecheckMethod()
   Actionable<ShowStageResultDataInspectorPrecheck>
-      checkBeforeShowViewingStageResultDataInspector() {
+  checkBeforeShowViewingStageResultDataInspector() {
     final Stage? currentStage = viewingStage;
     if (currentStage == null) {
       return Actionable.no(
@@ -510,7 +534,7 @@ abstract class Prozess<
 
   @_PrecheckMethod()
   Actionable<ShowStageInitDataInspectorPrecheck>
-      checkBeforeShowViewingStageInitDataInspector() {
+  checkBeforeShowViewingStageInitDataInspector() {
     final Stage? currentStage = viewingStage;
     if (currentStage == null) {
       return Actionable.no(
@@ -526,7 +550,7 @@ abstract class Prozess<
 
   @_RootMethodAnnotation()
   Future<Actionable<ShowStageInitDataInspectorPrecheck>>
-      showDebugViewingStageInitDataInspector({
+  showDebugViewingStageInitDataInspector({
     bool showErrorSnackBar = true,
   }) async {
     final actionable = checkBeforeShowViewingStageInitDataInspector();
@@ -547,7 +571,7 @@ abstract class Prozess<
 
   @_RootMethodAnnotation()
   Future<Actionable<ShowStageResultDataInspectorPrecheck>>
-      showDebugViewingStageResultDataInspector({
+  showDebugViewingStageResultDataInspector({
     bool showErrorSnackBar = true,
   }) async {
     final actionable = checkBeforeShowViewingStageResultDataInspector();
@@ -577,7 +601,7 @@ abstract class Prozess<
     );
 
     final Actionable<StageFormResetPrecheck> actionable =
-        checkBeforeViewingStageFormReset();
+    checkBeforeViewingStageFormReset();
 
     if (!actionable.yes) {
       _addErrorLogActionable(
@@ -611,7 +635,7 @@ abstract class Prozess<
     final Stage? currentStage = viewingStage;
     final List<Stage> activeStages = orderedActiveStages;
     final int currentIndex =
-        currentStage == null ? -1 : activeStages.indexOf(currentStage);
+    currentStage == null ? -1 : activeStages.indexOf(currentStage);
 
     return ProzessMoveToNextStagePrecheckUtils.checkBeforeMoveToNextStage(
       checkBusy: checkBusy,
@@ -624,19 +648,19 @@ abstract class Prozess<
 
   @_PrecheckMethod()
   Actionable<ProzessMoveToPreviousStagePrecheck>
-      checkBeforeMoveToPreviousStage() {
+  checkBeforeMoveToPreviousStage() {
     return __checkBeforeMoveToPreviousStage(checkBusy: true);
   }
 
   @_PrecheckPrivateMethod()
   Actionable<ProzessMoveToPreviousStagePrecheck>
-      __checkBeforeMoveToPreviousStage({
+  __checkBeforeMoveToPreviousStage({
     required bool checkBusy,
   }) {
     final Stage? currentStage = viewingStage;
     final List<Stage> activeStages = orderedActiveStages;
     final int currentIndex =
-        currentStage == null ? -1 : activeStages.indexOf(currentStage);
+    currentStage == null ? -1 : activeStages.indexOf(currentStage);
 
     return ProzessMoveToPreviousStagePrecheckUtils
         .checkBeforeMoveToPreviousStage(
@@ -669,7 +693,7 @@ abstract class Prozess<
     );
 
     final Actionable<ProzessMoveToNextStagePrecheck> actionable =
-        checkBeforeMoveToNextStage();
+    checkBeforeMoveToNextStage();
 
     if (!actionable.yes) {
       _addErrorLogActionable(
@@ -706,7 +730,7 @@ abstract class Prozess<
     );
 
     final Actionable<ProzessMoveToPreviousStagePrecheck> actionable =
-        checkBeforeMoveToPreviousStage();
+    checkBeforeMoveToPreviousStage();
 
     if (!actionable.yes) {
       _addErrorLogActionable(
@@ -758,7 +782,8 @@ abstract class Prozess<
 
   /// Restarts the entire Prozess from the beginning.
   Future<
-      ProzessRestartResult<STAGE_ENUM, PROZESS_INIT_DATA,
+      ProzessRestartResult<STAGE_ENUM,
+          PROZESS_INIT_DATA,
           PROZESS_CONTEXT_DATA>> restart({bool askConfirm = true}) async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,
@@ -796,10 +821,10 @@ abstract class Prozess<
         PROZESS_INIT_DATA,
         PROZESS_CONTEXT_DATA>;
     final ProzessRestartIntent<
-            STAGE_ENUM, //
-            PROZESS_INIT_DATA,
-            PROZESS_CONTEXT_DATA> executionIntent =
-        thisXProzess._createAndSetProzessIntentRestart();
+        STAGE_ENUM, //
+        PROZESS_INIT_DATA,
+        PROZESS_CONTEXT_DATA> executionIntent =
+    thisXProzess._createAndSetProzessIntentRestart();
 
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xActivity);
     await FlutterArtist.executor._executeExecutionUnitQueue();
@@ -824,7 +849,7 @@ abstract class Prozess<
 
     // 1. Precheck
     final Actionable<StageRestartPrecheck> actionable =
-        checkBeforeViewingStageRestart();
+    checkBeforeViewingStageRestart();
 
     if (!actionable.yes) {
       _addErrorLogActionable(
@@ -897,7 +922,7 @@ abstract class Prozess<
       suffixShortDesc: "",
     );
     Actionable<StageSubmitPrecheck> actionable =
-        checkBeforeViewingStageSubmit();
+    checkBeforeViewingStageSubmit();
 
     if (!actionable.yes) {
       if (actionable.errCode == StageSubmitPrecheck.formInvalidated) {
@@ -919,11 +944,11 @@ abstract class Prozess<
 
   @_RootMethodAnnotation()
   Future<Actionable<ShowProzessContextDataInspectorPrecheck>>
-      showDebugContextDataInspector({
+  showDebugContextDataInspector({
     bool showErrorSnackBar = true,
   }) async {
     final Actionable<ShowProzessContextDataInspectorPrecheck> actionable =
-        checkBeforeShowContextDataInspector();
+    checkBeforeShowContextDataInspector();
 
     if (!actionable.yes) {
       if (showErrorSnackBar) {
@@ -946,7 +971,7 @@ abstract class Prozess<
 
   @_PrecheckMethod()
   Actionable<ShowProzessInitDataInspectorPrecheck>
-      checkBeforeShowInitDataInspector() {
+  checkBeforeShowInitDataInspector() {
     return ShowProzessInitDataInspectorPrecheckUtils
         .checkBeforeShowInitDataInspector(
       hasInitData: _prozessInitData != null,
@@ -956,11 +981,11 @@ abstract class Prozess<
 
   @_RootMethodAnnotation()
   Future<Actionable<ShowProzessInitDataInspectorPrecheck>>
-      showDebugInitDataInspector({
+  showDebugInitDataInspector({
     bool showErrorSnackBar = true,
   }) async {
     final Actionable<ShowProzessInitDataInspectorPrecheck> actionable =
-        checkBeforeShowInitDataInspector();
+    checkBeforeShowInitDataInspector();
 
     if (!actionable.yes) {
       if (showErrorSnackBar) {
@@ -990,7 +1015,7 @@ abstract class Prozess<
 
   @_PrecheckMethod()
   Actionable<ShowFormModelInspectorPrecheck>
-      checkBeforeShowViewingStageFormModelInspector() {
+  checkBeforeShowViewingStageFormModelInspector() {
     BaseFormModel? formModel = viewingStage?.formModel;
     if (formModel == null) {
       return Actionable.no(
@@ -1002,7 +1027,7 @@ abstract class Prozess<
 
   @_RootMethodAnnotation()
   Future<Actionable<ShowFormModelInspectorPrecheck>>
-      showDebugViewingStageFormInspector({
+  showDebugViewingStageFormInspector({
     bool showErrorSnackBar = true,
   }) async {
     final actionable = checkBeforeShowViewingStageFormModelInspector();
@@ -1133,9 +1158,10 @@ abstract class Prozess<
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
     required XProzess thisXProzess,
-    required ProzessRestartIntent<STAGE_ENUM, PROZESS_INIT_DATA,
-            PROZESS_CONTEXT_DATA>
-        executionIntent,
+    required ProzessRestartIntent<STAGE_ENUM,
+        PROZESS_INIT_DATA,
+        PROZESS_CONTEXT_DATA>
+    executionIntent,
   }) async {
     __assertThisXProzess(thisXProzess);
 
@@ -1208,7 +1234,7 @@ abstract class Prozess<
       if (prozessInitData == null) {
         throw AppError(
           errorMessage:
-              "${getClassName(this)}.performLoadInitData() return null InitData",
+          "${getClassName(this)}.performLoadInitData() return null InitData",
         );
       }
     } catch (e, stackTrace) {
@@ -1344,10 +1370,10 @@ abstract class Prozess<
     required ExecutionUnitType executionUnitType,
     required XProzess thisXProzess,
     required ProzessDetermineNextStageIntent<
-            STAGE_ENUM, //
-            PROZESS_INIT_DATA,
-            PROZESS_CONTEXT_DATA>
-        executionIntent,
+        STAGE_ENUM, //
+        PROZESS_INIT_DATA,
+        PROZESS_CONTEXT_DATA>
+    executionIntent,
   }) async {
     __assertThisXProzess(thisXProzess);
 
@@ -1356,7 +1382,8 @@ abstract class Prozess<
     );
 
     final executionResult = executionIntent.resultWrapper._setResult(
-      ProzessDetermineNextStageResult<STAGE_ENUM, PROZESS_INIT_DATA,
+      ProzessDetermineNextStageResult<STAGE_ENUM,
+          PROZESS_INIT_DATA,
           PROZESS_CONTEXT_DATA>(precheck: null),
       objectCaller: this,
       methodName: '_unitDetermineNextStage',
@@ -1393,9 +1420,9 @@ abstract class Prozess<
       // ProzessDataStateTransitioningFailed.
       _dataState =
           ProzessDataStateUtils.calculateDataStateOnDetermineNextStageError(
-        currentDataState: _dataState,
-        errorInfo: prozessErrorInfo,
-      );
+            currentDataState: _dataState,
+            errorInfo: prozessErrorInfo,
+          );
       return;
     }
     try {
@@ -1411,7 +1438,8 @@ abstract class Prozess<
         caller: prozessContextData,
         methodName: '_updateFromActiveStages',
         suffixShortDesc:
-            "This method will call ${debugObjHtml(prozessContextData)}.updateFromActiveStage() method.",
+        "This method will call ${debugObjHtml(
+            prozessContextData)}.updateFromActiveStage() method.",
         parameters: {
           "orderedActiveStages": orderedActiveStages,
         },
@@ -1435,9 +1463,9 @@ abstract class Prozess<
       // ProzessDataStateTransitioningFailed.
       _dataState =
           ProzessDataStateUtils.calculateDataStateOnDetermineNextStageError(
-        currentDataState: _dataState,
-        errorInfo: prozessErrorInfo,
-      );
+            currentDataState: _dataState,
+            errorInfo: prozessErrorInfo,
+          );
       return;
     }
     //
@@ -1446,7 +1474,7 @@ abstract class Prozess<
     try {
       final Stage? currentFrontierStage = findFrontierStage();
       final STAGE_ENUM? currentFrontierStageEnum =
-          currentFrontierStage?.stageId as STAGE_ENUM?;
+      currentFrontierStage?.stageId as STAGE_ENUM?;
 
       executionTrace.addInfo(
         codeId: "#124600",
@@ -1496,9 +1524,9 @@ abstract class Prozess<
       // ProzessDataStateTransitioningFailed.
       _dataState =
           ProzessDataStateUtils.calculateDataStateOnDetermineNextStageError(
-        currentDataState: _dataState,
-        errorInfo: prozessErrorInfo,
-      );
+            currentDataState: _dataState,
+            errorInfo: prozessErrorInfo,
+          );
       return;
     }
     //
@@ -1511,10 +1539,10 @@ abstract class Prozess<
       if (this is SessionEstablisher) {
         try {
           final ILoggedInUser? authenticatedUser =
-              (this as SessionEstablisher).extractAuthenticatedUser();
+          (this as SessionEstablisher).extractAuthenticatedUser();
 
           final bool sessionSuccess =
-              await FlutterArtist.globalsManager._establishSessionFromWorkflow(
+          await FlutterArtist.globalsManager._establishSessionFromWorkflow(
             executionTrace: executionTrace,
             workflowUnit: this,
             loggedInUser: authenticatedUser,
@@ -1523,7 +1551,7 @@ abstract class Prozess<
           if (!sessionSuccess) {
             throw AppError(
               errorMessage:
-                  "Failed to initialize global user session and application data.",
+              "Failed to initialize global user session and application data.",
             );
           }
         } catch (e, stackTrace) {
@@ -1543,9 +1571,9 @@ abstract class Prozess<
           executionResult._setErrorInfo(errorInfo: errorInfo);
           _dataState =
               ProzessDataStateUtils.calculateDataStateOnDetermineNextStageError(
-            currentDataState: _dataState,
-            errorInfo: prozessErrorInfo,
-          );
+                currentDataState: _dataState,
+                errorInfo: prozessErrorInfo,
+              );
           return;
         }
       }
@@ -1556,7 +1584,7 @@ abstract class Prozess<
     // determinedNextStageEnum != null
     else {
       final Stage determinedNextStage =
-          findStageByEnum(determinedNextStageEnum);
+      findStageByEnum(determinedNextStageEnum);
       executionTrace.addInfo(
         codeId: "#124840",
         shortDesc: "Add ${debugObjHtml(determinedNextStage)} to Active Route.",
@@ -1570,7 +1598,7 @@ abstract class Prozess<
           executionTrace.addInfo(
             codeId: "#124860",
             shortDesc:
-                "Set ${debugObjHtml(stage)}.stageRouteStatus to Bypassed.",
+            "Set ${debugObjHtml(stage)}.stageRouteStatus to Bypassed.",
           );
           stage._setStageRouteStatusToBypassed();
         }
@@ -1633,12 +1661,30 @@ abstract class Prozess<
   // ***************************************************************************
   // ***************************************************************************
 
-  void _processNavigationIntent(
-    BuildContext context, {
+  void _processNavigationIntent(BuildContext context, {
     Object? result,
     required NavigationIntent intent,
   }) {
     // TODO
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+  // ***************************************************************************
+
+  @override
+  Widget buildDebugStateView({
+    required bool vertical,
+    bool showTitle = true,
+  }) {
+    return DebugProzessStateView(
+      prozess: this,
+      vertical: vertical,
+      showTitle: showTitle,
+      debugProzessOptions: const DebugProzessOptions(),
+      debugStageOptions: const DebugStageOptions(),
+      debugFormOptions: const DebugFormOptions(),
+    );
   }
 
   // ***************************************************************************

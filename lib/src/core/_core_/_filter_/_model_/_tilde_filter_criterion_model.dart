@@ -6,6 +6,7 @@ abstract class TildeFilterCriterionModel<V> {
   //
   final String criterionName;
   final String tildeCriterionName;
+  final String patchTildeCriterionName;
   final String tildeSuffix;
 
   // IMPORTANT: Do not change type (dynamic).
@@ -46,9 +47,10 @@ abstract class TildeFilterCriterionModel<V> {
 
   TildeFilterCriterionModel({
     required this.tildeCriterionName,
+    String? patchTildeCriterionName,
     required this.criterionName,
     required this.tildeSuffix,
-  });
+  }) : patchTildeCriterionName = patchTildeCriterionName ?? tildeCriterionName;
 
   bool isDirty() {
     return !ComparisonUtils.compareDynamicAndDynamic(

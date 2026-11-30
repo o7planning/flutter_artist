@@ -1,12 +1,11 @@
 part of '../core.dart';
 
 class XStageFormModel<
-    STAGE_ENUM extends StageEnum,
-    INIT_DATA extends StageInitData,
-    RESULT_DATA extends StageResultData,
-    PROZESS_CONTEXT_DATA extends ProzessContextData,
-    FORM_PATCH extends FormPatch,
-    FORM_OUTPUT extends FormOutput> {
+STAGE_ENUM extends StageEnum,
+INIT_DATA extends StageInitData,
+RESULT_DATA extends StageResultData,
+PROZESS_CONTEXT_DATA extends ProzessContextData,
+FORM_OUTPUT extends FormOutput> {
   XActivity get xActivity => xStage.xProzess.xActivity;
 
   final StageFormModel<
@@ -14,7 +13,6 @@ class XStageFormModel<
       INIT_DATA,
       RESULT_DATA,
       PROZESS_CONTEXT_DATA,
-      FORM_PATCH,
       FORM_OUTPUT,
       AdditionalFormRelatedData> formModel;
 
@@ -23,10 +21,9 @@ class XStageFormModel<
       INIT_DATA,
       RESULT_DATA,
       PROZESS_CONTEXT_DATA,
-      FORM_PATCH,
       FORM_OUTPUT> xStage;
 
-  final FORM_PATCH? formPatch;
+  final FormPatch? formPatch;
 
   int get xModuleId => xActivity.xModuleId;
 
@@ -82,12 +79,12 @@ class XStageFormModel<
 
   // ***************************************************************************
 
-  FormModelPatchFormFieldsIntent<FORM_PATCH>
-      _createAndSetFormModelExecutionIntentPatchFormFields({
-    required FORM_PATCH formPatch,
+  FormModelPatchFormFieldsIntent
+  _createAndSetFormModelExecutionIntentPatchFormFields({
+    required FormPatch formPatch,
   }) {
     final executionIntent =
-        FormModelPatchFormFieldsIntent<FORM_PATCH>(formPatch: formPatch);
+    FormModelPatchFormFieldsIntent(formPatch: formPatch);
     _executionIntent = executionIntent;
     return executionIntent;
   }
@@ -160,7 +157,7 @@ class XStageFormModel<
           executionUnit: _StageFormModelPatchFormFieldsExecutionUnit(
             xStageFormModel: this,
             executionIntent:
-                _executionIntent as FormModelPatchFormFieldsIntent<FORM_PATCH>,
+            _executionIntent as FormModelPatchFormFieldsIntent,
           ),
           info: finalDebugInfo,
         );

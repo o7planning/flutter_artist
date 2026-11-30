@@ -10,7 +10,10 @@ class FilterModelStructure {
   final Map<String, FilterCriterionDef> __allCriterionDefMap = {};
   final Map<String, FilterCriterionDef> __allFieldDefMap = {};
   final Map<String, PlainFilterCriterionDef> __plainCriterionDefMap = {};
+  final Map<String, OptFilterCriterionDef> __optCriterionDefMap = {};
   final Map<String, ManagedOptFilterCriterionDef> __managedOptCriterionDefMap =
+      {};
+  final Map<String, LookupOptFilterCriterionDef> __lookupOptCriterionDefMap =
       {};
 
   //
@@ -33,8 +36,12 @@ class FilterModelStructure {
   // String tildeCriterionName.
   final Map<String, TildeFilterCriterionModel> _allCriterionModelMapX = {};
 
-  final List<ManagedOptTildeFilterCriterionModel>
-      _rootManagedOptCriterionModels = [];
+  // String patchTildeCriterionName.
+  final Map<String, TildeFilterCriterionModel>
+      _allCriterionModelByPatchNameMap = {};
+
+  /// Root option criterion models (both ManagedOpt and LookupOpt).
+  final List<OptTildeFilterCriterionModel> _rootOptCriterionModels = [];
   final List<PlainTildeFilterCriterionModel> _plainCriterionModels = [];
   final List<CalculatedTildeFilterCriterionModel> _calculatedCriterionModels =
       [];
@@ -53,10 +60,10 @@ class FilterModelStructure {
       __initPlainCriterionDef(plainCriterionDef: plainCriterionDef);
     }
     //
-    for (ManagedOptFilterCriterionDef managedOptCriterionDef
-        in criteriaStructure.managedOptCriterionDefs) {
-      __initManagedOptFilterCriterionDefCascade(
-        managedOptCriterionDef: managedOptCriterionDef,
+    for (OptFilterCriterionDef optCriterionDef
+        in criteriaStructure.allRootOptCriterionDefs) {
+      __initOptFilterCriterionDefCascade(
+        optCriterionDef: optCriterionDef,
         parent: null,
       );
     }
@@ -72,8 +79,7 @@ class FilterModelStructure {
       structure: this,
       connector: conditionStructure.connector,
     );
-    // All Defined tildeCriterionName(s).
-    // String tildeCriterionName.
+    // All defined tildeCriterionNames.
     final Set<String> allDefinedTildeCriterionNames = {};
     __calcAllDefinedTildeCriterionNames(
       conditionGroupDef: rootConditionGroupDef,
@@ -88,8 +94,6 @@ class FilterModelStructure {
         parentGroupModel: rootConditionGroupModel,
       );
     }
-    // Debug:
-    // _printDebug();
     //
     // Create Criterion Models:
     //
@@ -102,9 +106,9 @@ class FilterModelStructure {
         );
       }
     }
-    for (ManagedOptFilterCriterionDef rootOptDef
-        in criteriaStructure.managedOptCriterionDefs) {
-      __createManagedOptTildeCriterionModelCascade(
+    for (OptFilterCriterionDef rootOptDef
+        in criteriaStructure.allRootOptCriterionDefs) {
+      __createOptTildeCriterionModelCascade(
         optCriterionDef: rootOptDef,
         parentOptTildeCriterionModel: null,
       );
@@ -127,15 +131,22 @@ class FilterModelStructure {
       criterionName: plainCriterionDef.criterionBaseName,
       tildeSuffix: tildeSuffix,
     );
+    if (_allCriterionModelByPatchNameMap
+        .containsKey(model.patchTildeCriterionName)) {
+      throw FilterCriterionDuplicateNameError(
+        criterionBaseName: model.patchTildeCriterionName,
+      );
+    }
     _plainCriterionModels.add(model);
     _allCriterionModelMapX[tildeCriterionName] = model;
+    _allCriterionModelByPatchNameMap[model.patchTildeCriterionName] = model;
   }
 
   // ***************************************************************************
 
-  void __createManagedOptTildeCriterionModelCascade({
-    required ManagedOptFilterCriterionDef optCriterionDef,
-    required ManagedOptTildeFilterCriterionModel? parentOptTildeCriterionModel,
+  void __createOptTildeCriterionModelCascade({
+    required OptFilterCriterionDef optCriterionDef,
+    required OptTildeFilterCriterionModel? parentOptTildeCriterionModel,
   }) {
     for (String tildeSuffix in optCriterionDef._tildeSuffixes) {
       final String tildeCriterionName = TildeObj.createNameTilde(
@@ -153,25 +164,60 @@ class FilterModelStructure {
       //
       final tildeCriterionModel = optCriterionDef.createTildeCriterionModel(
         tildeCriterionName: tildeCriterionName,
+        patchTildeCriterionName: tildeCriterionConfig.patchTildeCriterionName,
         criterionName: optCriterionDef.criterionBaseName,
         tildeSuffix: tildeSuffix,
         defaultSettingPolicy: tildeCriterionConfig.defaultSettingPolicy,
         parentMatchSuffix: tildeCriterionConfig.parentMatchSuffix,
         parent: parentOptTildeCriterionModel,
       );
+      if (_allCriterionModelByPatchNameMap
+          .containsKey(tildeCriterionModel.patchTildeCriterionName)) {
+        throw FilterCriterionDuplicateNameError(
+          criterionBaseName: tildeCriterionModel.patchTildeCriterionName,
+        );
+      }
       //
       if (parentOptTildeCriterionModel == null) {
-        _rootManagedOptCriterionModels.add(tildeCriterionModel);
+        _rootOptCriterionModels.add(tildeCriterionModel);
       } else {
         parentOptTildeCriterionModel._children.add(tildeCriterionModel);
       }
       //
       _allCriterionModelMapX[tildeCriterionName] = tildeCriterionModel;
+      _allCriterionModelByPatchNameMap[
+          tildeCriterionModel.patchTildeCriterionName] = tildeCriterionModel;
       //
-      for (ManagedOptFilterCriterionDef childDef in optCriterionDef._children) {
-        __createManagedOptTildeCriterionModelCascade(
+      for (OptFilterCriterionDef childDef in optCriterionDef._children) {
+        __createOptTildeCriterionModelCascade(
           optCriterionDef: childDef,
           parentOptTildeCriterionModel: tildeCriterionModel,
+        );
+      }
+    }
+  }
+
+  // ***************************************************************************
+
+  /// Finds a registered tilde criterion model by its effective [patchTildeCriterionName].
+  TildeFilterCriterionModel? _getCriterionByPatchName(
+    String patchTildeCriterionName,
+  ) {
+    return _allCriterionModelByPatchNameMap[patchTildeCriterionName];
+  }
+
+  /// Validates that all keys in a [FilterPatch] map to declared criteria.
+  void _validatePatchTildeCriterionNames(
+    Iterable<String> patchTildeCriterionNames,
+  ) {
+    for (final String patchName in patchTildeCriterionNames) {
+      if (!_allCriterionModelByPatchNameMap.containsKey(patchName)) {
+        final String validKeys =
+            _allCriterionModelByPatchNameMap.keys.join(', ');
+        throw DevError(
+          errorMessage:
+              "Unknown patchTildeCriterionName '$patchName' in ${getClassNameWithoutGenerics(filterModel)}. "
+              "Valid patch criterion names are: [$validKeys].",
         );
       }
     }
@@ -202,35 +248,38 @@ class FilterModelStructure {
 
   // ***************************************************************************
 
-  void __initManagedOptFilterCriterionDefCascade({
-    required ManagedOptFilterCriterionDef managedOptCriterionDef,
-    required ManagedOptFilterCriterionDef? parent,
+  void __initOptFilterCriterionDefCascade({
+    required OptFilterCriterionDef optCriterionDef,
+    required OptFilterCriterionDef? parent,
   }) {
-    if (__allCriterionDefMap
-        .containsKey(managedOptCriterionDef.criterionBaseName)) {
+    if (__allCriterionDefMap.containsKey(optCriterionDef.criterionBaseName)) {
       throw FilterCriterionDuplicateNameError(
-        criterionBaseName: managedOptCriterionDef.criterionBaseName,
+        criterionBaseName: optCriterionDef.criterionBaseName,
       );
     }
-    if (__allFieldDefMap.containsKey(managedOptCriterionDef.fieldName)) {
+    if (__allFieldDefMap.containsKey(optCriterionDef.fieldName)) {
       throw FilterCriterionDuplicateFieldNameError(
-        criterionBaseName: managedOptCriterionDef.criterionBaseName,
-        fieldName: managedOptCriterionDef.fieldName,
+        criterionBaseName: optCriterionDef.criterionBaseName,
+        fieldName: optCriterionDef.fieldName,
       );
     }
     // Init LAZY Property.
-    managedOptCriterionDef.parent = parent;
-    __allCriterionDefMap[managedOptCriterionDef.criterionBaseName] =
-        managedOptCriterionDef;
-    __allFieldDefMap[managedOptCriterionDef.fieldName] = managedOptCriterionDef;
-    __managedOptCriterionDefMap[managedOptCriterionDef.criterionBaseName] =
-        managedOptCriterionDef;
+    optCriterionDef.parent = parent;
+    __allCriterionDefMap[optCriterionDef.criterionBaseName] = optCriterionDef;
+    __allFieldDefMap[optCriterionDef.fieldName] = optCriterionDef;
+    __optCriterionDefMap[optCriterionDef.criterionBaseName] = optCriterionDef;
+    if (optCriterionDef is ManagedOptFilterCriterionDef) {
+      __managedOptCriterionDefMap[optCriterionDef.criterionBaseName] =
+          optCriterionDef;
+    } else if (optCriterionDef is LookupOptFilterCriterionDef) {
+      __lookupOptCriterionDefMap[optCriterionDef.criterionBaseName] =
+          optCriterionDef;
+    }
     //
-    for (ManagedOptFilterCriterionDef child
-        in managedOptCriterionDef._children) {
-      __initManagedOptFilterCriterionDefCascade(
-        managedOptCriterionDef: child,
-        parent: managedOptCriterionDef,
+    for (OptFilterCriterionDef child in optCriterionDef._children) {
+      __initOptFilterCriterionDefCascade(
+        optCriterionDef: child,
+        parent: optCriterionDef,
       );
     }
   }
@@ -256,12 +305,11 @@ class FilterModelStructure {
   }
 
   void __debugTildeCriterionNames({
-    required ManagedOptFilterCriterionDef managedOptCriterionDef,
+    required OptFilterCriterionDef optCriterionDef,
   }) {
-    managedOptCriterionDef.printDebugSuffixes();
-    for (ManagedOptFilterCriterionDef child
-        in managedOptCriterionDef._children) {
-      __debugTildeCriterionNames(managedOptCriterionDef: child);
+    optCriterionDef.printDebugSuffixes();
+    for (OptFilterCriterionDef child in optCriterionDef._children) {
+      __debugTildeCriterionNames(optCriterionDef: child);
     }
   }
 
@@ -289,12 +337,12 @@ class FilterModelStructure {
       conditionDef.criterionDef = criterionDef;
       criterionDef._tildeSuffixes.add(conditionDef.tildeSuffix);
       //
-      if (criterionDef is ManagedOptFilterCriterionDef) {
+      if (criterionDef is OptFilterCriterionDef) {
         TildeCriterionConfig tildeCriterionConfig =
             criterionDef.findOrCreateTildeCriterionConfig(
           tildeSuffix: conditionDef.tildeSuffix,
         );
-        ManagedOptFilterCriterionDef? p = criterionDef;
+        OptFilterCriterionDef? p = criterionDef;
         while (true) {
           p = p?.parent;
           if (p == null) {
@@ -352,11 +400,25 @@ class FilterModelStructure {
   // ***************************************************************************
   // ***************************************************************************
 
+  List<OptTildeFilterCriterionModel> get allOptCriteria {
+    return _allCriterionModelMapX.values
+        .whereType<OptTildeFilterCriterionModel>()
+        .cast<OptTildeFilterCriterionModel>()
+        .toList();
+  }
+
   // SAME-AS: #0007 (formModelStructure.allManagedOptProps)
   List<ManagedOptTildeFilterCriterionModel> get allManagedOptCriteria {
     return _allCriterionModelMapX.values
         .whereType<ManagedOptTildeFilterCriterionModel>()
         .cast<ManagedOptTildeFilterCriterionModel>()
+        .toList();
+  }
+
+  List<LookupOptTildeFilterCriterionModel> get allLookupOptCriteria {
+    return _allCriterionModelMapX.values
+        .whereType<LookupOptTildeFilterCriterionModel>()
+        .cast<LookupOptTildeFilterCriterionModel>()
         .toList();
   }
 
@@ -394,14 +456,21 @@ class FilterModelStructure {
   @DebugMethodAnnotation()
   Map<String, dynamic> get debugCurrentCriteriaValues => _currentCriteriaValues;
 
-  // @DebugMethodAnnotation()
-  // Map<String, dynamic> get debugInstantValues {
-  //   return filterModel._formKey.currentState?.instantValue ?? {};
-  // }
+  @DebugMethodAnnotation()
+  List<OptTildeFilterCriterionModel> get debugRootOptCriteria =>
+      _rootOptCriterionModels;
 
   @DebugMethodAnnotation()
   List<ManagedOptTildeFilterCriterionModel> get debugRootManagedOptCriteria =>
-      _rootManagedOptCriterionModels;
+      _rootOptCriterionModels
+          .whereType<ManagedOptTildeFilterCriterionModel>()
+          .toList();
+
+  @DebugMethodAnnotation()
+  List<LookupOptTildeFilterCriterionModel> get debugRootLookupOptCriteria =>
+      _rootOptCriterionModels
+          .whereType<LookupOptTildeFilterCriterionModel>()
+          .toList();
 
   @DebugMethodAnnotation()
   List<PlainTildeFilterCriterionModel<dynamic>> get debugPlainCriteria =>
@@ -427,11 +496,31 @@ class FilterModelStructure {
   // ***************************************************************************
   // ***************************************************************************
 
+  OptTildeFilterCriterionModel? _getOptFilterCriterion(
+      String optTildeCriterionName) {
+    TildeFilterCriterionModel? criterion =
+        _allCriterionModelMapX[optTildeCriterionName];
+    if (criterion is OptTildeFilterCriterionModel) {
+      return criterion;
+    }
+    return null;
+  }
+
   ManagedOptTildeFilterCriterionModel? _getManagedOptFilterCriterion(
       String managedOptTildeCriterionName) {
     TildeFilterCriterionModel? criterion =
         _allCriterionModelMapX[managedOptTildeCriterionName];
     if (criterion is ManagedOptTildeFilterCriterionModel) {
+      return criterion;
+    }
+    return null;
+  }
+
+  LookupOptTildeFilterCriterionModel? _getLookupOptFilterCriterion(
+      String lookupOptTildeCriterionName) {
+    TildeFilterCriterionModel? criterion =
+        _allCriterionModelMapX[lookupOptTildeCriterionName];
+    if (criterion is LookupOptTildeFilterCriterionModel) {
       return criterion;
     }
     return null;
@@ -453,8 +542,16 @@ class FilterModelStructure {
   // ***************************************************************************
   // ***************************************************************************
 
+  bool _isOptFilterCriterion(String tildeCriterionName) {
+    return _getOptFilterCriterion(tildeCriterionName) != null;
+  }
+
   bool _isManagedOptFilterCriterion(String tildeCriterionName) {
     return _getManagedOptFilterCriterion(tildeCriterionName) != null;
+  }
+
+  bool _isLookupOptFilterCriterion(String tildeCriterionName) {
+    return _getLookupOptFilterCriterion(tildeCriterionName) != null;
   }
 
   // ***************************************************************************
@@ -463,46 +560,24 @@ class FilterModelStructure {
   void _setupTemporaryStateForNewActivity({
     required FilterActivityType activityType,
     required Map<String, dynamic> formKeyInstantValues,
-    required FilterPatch? filterPatch,
   }) {
     __addCriteriaIfNeed(
       tildeCriterionNames: formKeyInstantValues.keys.toList(),
     );
     //
     for (TildeFilterCriterionModel criterion in _allCriterionModelMapX.values) {
-      switch (activityType) {
-        case FilterActivityType.newFilt:
-          if (filterPatch != null && filterPatch is! EmptyFilterPatch) {
-            criterion._tempCurrentValue = null;
-            criterion._tempCurrentXData = null;
-            criterion._tempInitialValue = null;
-            criterion._tempInitialXData = null;
-          } else {
-            criterion._tempCurrentValue = criterion._currentValue;
-            criterion._tempCurrentXData = criterion._currentXData;
-            criterion._tempInitialValue = criterion._initialValue;
-            criterion._tempInitialXData = criterion._initialXData;
-            //
-            if (formKeyInstantValues
-                .containsKey(criterion.tildeCriterionName)) {
-              if (criterion is PlainTildeFilterCriterionModel) {
-                criterion._tempCurrentValue =
-                    formKeyInstantValues[criterion.tildeCriterionName];
-              }
-            }
+      criterion._tempCurrentValue = criterion._currentValue;
+      criterion._tempCurrentXData = criterion._currentXData;
+      criterion._tempInitialValue = criterion._initialValue;
+      criterion._tempInitialXData = criterion._initialXData;
+      //
+      if (activityType == FilterActivityType.updateFromFilterPanel) {
+        if (formKeyInstantValues.containsKey(criterion.tildeCriterionName)) {
+          if (criterion is PlainTildeFilterCriterionModel) {
+            criterion._tempCurrentValue =
+                formKeyInstantValues[criterion.tildeCriterionName];
           }
-        case FilterActivityType.updateFromFilterPanel:
-          criterion._tempCurrentValue = criterion._currentValue;
-          criterion._tempCurrentXData = criterion._currentXData;
-          criterion._tempInitialValue = criterion._initialValue;
-          criterion._tempInitialXData = criterion._initialXData;
-          //
-          if (formKeyInstantValues.containsKey(criterion.tildeCriterionName)) {
-            if (criterion is PlainTildeFilterCriterionModel) {
-              criterion._tempCurrentValue =
-                  formKeyInstantValues[criterion.tildeCriterionName];
-            }
-          }
+        }
       }
     }
   }
@@ -516,7 +591,7 @@ class FilterModelStructure {
     if (criterion == null) {
       return null;
     }
-    if (criterion is ManagedOptTildeFilterCriterionModel) {
+    if (criterion is OptTildeFilterCriterionModel) {
       return criterion._tempCurrentValue;
     }
     return null;
@@ -525,16 +600,21 @@ class FilterModelStructure {
   // ***************************************************************************
   // ***************************************************************************
 
-  void _updateChildrenManagedOptValueToNullCascade({
-    required ManagedOptTildeFilterCriterionModel managedOptCriterion,
+  void _updateChildrenOptValueToNullCascade({
+    required OptTildeFilterCriterionModel optCriterion,
   }) {
-    for (ManagedOptTildeFilterCriterionModel child
-        in managedOptCriterion.children) {
+    for (OptTildeFilterCriterionModel child in optCriterion.children) {
       child._tempCurrentValue = null;
       child._tempCurrentXData = null;
       //
-      _updateChildrenManagedOptValueToNullCascade(managedOptCriterion: child);
+      _updateChildrenOptValueToNullCascade(optCriterion: child);
     }
+  }
+
+  void _updateChildrenManagedOptValueToNullCascade({
+    required ManagedOptTildeFilterCriterionModel managedOptCriterion,
+  }) {
+    _updateChildrenOptValueToNullCascade(optCriterion: managedOptCriterion);
   }
 
   // ***************************************************************************
@@ -596,8 +676,8 @@ class FilterModelStructure {
       }
     }
     //
-    for (ManagedOptTildeFilterCriterionModel rootCriterion
-        in _rootManagedOptCriterionModels) {
+    for (OptTildeFilterCriterionModel rootCriterion
+        in _rootOptCriterionModels) {
       rootCriterion._updateTempValueCascade(
         updateValues: candidateUpdateValues,
       );
@@ -624,17 +704,7 @@ class FilterModelStructure {
       TildeFilterCriterionModel? criterion =
           _allCriterionModelMapX[tildeCriterionName];
       if (criterion == null) {
-        // print("""\n
-        //     ****************************************************************************************************
-        //     *** WARNING ***: You should declare criterion '$tildeCriterionName' explicitly in ${getClassName(filterModel)}.
-        //     ****************************************************************************************************
-        //     """);
-        //
-        // _createAndAddNewPlainCriterion(
-        //   tildeCriterionName: tildeCriterionName,
-        //   criterionName: criterionName,
-        //   markTempDirty: false,
-        // );
+        // Unregistered criterion name ignored.
       }
     }
   }
@@ -671,6 +741,8 @@ class FilterModelStructure {
     newPlainCriterion._markTempDirty = markTempDirty;
     _allCriterionModelMapX[newPlainCriterion.tildeCriterionName] =
         newPlainCriterion;
+    _allCriterionModelByPatchNameMap[
+        newPlainCriterion.patchTildeCriterionName] = newPlainCriterion;
     _plainCriterionModels.add(newPlainCriterion);
   }
 
@@ -685,6 +757,8 @@ class FilterModelStructure {
     newCalculatedCriterion._markTempDirty = markTempDirty;
     _allCriterionModelMapX[newCalculatedCriterion.tildeCriterionName] =
         newCalculatedCriterion;
+    _allCriterionModelByPatchNameMap[newCalculatedCriterion
+        .patchTildeCriterionName] = newCalculatedCriterion;
     _calculatedCriterionModels.add(newCalculatedCriterion);
   }
 
@@ -753,8 +827,7 @@ class FilterModelStructure {
   void _printTemporaryInfo(String prefix) {
     print("\n\n--------------------------------------------------------------");
     print(" ---> $prefix");
-    for (ManagedOptTildeFilterCriterionModel rootItem
-        in _rootManagedOptCriterionModels) {
+    for (OptTildeFilterCriterionModel rootItem in _rootOptCriterionModels) {
       rootItem._printTempInfoCascade(indentFactor: 1);
     }
     print("--------------------------------------------------------------\n\n");
@@ -763,12 +836,34 @@ class FilterModelStructure {
   // ***************************************************************************
   // ***************************************************************************
 
+  OptTildeFilterCriterionModel? _findOptFilterCriterion({
+    required String optTildeCriterionName,
+  }) {
+    TildeFilterCriterionModel? criterion =
+        _allCriterionModelMapX[optTildeCriterionName];
+    if (criterion is OptTildeFilterCriterionModel) {
+      return criterion;
+    }
+    return null;
+  }
+
   ManagedOptTildeFilterCriterionModel? _findManagedOptFilterCriterion({
     required String managedOptTildeCriterionName,
   }) {
     TildeFilterCriterionModel? criterion =
         _allCriterionModelMapX[managedOptTildeCriterionName];
     if (criterion is ManagedOptTildeFilterCriterionModel) {
+      return criterion;
+    }
+    return null;
+  }
+
+  LookupOptTildeFilterCriterionModel? _findLookupOptFilterCriterion({
+    required String lookupOptTildeCriterionName,
+  }) {
+    TildeFilterCriterionModel? criterion =
+        _allCriterionModelMapX[lookupOptTildeCriterionName];
+    if (criterion is LookupOptTildeFilterCriterionModel) {
       return criterion;
     }
     return null;
