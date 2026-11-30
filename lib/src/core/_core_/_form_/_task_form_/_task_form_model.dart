@@ -24,7 +24,18 @@ abstract class TaskFormModel<
     };
   }
 
-  late final Task<INIT_DATA, RESULT_DATA, FORM_PATCH, FORM_OUTPUT> task;
+  late final Task<
+      INIT_DATA, //
+      RESULT_DATA,
+      FORM_PATCH,
+      FORM_OUTPUT> task;
+
+  @override
+  Task<
+      INIT_DATA, //
+      RESULT_DATA,
+      FORM_PATCH,
+      FORM_OUTPUT> get primaryModel => task;
 
   @override
   String get name => task.name;

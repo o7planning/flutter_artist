@@ -27,3 +27,4 @@ class ThemeManager extends _Core {
     }
   }
 }
+

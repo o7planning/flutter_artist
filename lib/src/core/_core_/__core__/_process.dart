@@ -4,7 +4,7 @@ abstract class Prozess<
         STAGE_ENUM extends StageEnum, //
         PROZESS_INIT_DATA extends ProzessInitData,
         PROZESS_CONTEXT_DATA extends ProzessContextData> extends _Core
-    implements MnemonicScope, ClassDefViewable {
+    implements PrimaryFeatureModel, MnemonicScope, ClassDefViewable {
   @override
   Map<String, Type> getGenericsInfoMap() {
     return {
@@ -14,6 +14,7 @@ abstract class Prozess<
     };
   }
 
+  @override
   final String name;
 
   STAGE_ENUM? _viewingStageEnum;
@@ -55,7 +56,14 @@ abstract class Prozess<
 
   late final Activity activity;
 
+  @override
   Activity get module => activity;
+
+  @override
+  Prozess<
+      STAGE_ENUM, //
+      PROZESS_INIT_DATA,
+      PROZESS_CONTEXT_DATA> get primaryModel => this;
 
   late final ui = _ProzessUiComponents(prozess: this);
 
@@ -1639,6 +1647,25 @@ abstract class Prozess<
     required NavigationIntent intent,
   }) {
     // TODO
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+  // ***************************************************************************
+
+  @override
+  Widget buildDebugStateView({
+    required bool vertical,
+    bool showTitle = true,
+  }) {
+    return DebugProzessStateView(
+      prozess: this,
+      vertical: vertical,
+      showTitle: showTitle,
+      debugProzessOptions: const DebugProzessOptions(),
+      debugStageOptions: const DebugStageOptions(),
+      debugFormOptions: const DebugFormOptions(),
+    );
   }
 
   // ***************************************************************************

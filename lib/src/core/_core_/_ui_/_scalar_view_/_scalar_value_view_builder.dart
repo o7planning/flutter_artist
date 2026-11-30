@@ -49,6 +49,9 @@ class _ScalarValueViewBuilderState
   }
 
   @override
+  Scalar? get featureModel => widget.scalar;
+
+  @override
   BlockViewContext? get blockViewContext => null;
 
   @override
@@ -92,7 +95,8 @@ class _ScalarValueViewBuilderState
 
   @override
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-      BuildContext context,) {
+    BuildContext context,
+  ) {
     return [
       QuickSuggestionBarUtils.createScalarErrorButton(
         context,

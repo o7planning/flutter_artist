@@ -35,7 +35,7 @@ class _DefaultFilterModel
   }
 
   @override
-  ValueWrap? extractPatchValueForManagedOptTildeCriterion({
+  ValueWrap? extractPatchValueForOptTildeCriterion({
     required String managedOptTildeCriterionName,
     required XData managedOptTildeCriterionXData,
     required EmptyFilterPatch filterPatch,
@@ -52,7 +52,7 @@ class _DefaultFilterModel
   }
 
   @override
-  ValueWrap? specifyDefaultValueForManagedOptTildeCriterion({
+  ValueWrap? specifyDefaultValueForOptTildeCriterion({
     required String managedOptTildeCriterionName,
     required XData managedOptTildeCriterionXData,
     required Object? parentManagedOptTildeCriterionValue,
@@ -99,7 +99,7 @@ class StringIdFilterModel
   }
 
   @override
-  ValueWrap? extractPatchValueForManagedOptTildeCriterion({
+  ValueWrap? extractPatchValueForOptTildeCriterion({
     required String managedOptTildeCriterionName,
     required XData managedOptTildeCriterionXData,
     required StringIdFilterPatch filterPatch,
@@ -116,7 +116,7 @@ class StringIdFilterModel
   }
 
   @override
-  ValueWrap? specifyDefaultValueForManagedOptTildeCriterion({
+  ValueWrap? specifyDefaultValueForOptTildeCriterion({
     required String managedOptTildeCriterionName,
     required XData managedOptTildeCriterionXData,
     required Object? parentManagedOptTildeCriterionValue,
@@ -163,7 +163,7 @@ class StringValueFilterModel
   }
 
   @override
-  ValueWrap? extractPatchValueForManagedOptTildeCriterion({
+  ValueWrap? extractPatchValueForOptTildeCriterion({
     required String managedOptTildeCriterionName,
     required StringValueFilterPatch filterPatch,
     required Object? parentManagedOptTildeCriterionValue,
@@ -180,7 +180,7 @@ class StringValueFilterModel
   }
 
   @override
-  ValueWrap? specifyDefaultValueForManagedOptTildeCriterion({
+  ValueWrap? specifyDefaultValueForOptTildeCriterion({
     required String managedOptTildeCriterionName,
     required XData managedOptTildeCriterionXData,
     required Object? parentManagedOptTildeCriterionValue,
@@ -227,7 +227,7 @@ class SearchTextFilterModel
   }
 
   @override
-  ValueWrap? extractPatchValueForManagedOptTildeCriterion({
+  ValueWrap? extractPatchValueForOptTildeCriterion({
     required String managedOptTildeCriterionName,
     required XData managedOptTildeCriterionXData,
     required SearchTextFilterPatch filterPatch,
@@ -244,7 +244,7 @@ class SearchTextFilterModel
   }
 
   @override
-  ValueWrap? specifyDefaultValueForManagedOptTildeCriterion({
+  ValueWrap? specifyDefaultValueForOptTildeCriterion({
     required String managedOptTildeCriterionName,
     required XData managedOptTildeCriterionXData,
     required Object? parentManagedOptTildeCriterionValue,
@@ -291,7 +291,7 @@ class IntIdFilterModel
   }
 
   @override
-  ValueWrap? extractPatchValueForManagedOptTildeCriterion({
+  ValueWrap? extractPatchValueForOptTildeCriterion({
     required String managedOptTildeCriterionName,
     required XData managedOptTildeCriterionXData,
     required IntIdFilterPatch filterPatch,
@@ -308,7 +308,7 @@ class IntIdFilterModel
   }
 
   @override
-  ValueWrap? specifyDefaultValueForManagedOptTildeCriterion({
+  ValueWrap? specifyDefaultValueForOptTildeCriterion({
     required String managedOptTildeCriterionName,
     required XData managedOptTildeCriterionXData,
     required Object? parentManagedOptTildeCriterionValue,

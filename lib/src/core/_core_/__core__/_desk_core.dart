@@ -25,7 +25,7 @@ class _DeskCore extends _Core {
           FlutterArtist.appConfig.garbageCollectionInterval.inMilliseconds) {
         Activity? removedActivity = _activityMap.remove(key);
         if (removedActivity != null) {
-          FlutterArtist._removeRecentModule(removedActivity);
+          FlutterArtist.userWorkspace._removeRecentModule(removedActivity);
         }
         print("Unmount $key");
       }

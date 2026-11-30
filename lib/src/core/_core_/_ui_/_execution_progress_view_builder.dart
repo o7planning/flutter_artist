@@ -3,11 +3,11 @@ part of '../core.dart';
 class ExecutionProgressViewConfig extends ViewConfig {
   const ExecutionProgressViewConfig()
       : super(
-    quickSuggestionMode: QuickSuggestionMode.none,
-    enableKeyboardNavigation: false,
-    mouseFocusPolicy: ViewMouseFocusPolicy.strictNavigationOnly,
-    focusIndicatorConfig: null,
-  );
+          quickSuggestionMode: QuickSuggestionMode.none,
+          enableKeyboardNavigation: false,
+          mouseFocusPolicy: ViewMouseFocusPolicy.strictNavigationOnly,
+          focusIndicatorConfig: null,
+        );
 }
 
 class ExecutionProgressViewBuilder extends _ContextProviderView {
@@ -22,8 +22,8 @@ class ExecutionProgressViewBuilder extends _ContextProviderView {
   final ExecutionProgressViewConfig config;
 
   final Widget Function(
-      bool onProgress,
-      ) build;
+    bool onProgress,
+  ) build;
 
   const ExecutionProgressViewBuilder({
     super.key,
@@ -67,6 +67,9 @@ class _ExecutionProgressBuilderState
 
   // Update from Executor:
   bool onProgress = false;
+
+  @override
+  FeatureModel? get featureModel => null;
 
   @override
   BlockViewContext? get blockViewContext => null;

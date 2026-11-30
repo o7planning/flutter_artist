@@ -5,43 +5,67 @@ import 'package:flutter_artist_core/flutter_artist_core.dart';
 import '../../core/icon/icon_constants.dart';
 import '../../core/widgets/__widgets.dart';
 
-class ErrorInfoView extends StatefulWidget {
-  final ErrorInfo errorInfo;
+/// Unified detail viewer for both error and warning log entries, including
+/// summary message, detail list (`Details`), and optional `Stack Trace`.
+class LogEntryInfoView extends StatefulWidget {
+  final String message;
+  final List<String>? details;
+  final StackTrace? stackTrace;
+  final IconData headerIcon;
+  final Color headerIconColor;
+  final Color switchActiveColor;
 
-  const ErrorInfoView({
-    required this.errorInfo,
+  const LogEntryInfoView({
+    required this.message,
+    this.details,
+    this.stackTrace,
+    required this.headerIcon,
+    required this.headerIconColor,
+    this.switchActiveColor = Colors.indigo,
     super.key,
   });
 
-  @override
-  State<StatefulWidget> createState() {
-    return _ErrorInfoViewState();
+  factory LogEntryInfoView.fromError(ErrorInfo errorInfo) {
+    return LogEntryInfoView(
+      message: errorInfo.errorMessage,
+      details: errorInfo.errorDetails,
+      stackTrace: errorInfo.stackTrace,
+      headerIcon: FaIconConstants.dataStateErrorIconData,
+      headerIconColor: Colors.red,
+      switchActiveColor: Colors.indigo,
+    );
   }
+
+  factory LogEntryInfoView.fromWarning(WarningInfo warningInfo) {
+    return LogEntryInfoView(
+      message: warningInfo.warningMessage,
+      details: warningInfo.warningDetails,
+      stackTrace: warningInfo.stackTrace,
+      headerIcon: FaIconConstants.dataStateWarningIconData,
+      headerIconColor: Colors.deepOrange,
+      switchActiveColor: Colors.deepOrange,
+    );
+  }
+
+  @override
+  State<LogEntryInfoView> createState() => _LogEntryInfoViewState();
 }
 
-class _ErrorInfoViewState extends State<ErrorInfoView> {
-  bool showErrorDetail0 = true;
-  bool showErrorDetail1 = true;
-
-  @override
-  void initState() {
-    super.initState();
-  }
+class _LogEntryInfoViewState extends State<LogEntryInfoView> {
+  bool _showDetailsTab = true;
 
   @override
   Widget build(BuildContext context) {
-    bool hasErrorDetails = widget.errorInfo.errorDetails != null &&
-        widget.errorInfo.errorDetails!.isNotEmpty;
-    bool hasStackTrace = widget.errorInfo.stackTrace != null;
-    //
-    if (hasErrorDetails && hasStackTrace) {
-      showErrorDetail1 = showErrorDetail0;
-    } else if (hasErrorDetails) {
-      showErrorDetail1 = true;
-    } else if (hasStackTrace) {
-      showErrorDetail1 = false;
-    }
-    //
+    final bool hasDetails =
+        widget.details != null && widget.details!.isNotEmpty;
+    final bool hasStackTrace = widget.stackTrace != null;
+
+    final bool effectiveShowDetails = hasDetails && hasStackTrace
+        ? _showDetailsTab
+        : hasDetails
+            ? true
+            : false;
+
     return Column(
       mainAxisAlignment: MainAxisAlignment.start,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,19 +76,19 @@ class _ErrorInfoViewState extends State<ErrorInfoView> {
             vertical: -3,
             horizontal: -3,
           ),
-          contentPadding: EdgeInsets.all(0),
+          contentPadding: EdgeInsets.zero,
           horizontalTitleGap: 5,
           minVerticalPadding: 5,
           minLeadingWidth: 24,
           minTileHeight: 0,
           titleAlignment: ListTileTitleAlignment.top,
           leading: Icon(
-            FaIconConstants.dataStateErrorIconData,
+            widget.headerIcon,
             size: 18,
-            color: Colors.red,
+            color: widget.headerIconColor,
           ),
           title: Text(
-            widget.errorInfo.errorMessage,
+            widget.message,
             maxLines: 3,
             style: const TextStyle(
               fontSize: 13,
@@ -72,40 +96,40 @@ class _ErrorInfoViewState extends State<ErrorInfoView> {
             ),
           ),
         ),
-        if (hasErrorDetails || hasStackTrace)
+        if (hasDetails || hasStackTrace)
           Expanded(
             child: Stack(
               children: [
-                if (hasErrorDetails && showErrorDetail1)
+                if (effectiveShowDetails)
                   CustomAppContainer(
                     width: double.maxFinite,
                     height: double.maxFinite,
                     child: ListView(
-                      children: widget.errorInfo.errorDetails!
-                          .map((errorDetail) => _buildErrorDetail(errorDetail))
+                      children: widget.details!
+                          .map((detail) => _buildDetailItem(detail))
                           .toList(),
                     ),
                   ),
-                if (hasStackTrace && !showErrorDetail1)
+                if (!effectiveShowDetails && hasStackTrace)
                   CustomAppContainer(
                     width: double.maxFinite,
                     height: double.maxFinite,
                     child: SingleChildScrollView(
                       child: Text(
-                        widget.errorInfo.stackTrace.toString(),
+                        widget.stackTrace.toString(),
                         style: const TextStyle(fontSize: 12),
                       ),
                     ),
                   ),
-                if (hasStackTrace && hasErrorDetails)
+                if (hasDetails && hasStackTrace)
                   Positioned(
                     top: 5,
                     right: 5,
                     child: AdvancedSwitch(
-                      initialValue: showErrorDetail1,
-                      activeColor: Colors.indigo,
+                      initialValue: _showDetailsTab,
+                      activeColor: widget.switchActiveColor,
                       inactiveColor: Colors.grey,
-                      activeChild: const Text('Error Details'),
+                      activeChild: const Text('Details'),
                       inactiveChild: const Text('Stack Trace'),
                       decoration: const BoxDecoration(
                         borderRadius: BorderRadius.all(Radius.circular(10)),
@@ -114,9 +138,9 @@ class _ErrorInfoViewState extends State<ErrorInfoView> {
                       height: 20.0,
                       enabled: true,
                       onChanged: (dynamic checked) {
-                        showErrorDetail0 = checked ?? false;
-                        showErrorDetail1 = checked ?? false;
-                        setState(() {});
+                        setState(() {
+                          _showDetailsTab = checked ?? false;
+                        });
                       },
                     ),
                   ),
@@ -127,7 +151,7 @@ class _ErrorInfoViewState extends State<ErrorInfoView> {
     );
   }
 
-  Widget _buildErrorDetail(String errorDetail) {
+  Widget _buildDetailItem(String detail) {
     return Material(
       child: ListTile(
         dense: true,
@@ -135,7 +159,7 @@ class _ErrorInfoViewState extends State<ErrorInfoView> {
           vertical: -3,
           horizontal: -3,
         ),
-        contentPadding: const EdgeInsets.all(0),
+        contentPadding: EdgeInsets.zero,
         horizontalTitleGap: 5,
         minVerticalPadding: 5,
         minLeadingWidth: 28,
@@ -149,7 +173,7 @@ class _ErrorInfoViewState extends State<ErrorInfoView> {
           ),
         ),
         title: Text(
-          errorDetail,
+          detail,
           style: const TextStyle(fontSize: 12),
         ),
       ),

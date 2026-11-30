@@ -216,7 +216,7 @@ class _StageUiComponents extends _WorkNodeUiComponents {
     final bool stageContextCurrent = hasStageContext();
 
     if (isVisible) {
-      FlutterArtist._addRecentModule(stage.activity);
+      FlutterArtist.userWorkspace._addRecentModule(stage.activity);
     }
 
     if (!stageContextOld && stageContextCurrent) {
@@ -247,7 +247,7 @@ class _StageUiComponents extends _WorkNodeUiComponents {
     final bool stageContextCurrent = hasStageContext();
 
     if (isVisible) {
-      FlutterArtist._addRecentModule(stage.activity);
+      FlutterArtist.userWorkspace._addRecentModule(stage.activity);
     }
 
     if (!stageContextOld && stageContextCurrent) {

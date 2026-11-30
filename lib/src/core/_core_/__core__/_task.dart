@@ -6,14 +6,15 @@ part of '../core.dart';
 /// [TaskDataStatePending] -> (loads INIT_DATA) -> [TaskDataStateLoadedFresh]
 /// -> (submission) -> [TaskDataStateSubmissionAttempted]
 abstract class Task<
-    INIT_DATA extends TaskInitData, //
-    RESULT_DATA extends TaskResultData, //
-    FORM_PATCH extends FormPatch,
-    FORM_OUTPUT extends FormOutput> extends WorkNode<
-    INIT_DATA, //
-    RESULT_DATA, //
-    FORM_PATCH,
-    FORM_OUTPUT> implements FormHost, MnemonicScope, ClassDefViewable {
+        INIT_DATA extends TaskInitData, //
+        RESULT_DATA extends TaskResultData, //
+        FORM_PATCH extends FormPatch,
+        FORM_OUTPUT extends FormOutput> extends WorkNode<
+        INIT_DATA, //
+        RESULT_DATA, //
+        FORM_PATCH,
+        FORM_OUTPUT>
+    implements PrimaryFeatureModel, FormHost, MnemonicScope, ClassDefViewable {
   @override
   Map<String, Type> getGenericsInfoMap() {
     return {
@@ -25,6 +26,7 @@ abstract class Task<
   }
 
   final TaskConfig config;
+
   final TaskEffectiveConfig effectiveConfig;
 
   late final debug = _TaskDebugInfo(task: this);
@@ -34,6 +36,13 @@ abstract class Task<
 
   @override
   Activity get module => activity;
+
+  @override
+  Task<
+      INIT_DATA, //
+      RESULT_DATA,
+      FORM_PATCH,
+      FORM_OUTPUT> get primaryModel => this;
 
   late final ui = _TaskUiComponents(task: this);
 
@@ -1059,6 +1068,24 @@ abstract class Task<
 
   void _broadcastTaskHidden() {
     // TODO
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+  // ***************************************************************************
+
+  @override
+  Widget buildDebugStateView({
+    required bool vertical,
+    bool showTitle = true,
+  }) {
+    return DebugTaskStateView(
+      task: this,
+      vertical: vertical,
+      showTitle: showTitle,
+      debugTaskOptions: const DebugTaskOptions(),
+      debugFormOptions: const DebugFormOptions(),
+    );
   }
 
   // ***************************************************************************

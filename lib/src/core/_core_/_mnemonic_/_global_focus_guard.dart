@@ -1,17 +1,22 @@
 part of '../core.dart';
 
-/// Global pointer, keyboard, and post-execution focus coordinator that:
-/// 1. Preserves active region focus when clicking non-focusable regions (e.g.,
+/// Global pointer, keyboard, and post-execution focus coordinator installed once
+/// during [FlutterArtist.start].
+///
+/// Responsibilities:
+/// 1. Dispatches application-wide keyboard shortcuts (`F1` Quick Launcher,
+///    `F2` / `Cmd+K` / `Ctrl+K` Launchpad, `Ctrl/Alt + L` locate region, and
+///    `Ctrl + \`` / `Ctrl + Shift + \`` region cycling) from frame zero—even on
+///    screens without any [_FocusableViewRegion] such as a Dashboard.
+/// 2. Preserves active region focus when clicking non-focusable regions (e.g.,
 ///    [BlockItemsView] with [ViewMouseFocusPolicy.strictNavigationOnly]), even
-///    across asynchronous [ExecutionUnit] batches that display a full-screen
-///    loading overlay.
-/// 2. Transfers focus to an explicit target [ActiveFocusRegion] requested by an
-///    [ExecutionUnit] (e.g., moving focus into [BlockFormView] after preparing
-///    a form for creation or editing), superseding passive focus restoration.
-/// 3. Listens for [MnemonicShortcut.locateRegion] globally to trigger a visual
-///    focus indicator pulse on the currently active [_FocusableViewRegionState].
+///    across asynchronous [ExecutionUnit] batches that display a loading overlay.
+/// 3. Transfers focus to an explicit target [ActiveFocusRegion] requested by an
+///    [ExecutionUnit], superseding passive focus restoration.
 class _GlobalFocusGuard {
   static bool _installed = false;
+  static bool _isQuickLauncherOpen = false;
+  static bool _isLaunchpadOpen = false;
 
   static _FocusableViewRegionState? _lastValidRegion;
   static FocusNode? _lastLeafFocusNode;
@@ -27,7 +32,8 @@ class _GlobalFocusGuard {
 
   static bool _pointerDownCaptured = false;
 
-  /// Installs the global pointer route and hardware keyboard handlers once.
+  /// Installs the global pointer route and hardware keyboard handler once.
+  /// Should be invoked during [FlutterArtist.start] after binding initialization.
   static void ensureInstalled() {
     if (_installed) return;
     _installed = true;
@@ -40,10 +46,6 @@ class _GlobalFocusGuard {
   /// Requests that keyboard focus be transferred to [targetRegion] once the
   /// current execution batch finishes, the loading overlay is dismissed, and
   /// target views have rebuilt.
-  ///
-  /// Takes highest priority and clears any pending passive focus restoration
-  /// captured from a preceding pointer event. If the executor is currently idle,
-  /// schedules the focus transfer on the next post-frame callback.
   static void requestFocusAfterExecution(ActiveFocusRegion targetRegion) {
     _pendingExplicitFocusRegion = targetRegion;
     _clearPassiveRestoreTarget();
@@ -64,24 +66,303 @@ class _GlobalFocusGuard {
 
   // ***************************************************************************
 
-  /// Intercepts global keyboard shortcuts managed at the focus-guard level,
-  /// such as [MnemonicShortcut.locateRegion] (`Ctrl/Alt + L`).
+  /// Single global keyboard entry point for application-wide launchers and
+  /// region traversal shortcuts.
   static bool _handleKeyEvent(KeyEvent event) {
-    if (event is! KeyDownEvent) return false;
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return false;
+    }
 
-    if (MnemonicShortcut.locateRegion.matches(
-      event,
-      HardwareKeyboard.instance,
-    )) {
+    final HardwareKeyboard keyboard = HardwareKeyboard.instance;
+
+    // 1. Global F1 shortcut -> Open Quick Launcher HUD (works on any screen)
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.f1 &&
+        !keyboard.isControlPressed &&
+        !keyboard.isAltPressed &&
+        !keyboard.isMetaPressed &&
+        !keyboard.isShiftPressed) {
+      if (!_isQuickLauncherOpen &&
+          !_isLaunchpadOpen &&
+          !FlutterArtist.navigatorObserver.topRouteIsPopupRoute) {
+        _openQuickLauncher();
+        return true;
+      }
+      return false;
+    }
+
+    // 2. Global Launchpad shortcut -> F2 or Cmd+K (macOS) / Ctrl+K (Win/Linux)
+    if (event is KeyDownEvent && _isLaunchpadShortcut(event, keyboard)) {
+      if (!_isLaunchpadOpen &&
+          !_isQuickLauncherOpen &&
+          !FlutterArtist.navigatorObserver.topRouteIsPopupRoute) {
+        _openLaunchpad();
+        return true;
+      }
+      return false;
+    }
+
+    // 3. Locate active focus region (Ctrl/Alt + L)
+    if (event is KeyDownEvent &&
+        MnemonicShortcut.locateRegion.matches(event, keyboard)) {
       final _FocusableViewRegionState? activeRegion =
           _RegionDispatcher.currentlyFocusedRegion;
       if (activeRegion != null && activeRegion.mounted) {
         activeRegion.flashFocusIndicator();
         return true;
       }
+      return false;
+    }
+
+    // 4. Cycle between active regions on the top-most route (Ctrl + ` / Ctrl + Shift + `)
+    if (MnemonicRegionDirection.next.matches(event, keyboard)) {
+      return RegionTraversalUtils.cycleRegion(forward: true);
+    }
+    if (MnemonicRegionDirection.previous.matches(event, keyboard)) {
+      return RegionTraversalUtils.cycleRegion(forward: false);
     }
 
     return false;
+  }
+
+  // ***************************************************************************
+
+  static bool _isLaunchpadShortcut(
+    KeyDownEvent event,
+    HardwareKeyboard keyboard,
+  ) {
+    if (event.logicalKey == LogicalKeyboardKey.f2 &&
+        !keyboard.isControlPressed &&
+        !keyboard.isAltPressed &&
+        !keyboard.isMetaPressed &&
+        !keyboard.isShiftPressed) {
+      return true;
+    }
+
+    if (event.logicalKey == LogicalKeyboardKey.keyK &&
+        !keyboard.isAltPressed &&
+        !keyboard.isShiftPressed) {
+      final bool isMacOS = defaultTargetPlatform == TargetPlatform.macOS;
+      if (isMacOS && keyboard.isMetaPressed && !keyboard.isControlPressed) {
+        return true;
+      }
+      if (!isMacOS && keyboard.isControlPressed && !keyboard.isMetaPressed) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  // ***************************************************************************
+
+  static void _openLaunchpad() {
+    if (_isLaunchpadOpen) return;
+
+    final AppCatalog? appCatalog = FlutterArtist.globalsManager.permittedAppCatalog;
+    if (appCatalog == null) {
+      // Inform the user politely instead of silently printing and doing nothing.
+      const String message =
+          'Launchpad is not configured because AppCatalog is unavailable. '
+          'Implement FlutterArtistAppCatalogAdapter to provide module catalog data.';
+      FlutterArtist.showErrorSnackBar(
+        message: message,
+        errorDetails: const [
+          'Provide an AppCatalog implementation via FlutterArtistAppCatalogAdapter in AppConfiguration.',
+        ],
+      );
+      return;
+    }
+
+    final BuildContext context = FlutterArtistCore.context;
+    final _FocusableViewRegionState? capturedRegion =
+        _RegionDispatcher.currentlyFocusedRegion;
+
+    _isLaunchpadOpen = true;
+    LaunchpadDialog.show(
+      context: context,
+      catalog: appCatalog,
+    ).then((CatalogItem? selected) {
+      if (selected != null && context.mounted) {
+        context.faRouter.to(selected.routeKey);
+      } else if (capturedRegion != null && capturedRegion.mounted) {
+        capturedRegion.requestRegionFocus();
+      }
+    }).whenComplete(() {
+      _isLaunchpadOpen = false;
+    });
+  }
+
+  // ***************************************************************************
+
+  static void _openQuickLauncher() {
+    final BuildContext context = FlutterArtistCore.context;
+    final _FocusableViewRegionState? capturedRegion =
+        _RegionDispatcher.currentlyFocusedRegion;
+
+    final List<QuickLauncherItem> items = _buildQuickLauncherItems(
+      capturedRegion: capturedRegion,
+    );
+
+    _isQuickLauncherOpen = true;
+    QuickLauncherDialog.show(
+      context: context,
+      items: items,
+    ).whenComplete(() {
+      _isQuickLauncherOpen = false;
+    });
+  }
+
+  // ***************************************************************************
+
+  static List<QuickLauncherItem> _buildQuickLauncherItems({
+    required _FocusableViewRegionState? capturedRegion,
+  }) {
+    final appCatalog = FlutterArtist.globalsManager.permittedAppCatalog;
+
+    final List<QuickLauncherItem> items = [
+      // 1. Launchpad App Grid (F2)
+      if (appCatalog != null)
+        QuickLauncherItem(
+          icon: Icons.apps_rounded,
+          label: 'Launchpad',
+          tooltip: 'Open Module Launchpad (F2)',
+          onSelected: () {
+            _openLaunchpad();
+          },
+        ),
+
+      // 2. Keyboard Shortcuts (Always available)
+      QuickLauncherItem(
+        icon: Icons.keyboard_alt_outlined,
+        label: 'Shortcuts',
+        tooltip: 'Keyboard Shortcuts',
+        onSelected: () {
+          if (capturedRegion != null && capturedRegion.mounted) {
+            capturedRegion.requestRegionFocus();
+          }
+          KeyboardShortcutsDialog.show();
+        },
+      ),
+    ];
+
+    // 3. Debug State (Only when focused region is tied to Block, Scalar, Prozess, or Task)
+    if (FlutterArtist.canShowDebugState() &&
+        (capturedRegion?.canShowDebugState ?? false)) {
+      items.add(
+        QuickLauncherItem(
+          icon: Icons.bug_report_outlined,
+          label: 'Debug State',
+          tooltip: 'Debug State Inspector',
+          onSelected: () {
+            if (capturedRegion != null && capturedRegion.mounted) {
+              capturedRegion.requestRegionFocus();
+              capturedRegion.showDebugState();
+            }
+          },
+        ),
+      );
+    }
+
+    // 4. App Inspector
+    if (FlutterArtist.canShowDebugAppInspector()) {
+      items.add(
+        QuickLauncherItem(
+          icon: FaIconConstants.appIconData,
+          label: 'App Inspector',
+          tooltip: 'App Inspector',
+          onSelected: () {
+            FlutterArtist.showDebugAppInspector();
+          },
+        ),
+      );
+    }
+
+    // 5. Module Structure Inspector
+    if (FlutterArtist.canShowDebugModuleStructureInspector()) {
+      items.add(
+        QuickLauncherItem(
+          icon: FaIconConstants.moduleStructureIconData,
+          label: 'Module Structure',
+          tooltip: 'Module Structure Inspector',
+          onSelected: () {
+            FlutterArtist.showDebugModuleStructureInspector();
+          },
+        ),
+      );
+    }
+
+    // 6. UI Context Inspector
+    if (FlutterArtist.canShowDebugUiContextInspector()) {
+      items.add(
+        QuickLauncherItem(
+          icon: FaIconConstants.uiComponentsIconData,
+          label: 'UI Context',
+          tooltip: 'UI Context Inspector',
+          onSelected: () {
+            FlutterArtist.showDebugUiContextInspector();
+          },
+        ),
+      );
+    }
+
+    // 7. Theme Inspector
+    if (FlutterArtist.canShowDebugThemeInspector()) {
+      items.add(
+        QuickLauncherItem(
+          icon: FaIconConstants.themeIconData,
+          label: 'Theme Inspector',
+          tooltip: 'Theme Inspector',
+          onSelected: () {
+            FlutterArtist.showDebugFaThemeInspector();
+          },
+        ),
+      );
+    }
+
+    // 8. FaColors Inspector
+    if (FlutterArtist.canShowDebugFaColorsInspector()) {
+      items.add(
+        QuickLauncherItem(
+          icon: FaIconConstants.themeIconData,
+          label: 'FaColors',
+          tooltip: 'FaColors Inspector',
+          onSelected: () {
+            FlutterArtist.showDebugFaColorsInspector();
+          },
+        ),
+      );
+    }
+
+    // 9. Network Inspector
+    if (FlutterArtist.canShowDebugNetworkInspector()) {
+      items.add(
+        QuickLauncherItem(
+          icon: FaIconConstants.debugNetworkInspectorIconData,
+          label: 'Network',
+          tooltip: 'Network Inspector',
+          onSelected: () {
+            FlutterArtist.showDebugNetworkInspector();
+          },
+        ),
+      );
+    }
+
+    // 10. Code Flow Inspector (keep total items <= 9 so the 3x3 grid stays intact)
+    if (items.length < 9 && FlutterArtist.canShowDebugFlowInspector()) {
+      items.add(
+        QuickLauncherItem(
+          icon: FaIconConstants.flowLogIconData,
+          label: 'Code Flow',
+          tooltip: 'Code Flow Inspector',
+          onSelected: () {
+            FlutterArtist.showDebugFlowInspector();
+          },
+        ),
+      );
+    }
+
+    return items;
   }
 
   // ***************************************************************************
@@ -95,9 +376,9 @@ class _GlobalFocusGuard {
       if (activeRegion != null) {
         _lastValidRegion = activeRegion;
         _lastLeafFocusNode =
-        (primary != null && primary != activeRegion.focusNode)
-            ? primary
-            : null;
+            (primary != null && primary != activeRegion.focusNode)
+                ? primary
+                : null;
         _lastLeafOrdinalIndex = _resolveOrdinalIndex(
           focusableRegionState: activeRegion,
           targetFocusNode: primary,
@@ -119,12 +400,8 @@ class _GlobalFocusGuard {
       if (region == null) return;
 
       SchedulerBinding.instance.addPostFrameCallback((_) {
-        // If an execution batch (and its full-screen overlay) started as a result
-        // of this click (e.g., selecting an item in BlockItemsView), defer focus
-        // restoration until the executor finishes and dismisses the overlay.
         if (FlutterArtist.executor.isBusy ||
             FlutterArtist.executor.executingXModuleId != null) {
-          // Do not overwrite if an explicit target region was already requested.
           if (_pendingExplicitFocusRegion == null) {
             _pendingRegionAfterExecution = region;
             _pendingLeafNodeAfterExecution = leaf;
@@ -164,17 +441,15 @@ class _GlobalFocusGuard {
     if (explicitRegion == null && passiveRegion == null) return;
 
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      // Priority 1: Explicit focus transfer requested by an ExecutionUnit.
       if (explicitRegion != null) {
         final _FocusableViewRegionState? targetState =
-        _RegionDispatcher.findEligibleRegion(explicitRegion);
+            _RegionDispatcher.findEligibleRegion(explicitRegion);
         if (targetState != null) {
           targetState.requestRegionFocus();
         }
         return;
       }
 
-      // Priority 2: Passive focus preservation after pointer-driven rebuild.
       if (passiveRegion != null) {
         _tryRestoreFocus(
           candidateRegionState: passiveRegion,
@@ -196,7 +471,7 @@ class _GlobalFocusGuard {
       return null;
     }
     final List<FocusNode> nodes =
-    focusableRegionState.getStableDescendantNodes();
+        focusableRegionState.getStableDescendantNodes();
     final int idx = nodes.indexOf(targetFocusNode);
     return idx >= 0 ? idx : null;
   }
@@ -208,31 +483,22 @@ class _GlobalFocusGuard {
     required FocusNode? candidateLeaf,
     required int? candidateIndex,
   }) {
-    // 1. Do not interfere if primaryFocus is currently held by an actual leaf widget
-    //    (e.g., another TextField or a clickToFocus region).
-    //    When focus drops due to unfocusing or widget rebuilds, Flutter sets
-    //    primaryFocus to the enclosing ModalRoute's FocusScopeNode (or null).
     final FocusNode? currentPrimary = FocusManager.instance.primaryFocus;
     if (currentPrimary != null && currentPrimary is! FocusScopeNode) {
       return;
     }
 
-    // 2. Abort if the region wrapper is no longer mounted or enabled.
     if (!candidateRegionState.mounted || !candidateRegionState.widget.enabled) {
       return;
     }
 
     final BuildContext ctx = candidateRegionState.context;
 
-    // 3. Route isolation: Abort if the region's route is no longer the
-    //    top-most active route (works for both page navigation and Dialogs).
     final ModalRoute<dynamic>? route = ModalRoute.of(ctx);
     if (route != null && !route.isCurrent) {
       return;
     }
 
-    // 4. Drawer / EndDrawer isolation: If a Drawer/EndDrawer is open, only
-    //    restore focus if the region resides inside that Drawer.
     final bool isDrawerOpen = FlutterArtist.backstage.drawer.isOpen ||
         FlutterArtist.backstage.endDrawer.isOpen;
     if (isDrawerOpen &&
@@ -249,7 +515,7 @@ class _GlobalFocusGuard {
       return;
     }
 
-    // Tier 2: Restore by stable ordinal index with nearest-enabled-neighbor & read-only fallback.
+    // Tier 2: Restore by stable ordinal index with nearest-enabled-neighbor fallback.
     if (candidateIndex != null) {
       candidateRegionState.restoreFocusAtIndex(candidateIndex);
       return;

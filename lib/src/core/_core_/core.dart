@@ -29,6 +29,7 @@ import 'package:stack_trace/stack_trace.dart';
 import '../../debug/code_flow/__code_flow_const.dart';
 import '../../debug/code_flow/_execution_trace_box_detail.dart';
 import '../../debug/dialog/_block_error_viewer_dialog.dart';
+import '../../debug/dialog/_debug_state_dialog.dart';
 import '../../debug/dialog/_debug_viewer_dialog.dart';
 import '../../debug/dialog/_debug_feature_module_structure_inspector_dialog.dart';
 import '../../debug/dialog/_error_viewer_dialog.dart';
@@ -45,8 +46,21 @@ import '../../debug/executor/model/_debug_x_root_queue_item.dart';
 import '../../debug/executor/model/_debug_execution_unit.dart';
 import '../../debug/menu/_debug_menu_builder.dart';
 import '../../debug/app/_block_or_scalar.dart';
+import '../../debug/state_view/_debug_block_state_view.dart';
+import '../../debug/state_view/_debug_filter_model_state_view.dart';
+import '../../debug/state_view/_debug_process_state_view.dart';
+import '../../debug/state_view/_debug_scalar_state_view.dart';
+import '../../debug/state_view/_debug_task_state_view.dart';
 import '../../debug/state_view/dialogs/block_item_sync_session_state_dialog.dart';
 import '../../debug/state_view/dialogs/block_sync_session_state_dialog.dart';
+import '../../debug/state_view/options/_debug_block_options.dart';
+import '../../debug/state_view/options/_debug_filter_options.dart';
+import '../../debug/state_view/options/_debug_form_options.dart';
+import '../../debug/state_view/options/_debug_pagination_options.dart';
+import '../../debug/state_view/options/_debug_process_options.dart';
+import '../../debug/state_view/options/_debug_scalar_options.dart';
+import '../../debug/state_view/options/_debug_stage_options.dart';
+import '../../debug/state_view/options/_debug_task_options.dart';
 import '../../debug/utils/_debug.dart';
 import '../action/__action.dart';
 import '../annotation/annotation.dart';
@@ -84,6 +98,9 @@ import '../error/filter_register/tilde_filter_criterion_suffix_invalid_error.dar
 import '../error/form/form_managed_opt_ms_mismatch_error.dart';
 import '../error/form/form_prop_type_mismatch_error.dart';
 import '../error/form_register/form_prop_invalid_name_error.dart';
+import '../widgets/__widgets.dart';
+import '_catalog_/__catalog.dart';
+import '_dialog_/quick_launcher_dialog.dart';
 import '_enums_/_enums.dart';
 import '_execution_unit_calc_/_calculator_/_calc.dart';
 import '_precheck_utils_/__precheck_utils.dart';
@@ -187,6 +204,8 @@ part '__core__/_process_data.dart';
 part '__core__/_stage_data.dart';
 
 part '__core__/_task_data.dart';
+
+part '__core__/_user_workspace_state.dart';
 
 part '__core__/_process.dart';
 
@@ -297,6 +316,8 @@ part '_utils_/_reaction_processor.dart';
 part '__core__/_log_listener.dart';
 
 part '__core__/_feature_module.dart';
+
+part '__core__/_feature_model.dart';
 
 part '__core__/_form_host.dart';
 
@@ -465,6 +486,8 @@ part '_event_/_scalar_received_event_info.dart';
 part '_event_/_block_event_reaction.dart';
 
 part '_dialog_/_process_restart_confirm_dialog.dart';
+
+part '_dialog_/_fa_detail_dialog.dart';
 
 part '_dialog_/_task_restart_confirm_dialog.dart';
 
@@ -644,7 +667,11 @@ part '_filter_/_model_/_managed_opt_ss_tilde_filter_criterion_model.dart';
 
 part '_filter_/_model_/_managed_opt_ms_tilde_filter_criterion_model.dart';
 
+part '_filter_/_model_/_lookup_opt_tilde_filter_criterion_model.dart';
+
 part '_filter_/_model_/_plain_tilde_filter_criterion_model.dart';
+
+part '_filter_/_model_/_opt_tilde_filter_criterion_model.dart';
 
 part '_form_/__core__/_prop_model_/__form_prop_model.dart';
 
@@ -660,7 +687,12 @@ part '_form_/__core__/_form_model_structure.dart';
 
 part '_form_/__core__/_prop_model_/_managed_opt_form_prop_model.dart';
 
+
+part '_form_/__core__/_prop_model_/_lookup_opt_form_prop_model.dart';
+
 part '_form_/__core__/_prop_model_/_managed_opt_ss_form_prop_model.dart';
+
+part '_form_/__core__/_prop_model_/_opt_form_prop_model.dart';
 
 part '_form_/__core__/_prop_model_/_managed_opt_ms_form_prop_model.dart';
 
@@ -669,6 +701,8 @@ part '_form_/__core__/_prop_model_/_plain_form_prop_model.dart';
 part '__core__/_value_wrap.dart';
 
 part '_clock_/_fa_clock.dart';
+
+part '_catalog_/_catalog_access_guard.dart';
 
 part '_gc_/_garbage_collector.dart';
 

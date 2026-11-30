@@ -125,7 +125,7 @@ class FilterConditionModelView extends StatelessWidget {
 
   Widget _buildSelectionTypeRow(BuildContext context,
       ManagedOptTildeFilterCriterionModel model) {
-    final isMulti = model.selectionMode == ManagedOptSelectionMode.multi;
+    final isMulti = model.selectionMode == OptSelectionMode.multi;
     return Row(
       children: [
         _buildBadge(context, "SINGLE", !isMulti, Icons.radio_button_checked),

@@ -5,7 +5,7 @@ class ManagedOptSsFormPropModel<V> extends ManagedOptFormPropModel<V> {
     required super.parent,
     required super.propName,
     required super.reloadCondition,
-  }) : super._(selectionMode: ManagedOptSelectionMode.single);
+  }) : super._(selectionMode: OptSelectionMode.single);
 
   @override
   V? get currentValue => _currentValue;

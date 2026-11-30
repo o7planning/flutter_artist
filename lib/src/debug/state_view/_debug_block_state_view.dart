@@ -34,106 +34,40 @@ class DebugBlockStateView extends DebugBaseStateView {
 
   @override
   Widget build(BuildContext context) {
-    const double minBoxWidth = 200;
     return StorageSectionViewBuilder(
       ownerClassInstance: this,
       description: null,
       config: null,
       build: () {
-        final theme = Theme.of(context);
-        final colorScheme = theme.colorScheme;
-
-        List<Widget> children = [];
-        if (debugFilterOptions != null && block.filterModel != null) {
-          children.add(
+        final List<Widget> boxes = [
+          if (debugFilterOptions != null && block.filterModel != null)
             FilterDebugBox(
               filterModel: block.filterModel!,
               options: debugFilterOptions!,
             ),
-          );
-        }
-        if (debugBlockOptions != null) {
-          children.add(
+          if (debugBlockOptions != null)
             BlockDebugBox(
               block: block,
               options: debugBlockOptions!,
             ),
-          );
-        }
-        if (debugFormOptions != null && block.formModel != null) {
-          children.add(
+          if (debugFormOptions != null && block.formModel != null)
             FormDebugBox(
               formModel: block.formModel!,
               options: debugFormOptions!,
             ),
-          );
-        }
-        if (debugPaginationOptions != null) {
-          children.add(
+          if (debugPaginationOptions != null)
             PaginationDebugBox(
               block: block,
               options: debugPaginationOptions!,
             ),
-          );
-        }
-        //
-        return Container(
-          padding: const EdgeInsets.all(5),
-          decoration: BoxDecoration(
-            color: colorScheme.primary.withValues(alpha: 0.05),
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(
-              color: theme.dividerColor.withValues(alpha: 0.2),
-              width: 0.5,
-            ),
-          ),
-          child: LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) {
-              final int boxCount = children.length;
-              //
-              Widget mainWidget;
-              if (vertical || boxCount <= 1) {
-                mainWidget = buildWithColumn(children);
-              } else {
-                if (boxCount == 3) {
-                  if (constraints.constrainWidth() > 3 * minBoxWidth) {
-                    mainWidget = buildWithTableContainer(children);
-                  } else if (constraints.constrainWidth() > 2 * minBoxWidth) {
-                    mainWidget = buildWithColumnAndTableContainer(children);
-                  } else {
-                    mainWidget = buildWithColumn(children);
-                  }
-                } else if (boxCount == 2) {
-                  if (constraints.constrainWidth() > 2 * minBoxWidth) {
-                    mainWidget = buildWithTableContainer(children);
-                  } else {
-                    mainWidget = buildWithColumn(children);
-                  }
-                } else {
-                  // Never run:
-                  mainWidget = SizedBox();
-                }
-              }
-              //
-              return Column(
-                mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (showTitle)
-                    Text(
-                      block.name,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: colorScheme.primary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  if (showTitle) const Divider(height: 10),
-                  mainWidget,
-                ],
-              );
-            },
-          ),
+        ];
+
+        return buildResponsiveStateContainer(
+          context: context,
+          title: block.name,
+          showTitle: showTitle,
+          vertical: vertical,
+          boxes: boxes,
         );
       },
     );

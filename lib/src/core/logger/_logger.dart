@@ -28,8 +28,7 @@ class Logger {
 
   int get totalWarningCount => __totalWarningCount;
 
-  LogSummary get logSummary =>
-      LogSummary(
+  LogSummary get logSummary => LogSummary(
         recentErrorCount: __recentErrorCount,
         recentWarningCount: __recentWarningCount,
         totalErrorCount: __totalErrorCount,
@@ -109,19 +108,21 @@ class Logger {
   }
 
   LogEntry addWarning({
-    required String? shelfName,
+    required String? moduleName,
     required String? methodName,
     required String warningMessage,
+    List<String>? warningDetails,
     required StackTrace? stackTrace,
     required Object? tipDocument,
   }) {
     __recentWarningCount++;
     __totalWarningCount++;
     final logEntry = LogEntry.warning(
-      shelfName: shelfName,
+      shelfName: moduleName,
       methodName: methodName,
       warningInfo: WarningInfo(
         warningMessage: warningMessage,
+        warningDetails: warningDetails,
         stackTrace: stackTrace,
       ),
       tipDocument: tipDocument,
