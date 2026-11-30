@@ -50,6 +50,9 @@ class _FilterPanelBuilderState
   }
 
   @override
+  FilterModel? get featureModel => widget.filterModel;
+
+  @override
   BlockViewContext? get blockViewContext => widget.config.blockViewContext;
 
   @override

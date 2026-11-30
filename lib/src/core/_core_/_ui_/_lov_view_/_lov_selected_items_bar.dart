@@ -53,6 +53,10 @@ class _LovSelectedItemsBarState<ITEM extends Identifiable<Comparable>>
   @override
   String getWidgetOwnerClassName() => getClassName(widget.lovModel);
 
+
+  @override
+  FeatureModel? get featureModel => null;
+
   @override
   BlockViewContext? get blockViewContext => null;
 

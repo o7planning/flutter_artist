@@ -53,6 +53,10 @@ class _LovViewBuilderState extends _ContextProviderViewState<LovViewBuilder> {
   @override
   ScalarViewContext? get scalarContextType => null;
 
+
+  @override
+  FeatureModel? get featureModel => null;
+
   @override
   LovViewContext? get lovViewContext => widget.config.lovViewContext;
 

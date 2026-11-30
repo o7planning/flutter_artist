@@ -5,7 +5,7 @@ abstract class Scalar<
         VALUE extends Identifiable<ID>,
         FILTER_PATCH extends FilterPatch,
         FILTER_CRITERIA extends FilterCriteria> extends _Core
-    implements MnemonicScope, ClassDefViewable {
+    implements PrimaryFeatureModel, MnemonicScope, ClassDefViewable {
   @override
   Map<String, Type> getGenericsInfoMap() {
     return {
@@ -17,6 +17,16 @@ abstract class Scalar<
   }
 
   late final Shelf shelf;
+
+  @override
+  Shelf get module => shelf;
+
+  @override
+  Scalar<
+      ID, //
+      VALUE,
+      FILTER_PATCH,
+      FILTER_CRITERIA> get primaryModel => this;
 
   QueryType __lastQueryType = QueryType.realQuery;
 
@@ -1225,6 +1235,23 @@ abstract class Scalar<
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
     await FlutterArtist.executor._executeExecutionUnitQueue();
     return executionIntent.result;
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+  // ***************************************************************************
+
+  @override
+  Widget buildDebugStateView({
+    required bool vertical,
+    bool showTitle = true,
+  }) {
+    return DebugScalarStateView(
+      scalar: this,
+      vertical: vertical,
+      showTitle: showTitle,
+      debugScalarOptions: const DebugScalarOptions(),
+    );
   }
 
   // ***************************************************************************

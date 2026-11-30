@@ -16,11 +16,11 @@ class StorageSectionViewBuilder extends _ContextProviderView {
 
   @override
   State<StatefulWidget> createState() {
-    return _StorageSectionViewState();
+    return _StorageSectionViewBuilderState();
   }
 }
 
-class _StorageSectionViewState
+class _StorageSectionViewBuilderState
     extends _ContextProviderViewState<StorageSectionViewBuilder> {
   @override
   ContextProviderViewType get type => ContextProviderViewType.shelfFragment;
@@ -44,6 +44,9 @@ class _StorageSectionViewState
   String getUnitName() {
     return "storage";
   }
+
+  @override
+  FeatureModel? get featureModel => null;
 
   @override
   BlockViewContext? get blockViewContext => null;
@@ -80,7 +83,8 @@ class _StorageSectionViewState
 
   @override
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-      BuildContext context,) {
+    BuildContext context,
+  ) {
     return [];
   }
 

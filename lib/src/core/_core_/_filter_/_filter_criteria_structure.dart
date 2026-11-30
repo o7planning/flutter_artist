@@ -2,19 +2,23 @@ part of '../core.dart';
 
 class FilterCriteriaStructure {
   final List<PlainFilterCriterionDef> plainCriterionDefs;
-  final List<ManagedOptFilterCriterionDef> managedOptCriterionDefs;
+  final List<OptFilterCriterionDef> optCriterionDefs;
 
   const FilterCriteriaStructure({
     required this.plainCriterionDefs,
-    required this.managedOptCriterionDefs,
+    this.optCriterionDefs = const [],
   });
+
+  List<OptFilterCriterionDef> get allRootOptCriterionDefs => [
+        ...optCriterionDefs,
+      ];
 
   void _printDebug() {
     print("------------------------------------------------------------------");
     for (PlainFilterCriterionDef criterionDef in plainCriterionDefs) {
       criterionDef._printDebugTildeSuffixesCascade();
     }
-    for (ManagedOptFilterCriterionDef rootOptDef in managedOptCriterionDefs) {
+    for (OptFilterCriterionDef rootOptDef in optCriterionDefs) {
       rootOptDef._printDebugTildeSuffixesCascade();
     }
     print("------------------------------------------------------------------");

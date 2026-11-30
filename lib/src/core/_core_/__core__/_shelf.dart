@@ -18,6 +18,7 @@ abstract class Shelf extends FeatureModule {
   late final debug = _ShelfDebugInfo(shelf: this);
 
   late final ShelfConfig config;
+
   late final ShelfEffectiveConfig effectiveConfig;
 
   late final ShelfStructure _shelfStruct;
@@ -53,6 +54,7 @@ abstract class Shelf extends FeatureModule {
   }
 
   final Map<String, Block> __blockMap = {};
+
   final Map<String, LovModel> __lovModelMap = {};
 
   final List<Block> _rootBlocks = [];
@@ -80,9 +82,9 @@ abstract class Shelf extends FeatureModule {
 
   bool _isStructError = false;
 
-  String? _structError;
-
   bool get isStructError => _isStructError;
+
+  String? _structError;
 
   String? get structError => _structError;
 
@@ -710,15 +712,6 @@ abstract class Shelf extends FeatureModule {
       }
     }
     return true;
-  }
-
-  Future<void> _unitExecutionStarter({
-    required ExecutionTrace executionTrace,
-    required ExecutionUnitType executionUnitType,
-    required XShelf thisXShelf,
-  }) async {
-    __assertThisXShelf(thisXShelf);
-    print("####### - _unitExecutionStarter (_ShelfStarterExecutionUnit)");
   }
 
   // ***************************************************************************

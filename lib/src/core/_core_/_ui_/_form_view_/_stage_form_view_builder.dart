@@ -39,6 +39,9 @@ class _StageFormViewBuilderState
   }
 
   @override
+  BaseFormModel? get featureModel => widget.formModel;
+
+  @override
   BlockViewContext? get blockViewContext => null;
 
   @override

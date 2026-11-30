@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_artist_commons_ui/flutter_artist_commons_ui.dart';
 import 'package:flutter_artist_core/flutter_artist_core.dart';
 
-import '../section/_error_info_viewer.dart';
+import '../section/_log_entry_info_view.dart';
 
 class ErrorViewerDialog extends StatelessWidget {
   final String title;
@@ -21,7 +21,7 @@ class ErrorViewerDialog extends StatelessWidget {
       contentPadding: EdgeInsets.all(8),
       preferredContentWidth: 620,
       preferredContentHeight: 360,
-      content: ErrorInfoView(errorInfo: errorInfo),
+      content: LogEntryInfoView.fromError(errorInfo),
     );
     return alert;
   }

@@ -54,6 +54,9 @@ class _TaskControlBarState extends _BaseControlBarState<
   }
 
   @override
+  Task? get featureModel => widget.task;
+
+  @override
   BlockViewContext? get blockViewContext => null;
 
   @override
@@ -106,8 +109,8 @@ class _TaskControlBarState extends _BaseControlBarState<
           onAction: false,
           onPressed: actionable.yes
               ? () {
-            widget.task.resetForm();
-          }
+                  widget.task.resetForm();
+                }
               : null,
         );
 
@@ -128,17 +131,17 @@ class _TaskControlBarState extends _BaseControlBarState<
           onAction: widget.task.__isSubmitting,
           onPressed: actionable.yes
               ? () async {
-            final result = await widget.task.submit();
-            final NavigationIntent? intent = widget
-                .config.screenNavigationContext?.submitNavigationIntent;
-            if (intent != null) {
-              widget.task._processNavigationIntent(
-                context,
-                result: result,
-                intent: intent,
-              );
-            }
-          }
+                  final result = await widget.task.submit();
+                  final NavigationIntent? intent = widget
+                      .config.screenNavigationContext?.submitNavigationIntent;
+                  if (intent != null) {
+                    widget.task._processNavigationIntent(
+                      context,
+                      result: result,
+                      intent: intent,
+                    );
+                  }
+                }
               : null,
         );
 
@@ -157,17 +160,17 @@ class _TaskControlBarState extends _BaseControlBarState<
           onAction: widget.task.isLoadingInitData,
           onPressed: actionable.yes
               ? () async {
-            final result = await widget.task.restart();
-            final NavigationIntent? intent = widget
-                .config.screenNavigationContext?.restartNavigationIntent;
-            if (intent != null) {
-              widget.task._processNavigationIntent(
-                context,
-                result: result,
-                intent: intent,
-              );
-            }
-          }
+                  final result = await widget.task.restart();
+                  final NavigationIntent? intent = widget
+                      .config.screenNavigationContext?.restartNavigationIntent;
+                  if (intent != null) {
+                    widget.task._processNavigationIntent(
+                      context,
+                      result: result,
+                      intent: intent,
+                    );
+                  }
+                }
               : null,
         );
 
@@ -182,8 +185,8 @@ class _TaskControlBarState extends _BaseControlBarState<
           onAction: false,
           onPressed: actionable.yes
               ? () async {
-            await widget.task.showDebugFormModelInspector();
-          }
+                  await widget.task.showDebugFormModelInspector();
+                }
               : null,
         );
 

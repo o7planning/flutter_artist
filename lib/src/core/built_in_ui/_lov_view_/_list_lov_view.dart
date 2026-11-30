@@ -77,7 +77,8 @@ abstract class ListLovView<ITEM extends Identifiable<Comparable>>
 
     if (items.isEmpty) {
       if (lovModel.isQuerying) {
-        return const Center(child: CircularProgressIndicator());
+        // IMPORTANT: No need CircularProgressIndicator (Use Indicator of Overlay).
+        return const SizedBox();
       }
       return Center(
         child: Text(

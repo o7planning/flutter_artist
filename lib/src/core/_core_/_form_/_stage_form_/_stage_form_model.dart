@@ -46,6 +46,12 @@ abstract class StageFormModel<
   Activity get module => stage.module;
 
   @override
+  Prozess<
+      STAGE_ENUM, //
+      ProzessInitData,
+      PROZESS_CONTEXT_DATA> get primaryModel => stage.prozess;
+
+  @override
   Stage get host => stage;
 
   @override

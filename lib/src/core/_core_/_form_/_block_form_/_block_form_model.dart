@@ -23,6 +23,16 @@ abstract class BlockFormModel<
     };
   }
 
+  @override
+  Block<
+      ID, //
+      Identifiable<ID>,
+      ITEM_DETAIL,
+      FilterPatch,
+      FilterCriteria,
+      CREATION_PRESET,
+      FORM_PATCH> get primaryModel => block;
+
   Block<
       ID, //
       Identifiable<ID>,
@@ -137,12 +147,12 @@ abstract class BlockFormModel<
   }
 
   @override
-  OptValueWrap? _internalResolveInitialManagedOptPropValue({
+  OptValueWrap? _internalResolveInitialOptPropValue({
     required ExecutionTrace executionTrace,
-    required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptPropXData,
-    required Object? parentManagedOptPropValue,
+    required String optPropName,
+    required OptSelectionMode optSelectionMode,
+    required XData? optPropXData,
+    required Object? parentOptPropValue,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
   }) {
     final ITEM_DETAIL? itemDetail = block.currentItemDetail;
@@ -152,31 +162,31 @@ abstract class BlockFormModel<
       executionTrace.addControllableCall(
         codeId: "#032000",
         caller: this,
-        methodName: "extractManagedOptPropValueFromItemDetail",
+        methodName: "extractOptPropValueFromItemDetail",
         suffixShortDesc: "",
         parameters: {
-          "managedOptPropName": managedOptPropName,
-          "parentManagedOptPropValue": parentManagedOptPropValue,
-          "managedOptSelectionMode": managedOptSelectionMode,
-          "managedOptPropXData": managedOptPropXData,
+          "optPropName": optPropName,
+          "parentOptPropValue": parentOptPropValue,
+          "optSelectionMode": optSelectionMode,
+          "optPropXData": optPropXData,
           "itemDetail": itemDetail,
           "ancestorContext": ancestorContext,
           "additionalFormRelatedData": additionalFormRelatedData,
         },
       );
-      OptValueWrap? valueWrap = extractManagedOptPropValueFromItemDetail(
-        managedOptPropName: managedOptPropName,
-        managedOptSelectionMode: managedOptSelectionMode,
-        managedOptPropXData: managedOptPropXData,
+      OptValueWrap? valueWrap = extractOptPropValueFromItemDetail(
+        optPropName: optPropName,
+        optSelectionMode: optSelectionMode,
+        optPropXData: optPropXData,
         itemDetail: itemDetail,
-        parentManagedOptPropValue: parentManagedOptPropValue,
+        parentOptPropValue: parentOptPropValue,
         ancestorContext: ancestorContext,
         additionalFormRelatedData: additionalFormRelatedData,
       );
       if (valueWrap == null) {
         __createNullValueWrapAppError(
-          methodName: "extractManagedOptPropValueFromItemDetail",
-          managedOptPropName: managedOptPropName,
+          methodName: "extractOptPropValueFromItemDetail",
+          optPropName: optPropName,
         );
       }
       return valueWrap;
@@ -192,57 +202,60 @@ abstract class BlockFormModel<
       executionTrace.addControllableCall(
         codeId: "#033000",
         caller: this,
-        methodName: "specifyCreationValueForManagedOptProp",
+        methodName: "specifyCreationValueForOptProp",
         suffixShortDesc: "",
         parameters: {
-          "managedOptPropXData": managedOptPropXData,
-          "managedOptPropName": managedOptPropName,
-          "managedOptSelectionMode": managedOptSelectionMode,
-          "parentManagedOptPropValue": parentManagedOptPropValue,
+          "optPropXData": optPropXData,
+          "optPropName": optPropName,
+          "optSelectionMode": optSelectionMode,
+          "parentOptPropValue": parentOptPropValue,
           "ancestorContext": ancestorContext,
           "creationPreset": creationPreset,
           "additionalFormRelatedData": additionalFormRelatedData,
         },
       );
-      OptValueWrap? valueWrap = specifyCreationValueForManagedOptProp(
-        managedOptPropXData: managedOptPropXData,
-        managedOptPropName: managedOptPropName,
-        managedOptSelectionMode: managedOptSelectionMode,
-        parentManagedOptPropValue: parentManagedOptPropValue,
+      OptValueWrap? valueWrap = specifyCreationValueForOptProp(
+        optPropXData: optPropXData,
+        optPropName: optPropName,
+        optSelectionMode: optSelectionMode,
+        parentOptPropValue: parentOptPropValue,
         ancestorContext: ancestorContext,
         creationPreset: creationPreset,
         additionalFormRelatedData: additionalFormRelatedData,
       );
       if (valueWrap == null) {
         __createNullValueWrapAppError(
-          methodName: "specifyCreationValueForManagedOptProp",
-          managedOptPropName: managedOptPropName,
+          methodName: "specifyCreationValueForOptProp",
+          optPropName: optPropName,
         );
         return null;
       }
       List? value = valueWrap.values;
-      return OptValueWrap.multi(
-        managedOptPropXData._resolveItemsFromRawData(
-          dynamicValues: value,
-          addOrphan: true,
-          clearOrphanItems: true,
-        ),
-      );
+      if (optPropXData != null) {
+        return OptValueWrap.multi(
+          optPropXData._resolveItemsFromRawData(
+            dynamicValues: value,
+            addOrphan: true,
+            clearOrphanItems: true,
+          ),
+        );
+      }
+      return OptValueWrap.multi(value);
     }
   }
 
   @override
   Future<XData?> _internalPerformLoadManagedOptPropXData({
     required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required Object? parentManagedOptPropValue,
+    required OptSelectionMode optSelectionMode,
+    required Object? parentOptPropValue,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
     required Object? rawDomainData,
   }) {
     return performLoadManagedOptPropXData(
       managedOptPropName: managedOptPropName,
-      managedOptSelectionMode: managedOptSelectionMode,
-      parentManagedOptPropValue: parentManagedOptPropValue,
+      optSelectionMode: optSelectionMode,
+      parentOptPropValue: parentOptPropValue,
       additionalFormRelatedData: additionalFormRelatedData,
       itemDetail: rawDomainData as ITEM_DETAIL?,
     );
@@ -263,13 +276,15 @@ abstract class BlockFormModel<
   // ABSTRACT CONTRACTS (User override in concrete BlockFormModel)
   // ===========================================================================
 
+  /// Called for ALL [OptFormPropDef] ([ManagedOptFormPropDef] and [LookupOptFormPropDef]).
+  /// [optPropXData] is non-null for [ManagedOptFormPropDef] and `null` for [LookupOptFormPropDef].
   @AbstractMethodAnnotation()
-  OptValueWrap? specifyCreationValueForManagedOptProp({
+  OptValueWrap? specifyCreationValueForOptProp({
     required BlockAncestorContext ancestorContext,
-    required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptPropXData,
-    required Object? parentManagedOptPropValue,
+    required String optPropName,
+    required OptSelectionMode optSelectionMode,
+    required XData? optPropXData,
+    required Object? parentOptPropValue,
     required CREATION_PRESET creationPreset,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
   });
@@ -281,11 +296,12 @@ abstract class BlockFormModel<
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
   });
 
+  /// Called ONLY for [ManagedOptFormPropDef]. Never called for [LookupOptFormPropDef].
   @AbstractMethodAnnotation()
   Future<XData?> performLoadManagedOptPropXData({
     required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required Object? parentManagedOptPropValue,
+    required OptSelectionMode optSelectionMode,
+    required Object? parentOptPropValue,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
     required ITEM_DETAIL? itemDetail,
   });
@@ -297,12 +313,14 @@ abstract class BlockFormModel<
     required ITEM_DETAIL itemDetail,
   });
 
+  /// Called for ALL [OptFormPropDef] ([ManagedOptFormPropDef] and [LookupOptFormPropDef]).
+  /// [optPropXData] is non-null for [ManagedOptFormPropDef] and `null` for [LookupOptFormPropDef].
   @AbstractMethodAnnotation()
-  OptValueWrap? extractManagedOptPropValueFromItemDetail({
-    required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptPropXData,
-    required Object? parentManagedOptPropValue,
+  OptValueWrap? extractOptPropValueFromItemDetail({
+    required String optPropName,
+    required OptSelectionMode optSelectionMode,
+    required XData? optPropXData,
+    required Object? parentOptPropValue,
     required BlockAncestorContext ancestorContext,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
     required ITEM_DETAIL itemDetail,

@@ -51,6 +51,9 @@ class _StageViewBuilderState
   }
 
   @override
+  Stage? get featureModel => widget.stage;
+
+  @override
   BlockViewContext? get blockViewContext => null;
 
   @override
@@ -107,7 +110,8 @@ class _StageViewBuilderState
 
   @override
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-      BuildContext context,) {
+    BuildContext context,
+  ) {
     return [
       QuickSuggestionBarUtils.createStageErrorButton(
         context,

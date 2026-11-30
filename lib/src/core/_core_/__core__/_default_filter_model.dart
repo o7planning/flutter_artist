@@ -16,7 +16,7 @@ class _DefaultFilterModel
     return FilterModelStructure(
       criteriaStructure: FilterCriteriaStructure(
         plainCriterionDefs: [],
-        managedOptCriterionDefs: [],
+        optCriterionDefs: [],
       ),
       conditionStructure: FilterConditionStructure(
         connector: FilterConnector.and,
@@ -29,20 +29,20 @@ class _DefaultFilterModel
   Future<ListXData?> performLoadManagedOptTildeCriterionXData({
     required String managedOptTildeCriterionName,
     required String managedOptCriterionBaseName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required Object? parentManagedOptTildeCriterionValue,
+    required Object? parentOptTildeCriterionValue,
+    required OptSelectionMode optSelectionMode,
   }) async {
     return null;
   }
 
   @override
-  OptValueWrap? extractPatchValueForManagedOptTildeCriterion({
-    required String managedOptTildeCriterionName,
-    required String managedOptCriterionBaseName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptTildeCriterionXData,
+  OptValueWrap? extractPatchValueForOptTildeCriterion({
+    required String optTildeCriterionName,
+    required String optCriterionBaseName,
+    required Object? parentOptTildeCriterionValue,
+    required OptSelectionMode optSelectionMode,
+    required XData? optTildeCriterionXData,
     required EmptyFilterPatch filterPatch,
-    required Object? parentManagedOptTildeCriterionValue,
   }) {
     return null;
   }
@@ -55,12 +55,12 @@ class _DefaultFilterModel
   }
 
   @override
-  OptValueWrap? specifyDefaultValueForManagedOptTildeCriterion({
-    required String managedOptTildeCriterionName,
-    required String managedOptCriterionBaseName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptTildeCriterionXData,
-    required Object? parentManagedOptTildeCriterionValue,
+  OptValueWrap? specifyDefaultValueForOptTildeCriterion({
+    required String optTildeCriterionName,
+    required String optCriterionBaseName,
+    required Object? parentOptTildeCriterionValue,
+    required XData? optTildeCriterionXData,
+    required OptSelectionMode optSelectionMode,
   }) {
     return null;
   }
@@ -85,4 +85,5 @@ class _DefaultFilterModel
   }) {
     return null;
   }
+
 }

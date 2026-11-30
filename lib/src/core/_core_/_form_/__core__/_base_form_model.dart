@@ -6,7 +6,7 @@ abstract class BaseFormModel<
         FORM_PATCH extends FormPatch, //
         FORM_OUTPUT extends FormOutput, //
         ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
-    extends _Core implements MnemonicScope, ClassDefViewable {
+    extends _Core implements FeatureModel, MnemonicScope, ClassDefViewable {
   String get name;
 
   bool get hasError => dataState.isFatalError;
@@ -131,23 +131,24 @@ abstract class BaseFormModel<
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
   });
 
-  /// Internal hook resolving baseline initial selection wrapper for a managed-option property.
+  /// Internal hook resolving baseline initial selection wrapper for an option property
+  /// (both [ManagedOptFormPropDef] and [LookupOptFormPropDef]).
   /// BlockFormModel delegates to edit/creation methods, while ActivityFormModel delegates to initData.
   @AbstractMethodAnnotation()
-  OptValueWrap? _internalResolveInitialManagedOptPropValue({
+  OptValueWrap? _internalResolveInitialOptPropValue({
     required ExecutionTrace executionTrace,
-    required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptPropXData,
-    required Object? parentManagedOptPropValue,
+    required String optPropName,
+    required OptSelectionMode optSelectionMode,
+    required XData? optPropXData,
+    required Object? parentOptPropValue,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
   });
 
   /// Loads dynamic option dataset ([XData]) for a managed-option form property.
   Future<XData?> _internalPerformLoadManagedOptPropXData({
     required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required Object? parentManagedOptPropValue,
+    required OptSelectionMode optSelectionMode,
+    required Object? parentOptPropValue,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
     required Object? rawDomainData,
   });
@@ -260,10 +261,21 @@ abstract class BaseFormModel<
     );
   }
 
+  /// Finds and returns an option form property model (managed or lookup) by its name.
+  OptFormPropModel? findOptFormProp({required String optPropName}) {
+    return _formModelStructure._findOptFormProp(optPropName);
+  }
+
   /// Finds and returns a managed-option form property model by its name.
   ManagedOptFormPropModel? findManagedOptFormProp(
       {required String managedOptPropName}) {
     return _formModelStructure._findManagedOptFormProp(managedOptPropName);
+  }
+
+  /// Finds and returns a lookup-option form property model by its name.
+  LookupOptFormPropModel? findLookupOptFormProp(
+      {required String lookupOptPropName}) {
+    return _formModelStructure._findLookupOptFormProp(lookupOptPropName);
   }
 
   /// Returns the debug load count for a specific managed-option property.
@@ -615,18 +627,17 @@ abstract class BaseFormModel<
     }
 
     // =========================================================================
-    // POPULATE MANAGED-OPTION PROPERTIES (CASCADE HIERARCHY)
+    // POPULATE OPTION PROPERTIES (MANAGED-OPT & LOOKUP-OPT CASCADE HIERARCHY)
     // =========================================================================
     try {
-      for (ManagedOptFormPropModel managedOptProp
-          in _formModelStructure._rootManagedOptPropModels) {
-        await _loadManagedOptPropDataCascade(
+      for (OptFormPropModel optProp in _formModelStructure._rootOptPropModels) {
+        await _loadOptPropDataCascade(
           executionTrace: executionTrace,
           additionalFormRelatedData: additionalFormRelatedData,
           formPatch: formPatch,
-          parentManagedOptPropValue: null,
+          parentOptPropValue: null,
           parentValueIsInitialValue: true,
-          managedOptProp: managedOptProp,
+          optProp: optProp,
           formKeyInstantValues: formKeyInstantValues,
           activityType: activityType,
         );
@@ -696,28 +707,157 @@ abstract class BaseFormModel<
   }
 
   // ===========================================================================
-  // UNIFIED MANAGED-OPTION PROP DATA LOADING (CASCADE)
+  // UNIFIED OPTION PROP DATA LOADING (CASCADE)
   // ===========================================================================
 
-  /// Recursively loads managed-option property data down the hierarchical cascade.
-  Future<void> _loadManagedOptPropDataCascade({
+  /// Recursively loads/resolves option property data (both [ManagedOptFormPropModel]
+  /// and [LookupOptFormPropModel]) down the hierarchical cascade.
+  Future<void> _loadOptPropDataCascade({
     required final ExecutionTrace executionTrace,
     required final FormActivityType activityType,
     required final ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
     required final FORM_PATCH? formPatch,
-    required final Object? parentManagedOptPropValue,
-    required final ManagedOptFormPropModel managedOptProp,
+    required final Object? parentOptPropValue,
+    required final OptFormPropModel optProp,
     required final bool parentValueIsInitialValue,
     required final Map<String, dynamic> formKeyInstantValues,
   }) async {
-    final String managedOptPropName = managedOptProp.propName;
-    final ManagedOptSelectionMode selectionMode = managedOptProp.selectionMode;
+    final String optPropName = optProp.propName;
+    final OptSelectionMode selectionMode = optProp.selectionMode;
 
     executionTrace.addInfo(
       codeId: "#017000",
-      shortDesc:
-          "Loading Data for ${debugObjHtml(managedOptProp)} and its children..",
+      shortDesc: "Loading Data for ${debugObjHtml(optProp)} and its children..",
     );
+
+    // -------------------------------------------------------------------------
+    // BRANCH A: LookupOptFormPropModel (No XData; Virtual ID-based cascade)
+    // -------------------------------------------------------------------------
+    if (optProp is LookupOptFormPropModel) {
+      final dynamic tempInitialLookupValue =
+          _formModelStructure._getTempInitialPropValue(propName: optPropName);
+      final dynamic tempCurrentLookupValue =
+          _formModelStructure._getTempCurrentPropValue(propName: optPropName);
+
+      dynamic newSelectedValue = tempCurrentLookupValue;
+      if (activityType == FormActivityType.updateFromFormView) {
+        if (formKeyInstantValues.containsKey(optPropName)) {
+          newSelectedValue = formKeyInstantValues[optPropName];
+        }
+      }
+
+      final bool valueChanged =
+          !optProp.isSameValueOrList(tempCurrentLookupValue, newSelectedValue);
+      final bool lookupValueIsInitialValue =
+          optProp.isSameValueOrList(tempInitialLookupValue, newSelectedValue);
+
+      optProp._tempCurrentValue = newSelectedValue;
+
+      if (valueChanged) {
+        _formModelStructure._updateChildrenOptValueToNullCascade(
+          optProp: optProp,
+        );
+      }
+
+      OptValueWrap? initialValueWrap;
+      if (activityType == FormActivityType.startCreatingOrEditing) {
+        initialValueWrap = _internalResolveInitialOptPropValue(
+          executionTrace: executionTrace,
+          optPropName: optPropName,
+          optSelectionMode: selectionMode,
+          optPropXData: null,
+          parentOptPropValue: parentOptPropValue,
+          additionalFormRelatedData: additionalFormRelatedData,
+        );
+
+        if (formPatch != null && formPatch is! EmptyFormPatch) {
+          initialValueWrap = __extractPatchValueForOptProp(
+            executionTrace: executionTrace,
+            formPatch: formPatch,
+            optPropXData: null,
+            optPropName: optPropName,
+            optSelectionMode: selectionMode,
+            parentOptPropValue: parentOptPropValue,
+          );
+        }
+      } else if (activityType == FormActivityType.patchFormFields) {
+        if (formPatch != null && formPatch is! EmptyFormPatch) {
+          initialValueWrap = __extractPatchValueForOptProp(
+            executionTrace: executionTrace,
+            formPatch: formPatch,
+            optPropXData: null,
+            optPropName: optPropName,
+            optSelectionMode: selectionMode,
+            parentOptPropValue: parentOptPropValue,
+          );
+        }
+      }
+
+      List? currentSelectedItems;
+      final dynamic tempCurrentValue =
+          _formModelStructure._getTempCurrentPropValue(
+        propName: optPropName,
+      );
+      if (tempCurrentValue != null) {
+        if (tempCurrentValue is List) {
+          currentSelectedItems =
+              tempCurrentValue.isEmpty ? null : tempCurrentValue;
+        } else {
+          currentSelectedItems = [tempCurrentValue];
+        }
+      }
+
+      List? candidateSelectedItems;
+      if (initialValueWrap != null) {
+        candidateSelectedItems = initialValueWrap.values;
+      } else {
+        candidateSelectedItems = currentSelectedItems;
+      }
+
+      if (candidateSelectedItems != null && candidateSelectedItems.isNotEmpty) {
+        if (optProp.selectionMode == OptSelectionMode.single) {
+          _formModelStructure._updatePropsTempValues({
+            optPropName: candidateSelectedItems.first,
+          });
+        } else {
+          _formModelStructure._updatePropsTempValues({
+            optPropName: candidateSelectedItems,
+          });
+        }
+      } else {
+        _formModelStructure._updatePropsTempValues({
+          optPropName: null,
+        });
+      }
+
+      Object? tempSelectedPropValue =
+          _formModelStructure._getTempCurrentPropValue(
+        propName: optPropName,
+      );
+
+      if (tempSelectedPropValue != null) {
+        for (OptFormPropModel child in optProp._children) {
+          await _loadOptPropDataCascade(
+            executionTrace: executionTrace,
+            additionalFormRelatedData: additionalFormRelatedData,
+            formPatch: formPatch,
+            parentOptPropValue: tempSelectedPropValue,
+            parentValueIsInitialValue: lookupValueIsInitialValue,
+            optProp: child,
+            formKeyInstantValues: formKeyInstantValues,
+            activityType: activityType,
+          );
+        }
+      }
+      return;
+    }
+
+    // -------------------------------------------------------------------------
+    // BRANCH B: ManagedOptFormPropModel (Real XData + Orphan resolution)
+    // -------------------------------------------------------------------------
+    final ManagedOptFormPropModel managedOptProp =
+        optProp as ManagedOptFormPropModel;
+    final String managedOptPropName = managedOptProp.propName;
 
     XData? tempManagedOptPropXData =
         _formModelStructure._getTempManagedOptPropXData(
@@ -762,8 +902,8 @@ abstract class BaseFormModel<
     managedOptProp._tempCurrentValue = newSelectedValue;
 
     if (valueChanged) {
-      _formModelStructure._updateChildrenManagedOptValueToNullCascade(
-        managedOptProp: managedOptProp,
+      _formModelStructure._updateChildrenOptValueToNullCascade(
+        optProp: managedOptProp,
       );
     }
 
@@ -791,8 +931,8 @@ abstract class BaseFormModel<
           suffixShortDesc: "",
           parameters: {
             "managedOptPropName": managedOptPropName,
-            "parentManagedOptPropValue": parentManagedOptPropValue,
-            "managedOptSelectionMode": selectionMode,
+            "parentOptPropValue": parentOptPropValue,
+            "optSelectionMode": selectionMode,
             "rawDomainData": rawDomainData,
             "formPatch": formPatch,
             "additionalFormRelatedData": additionalFormRelatedData,
@@ -801,9 +941,9 @@ abstract class BaseFormModel<
         tempManagedOptPropXData = await _internalPerformLoadManagedOptPropXData(
           rawDomainData: rawDomainData,
           additionalFormRelatedData: additionalFormRelatedData,
-          parentManagedOptPropValue: parentManagedOptPropValue,
+          parentOptPropValue: parentOptPropValue,
           managedOptPropName: managedOptPropName,
-          managedOptSelectionMode: selectionMode,
+          optSelectionMode: selectionMode,
         );
       } catch (e, stackTrace) {
         throw FormMethodError(
@@ -824,34 +964,34 @@ abstract class BaseFormModel<
 
     if (tempManagedOptPropXData != null) {
       if (activityType == FormActivityType.startCreatingOrEditing) {
-        initialValueWrap = _internalResolveInitialManagedOptPropValue(
+        initialValueWrap = _internalResolveInitialOptPropValue(
           executionTrace: executionTrace,
-          managedOptPropName: managedOptPropName,
-          managedOptSelectionMode: selectionMode,
-          managedOptPropXData: tempManagedOptPropXData,
-          parentManagedOptPropValue: parentManagedOptPropValue,
+          optPropName: managedOptPropName,
+          optSelectionMode: selectionMode,
+          optPropXData: tempManagedOptPropXData,
+          parentOptPropValue: parentOptPropValue,
           additionalFormRelatedData: additionalFormRelatedData,
         );
 
         if (formPatch != null && formPatch is! EmptyFormPatch) {
-          initialValueWrap = __extractPatchValueForManagedOptProp(
+          initialValueWrap = __extractPatchValueForOptProp(
             executionTrace: executionTrace,
             formPatch: formPatch,
-            managedOptPropXData: tempManagedOptPropXData,
-            managedOptPropName: managedOptPropName,
-            managedOptSelectionMode: selectionMode,
-            parentManagedOptPropValue: parentManagedOptPropValue,
+            optPropXData: tempManagedOptPropXData,
+            optPropName: managedOptPropName,
+            optSelectionMode: selectionMode,
+            parentOptPropValue: parentOptPropValue,
           );
         }
       } else if (activityType == FormActivityType.patchFormFields) {
         if (formPatch != null && formPatch is! EmptyFormPatch) {
-          initialValueWrap = __extractPatchValueForManagedOptProp(
+          initialValueWrap = __extractPatchValueForOptProp(
             executionTrace: executionTrace,
             formPatch: formPatch,
-            managedOptPropXData: tempManagedOptPropXData,
-            managedOptPropName: managedOptPropName,
-            managedOptSelectionMode: selectionMode,
-            parentManagedOptPropValue: parentManagedOptPropValue,
+            optPropXData: tempManagedOptPropXData,
+            optPropName: managedOptPropName,
+            optSelectionMode: selectionMode,
+            parentOptPropValue: parentOptPropValue,
           );
         }
       }
@@ -916,7 +1056,7 @@ abstract class BaseFormModel<
         [];
 
     if (candidateSelectedItems.isNotEmpty) {
-      if (managedOptProp.selectionMode == ManagedOptSelectionMode.single) {
+      if (managedOptProp.selectionMode == OptSelectionMode.single) {
         Object? candidateSelectedItem = candidateSelectedItems.first;
         _formModelStructure._updatePropsTempValues({
           managedOptPropName: candidateSelectedItem,
@@ -938,14 +1078,14 @@ abstract class BaseFormModel<
     );
 
     if (tempSelectedPropValue != null) {
-      for (ManagedOptFormPropModel child in managedOptProp._children) {
-        await _loadManagedOptPropDataCascade(
+      for (OptFormPropModel child in managedOptProp._children) {
+        await _loadOptPropDataCascade(
           executionTrace: executionTrace,
           additionalFormRelatedData: additionalFormRelatedData,
           formPatch: formPatch,
-          parentManagedOptPropValue: tempSelectedPropValue,
+          parentOptPropValue: tempSelectedPropValue,
           parentValueIsInitialValue: managedOptValueIsInitialValue,
-          managedOptProp: child,
+          optProp: child,
           formKeyInstantValues: formKeyInstantValues,
           activityType: activityType,
         );
@@ -1019,55 +1159,59 @@ abstract class BaseFormModel<
   // HELPERS & VALIDATION
   // ===========================================================================
 
-  /// Extracts update values for a managed-option property from form input.
+  /// Extracts update values for an option property (managed or lookup) from form input.
   @_MayThrowFormTempErrorAnnotation()
-  OptValueWrap? __extractPatchValueForManagedOptProp({
+  OptValueWrap? __extractPatchValueForOptProp({
     required ExecutionTrace executionTrace,
-    required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptPropXData,
+    required String optPropName,
+    required OptSelectionMode optSelectionMode,
+    required XData? optPropXData,
     required FORM_PATCH formPatch,
-    required Object? parentManagedOptPropValue,
+    required Object? parentOptPropValue,
   }) {
     if (formPatch is EmptyFormPatch) return null;
     try {
       executionTrace.addControllableCall(
         codeId: "#018000",
         caller: this,
-        methodName: "extractPatchValueForManagedOptProp",
+        methodName: "extractPatchValueForOptProp",
         suffixShortDesc: "",
         parameters: {
-          "managedOptPropName": managedOptPropName,
-          "managedOptPropXData": managedOptPropXData,
-          "managedOptSelectionMode": managedOptSelectionMode,
-          "parentManagedOptPropValue": parentManagedOptPropValue,
+          "optPropName": optPropName,
+          "optPropXData": optPropXData,
+          "optSelectionMode": optSelectionMode,
+          "parentOptPropValue": parentOptPropValue,
           "formPatch": formPatch,
         },
       );
-      OptValueWrap? valueWrap = extractPatchValueForManagedOptProp(
-        managedOptPropName: managedOptPropName,
-        managedOptPropXData: managedOptPropXData,
-        managedOptSelectionMode: managedOptSelectionMode,
-        parentManagedOptPropValue: parentManagedOptPropValue,
+      OptValueWrap? valueWrap = extractPatchValueForOptProp(
+        optPropName: optPropName,
+        optPropXData: optPropXData,
+        optSelectionMode: optSelectionMode,
+        parentOptPropValue: parentOptPropValue,
         formPatch: formPatch,
       );
       if (valueWrap == null) {
         __createNullValueWrapAppError(
-          methodName: "extractPatchValueForManagedOptProp",
-          managedOptPropName: managedOptPropName,
+          methodName: "extractPatchValueForOptProp",
+          optPropName: optPropName,
+        );
+        return null;
+      }
+      List? value = valueWrap.values ?? [];
+      if (optPropXData != null) {
+        return OptValueWrap.multi(
+          optPropXData._resolveItemsFromRawData(
+            dynamicValues: value,
+            addOrphan: true,
+            clearOrphanItems: true,
+          ),
         );
       }
-      List? value = valueWrap?.values ?? [];
-      return OptValueWrap.multi(
-        managedOptPropXData._resolveItemsFromRawData(
-          dynamicValues: value,
-          addOrphan: true,
-          clearOrphanItems: true,
-        ),
-      );
+      return OptValueWrap.multi(value);
     } catch (e, stackTrace) {
       throw FormMethodError(
-        propName: managedOptPropName,
+        propName: optPropName,
         formErrorMethod: FormErrorMethod.extractPatchValueForManagedOptProp,
         error: e,
         stackTrace: stackTrace,
@@ -1132,26 +1276,26 @@ abstract class BaseFormModel<
     }
   }
 
-  /// Throws an error when a method returns a null value wrap for a managed-option property.
+  /// Throws an error when a method returns a null value wrap for an option property.
   void __createNullValueWrapAppError({
     required String methodName,
-    required String managedOptPropName,
+    required String optPropName,
   }) {
-    ManagedOptFormPropModel? managedOptProp =
-        _formModelStructure._getManagedOptFormProp(managedOptPropName);
-    if (managedOptProp == null) {
-      throw "The '$managedOptPropName' is not $ManagedOptFormPropModel";
+    OptFormPropModel? optProp =
+        _formModelStructure._getOptFormProp(optPropName);
+    if (optProp == null) {
+      throw "The '$optPropName' is not $OptFormPropModel";
     }
     String message =
-        "The ${getClassName(this)}.$methodName() method must return a non-null $OptValueWrap for the managedOptPropName '$managedOptPropName'. ";
-    if (managedOptProp.selectionMode == ManagedOptSelectionMode.single) {
+        "The ${getClassName(this)}.$methodName() method must return a non-null $OptValueWrap for the optPropName '$optPropName'. ";
+    if (optProp.selectionMode == OptSelectionMode.single) {
       message += "$OptValueWrap.single(null) or $OptValueWrap.single(value). ";
     } else {
       message +=
           "$OptValueWrap.multi([null]) or $OptValueWrap.multi([value]). ";
     }
     message +=
-        "And return null for not $ManagedOptFormPropModel. See the specification of this method for more information.";
+        "And return null for not $OptFormPropModel. See the specification of this method for more information.";
   }
 
   /// Throws an error if the provided property name does not correspond to a plain property.
@@ -1159,7 +1303,7 @@ abstract class BaseFormModel<
     required String propName,
     required FormErrorMethod formErrorMethod,
   }) {
-    if (_formModelStructure._isManagedOptFormProp(propName)) {
+    if (_formModelStructure._isOptFormProp(propName)) {
       throw DevError(
         errorMessage:
             '$propName is not a ${getTypeNameWithoutGenerics(PlainFormPropModel)}',
@@ -1221,41 +1365,18 @@ abstract class BaseFormModel<
     required FORM_PATCH formPatch,
   });
 
-  /// Extracts update value for a managed-option property from form input.
+  /// Extracts update value for an option property (managed or lookup) from form input.
+  /// Note: [optPropXData] is non-null for [ManagedOptFormPropDef] and `null` for [LookupOptFormPropDef].
   @AbstractMethodAnnotation()
-  OptValueWrap? extractPatchValueForManagedOptProp({
-    required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptPropXData,
-    required Object? parentManagedOptPropValue,
+  OptValueWrap? extractPatchValueForOptProp({
+    required String optPropName,
+    required OptSelectionMode optSelectionMode,
+    required XData? optPropXData,
+    required Object? parentOptPropValue,
     required FORM_PATCH formPatch,
   });
 
   /// Defines the form model structure containing properties, fields, and options.
-  ///
-  /// Example:
-  /// ```dart
-  /// @override
-  /// FormModelStructure defineFormModelStructure() {
-  ///   return FormModelStructure(
-  ///     plainPropDefs: [
-  ///       PlainFormPropDef<int>(propName: "id"),
-  ///       PlainFormPropDef<String>(propName: "name"),
-  ///       PlainFormPropDef<bool>(propName: "active"),
-  ///       PlainFormPropDef<String>(propName: "description"),
-  ///     ],
-  ///     managedOptPropDefs: [
-  ///       ManagedOptFormPropDef<ProgramTypeInfo>.singleSelection(
-  ///         propName: "programType",
-  ///       ),
-  ///       // Managed-option multi-selection Criterion.
-  ///       ManagedOptFormPropDef<ContributorInfo>.multiSelection(
-  ///         propName: "contributors",
-  ///       ),
-  ///     ],
-  ///   );
-  /// }
-  /// ```
   @AbstractMethodAnnotation()
   FormModelStructure defineFormModelStructure();
 
@@ -1265,18 +1386,6 @@ abstract class BaseFormModel<
   }
 
   /// Converts the raw form map values into a strongly-typed [FORM_OUTPUT] object.
-  ///
-  /// This method must be implemented by concrete form model subclasses to map
-  /// UI input fields into a domain-specific output object.
-  ///
-  /// If you want a lightweight approach without creating a custom output class,
-  /// you can set [FORM_OUTPUT] to [MapBasedFormOutput] and implement it simply as follows:
-  /// ```dart
-  /// @override
-  /// MapBasedFormOutput convertToFormOutput({required Map<String, dynamic> formMapData}) {
-  ///   return MapBasedFormOutput(formMapData: formMapData);
-  /// }
-  /// ```
   @AbstractMethodAnnotation()
   FORM_OUTPUT convertToFormOutput({
     required Map<String, dynamic> formMapData,

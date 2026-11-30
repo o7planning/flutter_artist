@@ -1,0 +1,541 @@
+part of '../../core.dart';
+
+
+/// Builder widget extending [_ContextProviderView] so [MnemonicControl] is
+/// observed by [_FlutterArtistNavigatorObserver] alongside other views.
+class MnemonicControlBuilder extends _ContextProviderView {
+  final String mnemonicKey;
+  final Widget Function() build;
+
+  @override
+  final MnemonicControlConfig config;
+
+  const MnemonicControlBuilder({
+    super.key,
+    required super.ownerClassInstance,
+    required super.description,
+    required this.mnemonicKey,
+    required this.build,
+    MnemonicControlConfig? config,
+  }) : config = config ?? const MnemonicControlConfig();
+
+  @override
+  State<StatefulWidget> createState() {
+    return _MnemonicControlBuilderState();
+  }
+}
+
+class _MnemonicControlBuilderState
+    extends _ContextProviderViewState<MnemonicControlBuilder>
+    with SingleTickerProviderStateMixin {
+  bool _isRegistered = false;
+  String? _registeredKey;
+
+  bool _showPulseHighlight = false;
+  bool _pulseEnabled = false;
+  int? _conflictChoiceIndex;
+  FaMnemonicRegistry? _listenedRegistry;
+
+  late final AnimationController _pulseController;
+  late final Animation<double> _pulseOpacity;
+
+  FaMnemonicRegistry get _effectiveRegistry =>
+      widget.config.registry ?? FlutterArtist.mnemonicRegistry;
+
+  void _attachRegistryListeners() {
+    final FaMnemonicRegistry target = _effectiveRegistry;
+    if (_listenedRegistry == target) return;
+    _detachRegistryListeners();
+    _listenedRegistry = target;
+    target.peekPulseTrigger.addListener(_onPeekPulseTriggered);
+    target.conflictBadgesNotifier.addListener(_onConflictBadgesChanged);
+  }
+
+  void _detachRegistryListeners() {
+    _listenedRegistry?.peekPulseTrigger.removeListener(_onPeekPulseTriggered);
+    _listenedRegistry?.conflictBadgesNotifier
+        .removeListener(_onConflictBadgesChanged);
+    _listenedRegistry = null;
+  }
+
+  void _onConflictBadgesChanged() {
+    if (!mounted) return;
+    final int? assignedIndex = _listenedRegistry?.conflictBadgesNotifier.value[this];
+    if (_conflictChoiceIndex == assignedIndex) return;
+
+    if (assignedIndex != null && _showPulseHighlight) {
+      _pulseController.stop();
+    }
+
+    setState(() {
+      _conflictChoiceIndex = assignedIndex;
+      if (assignedIndex != null) {
+        _showPulseHighlight = false;
+        _pulseEnabled = true;
+      }
+    });
+  }
+
+  void _onPeekPulseTriggered() {
+    if (!mounted) return;
+
+    // Safe to call visitChildElements here because KeyEvent runs outside build().
+    final bool canShow = _isCurrentlyTopAndCurrentRoute();
+    if (!canShow) {
+      if (_showPulseHighlight) {
+        _pulseController.stop();
+        setState(() {
+          _showPulseHighlight = false;
+          _pulseEnabled = false;
+        });
+      }
+      return;
+    }
+
+    final bool enabled = _resolveChildInvoker() != null;
+    setState(() {
+      _showPulseHighlight = true;
+      _pulseEnabled = enabled;
+    });
+    _pulseController.forward(from: 0.0);
+  }
+
+  @override
+  ContextProviderViewType get type => ContextProviderViewType.shelfFragment;
+
+  @override
+  FeatureModule? _getRelatedModule() {
+    return null;
+  }
+
+  @override
+  String getWidgetOwnerClassName() {
+    return "MnemonicControl";
+  }
+
+  @override
+  FocusRegionType getRegionType() {
+    return FocusRegionType.storageSectionView;
+  }
+
+  @override
+  String getUnitName() {
+    return "mnemonic:${MnemonicControlShortcut.normalizeKey(widget.mnemonicKey)}";
+  }
+
+  @override
+  FeatureModel? get featureModel => null;
+
+  @override
+  BlockViewContext? get blockViewContext => null;
+
+  @override
+  ScalarViewContext? get scalarContextType => null;
+
+  @override
+  ProzessViewContext? get prozessViewContext => null;
+
+  @override
+  StageViewContext? get stageViewContext => null;
+
+  @override
+  TaskViewContext? get taskViewContext => null;
+
+  @override
+  LovViewContext? get lovViewContext => null;
+
+  @override
+  String getDebugLabel() {
+    return "MnemonicControl(${MnemonicControlShortcut.normalizeKey(widget.mnemonicKey)})";
+  }
+
+  @override
+  bool hasError() {
+    return false;
+  }
+
+  @override
+  List<_QuickSuggestionButton> createQuickSuggestionButtons(
+      BuildContext context,
+      ) {
+    return const <_QuickSuggestionButton>[];
+  }
+
+  @override
+  void addWidgetState({required bool isVisible}) {
+    FlutterArtist.storage.ui._addMnemonicControlViewState(
+      widgetState: this,
+      isVisible: isVisible,
+    );
+    _syncRegistry();
+  }
+
+  @override
+  void removeWidgetState() {
+    FlutterArtist.storage.ui._removeMnemonicControlViewState(
+      widgetState: this,
+    );
+    _unregisterCurrent();
+  }
+
+  @override
+  void checkAndFreeMemory() {
+    // No dedicated module allocation owned directly by MnemonicControl.
+  }
+
+  @override
+  void executeAfterBuild() {
+    // Intentionally empty placeholder hook.
+  }
+
+  @override
+  void setBuildingState({required bool isBuilding}) {
+    // No building flag state needed.
+  }
+
+  bool _isCurrentlyTopAndCurrentRoute() {
+    if (!mounted || !isOnTop) return false;
+
+    // 1. Route isolation: blocks controls obscured by a Dialog or pushed route.
+    final ModalRoute<dynamic>? route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      return false;
+    }
+
+    // 2. Drawer / EndDrawer isolation: when a Drawer or EndDrawer is open,
+    // only MnemonicControls inside that DrawerControllerState remain active;
+    // controls on the underlying Scaffold body are muted.
+    final bool isDrawerOpen = FlutterArtist.backstage.drawer.isOpen ||
+        FlutterArtist.backstage.endDrawer.isOpen;
+    if (isDrawerOpen &&
+        context.findAncestorStateOfType<DrawerControllerState>() == null) {
+      return false;
+    }
+
+    return true;
+  }
+
+  bool _hasDisallowedLargeContainer(BuildContext targetContext) {
+    bool foundLargeContainer = false;
+    void check(Element element) {
+      if (foundLargeContainer) return;
+      final Widget w = element.widget;
+      if (w is Scrollable || w is Table || w is TabBar || w is TabBarView) {
+        foundLargeContainer = true;
+        return;
+      }
+      element.visitChildren(check);
+    }
+
+    targetContext.visitChildElements(check);
+    return foundLargeContainer;
+  }
+
+  VoidCallback? _resolveChildInvoker() {
+    if (!mounted) return null;
+    if (_hasDisallowedLargeContainer(context)) {
+      assert(() {
+        DebugPrinter.printDebug(
+          DebugCat.viewFocus,
+          'MnemonicControl(${widget.mnemonicKey}) wraps a container '
+              '(Scrollable/Table/TabBar/TabBarView). Wrap a single button or '
+              'action widget instead.',
+        );
+        return true;
+      }());
+      return null;
+    }
+
+    VoidCallback? resolved;
+    void visit(Element element) {
+      if (resolved != null) return;
+      final Widget w = element.widget;
+
+      if (w is ButtonStyleButton) {
+        if (w.onPressed != null) {
+          resolved = w.onPressed;
+        }
+        return;
+      }
+      if (w is IconButton) {
+        if (w.onPressed != null) {
+          resolved = w.onPressed;
+        }
+        return;
+      }
+      if (w is InkWell) {
+        if (w.onTap != null) {
+          resolved = w.onTap;
+        }
+        return;
+      }
+      if (w is GestureDetector) {
+        if (w.onTap != null) {
+          resolved = w.onTap;
+        }
+        return;
+      }
+
+      element.visitChildren(visit);
+    }
+
+    context.visitChildElements(visit);
+    return resolved;
+  }
+
+  String _inferActionLabel() {
+    if (widget.config.actionLabel != null &&
+        widget.config.actionLabel!.trim().isNotEmpty) {
+      return widget.config.actionLabel!.trim();
+    }
+    if (!mounted) {
+      return getWidgetOwnerClassName();
+    }
+
+    String? textLabel;
+    String? tooltipLabel;
+
+    void findLabel(Element element) {
+      if (textLabel != null) return;
+      final Widget w = element.widget;
+      if (w is Text && (w.data ?? '').trim().isNotEmpty) {
+        textLabel = w.data!.trim();
+        return;
+      }
+      if (tooltipLabel == null &&
+          w is Tooltip &&
+          (w.message ?? '').trim().isNotEmpty) {
+        tooltipLabel = w.message!.trim();
+      }
+      element.visitChildren(findLabel);
+    }
+
+    context.visitChildElements(findLabel);
+    return textLabel ?? tooltipLabel ?? getWidgetOwnerClassName();
+  }
+
+  void _syncRegistry() {
+    final String normalized = MnemonicControlShortcut.normalizeKey(
+      widget.mnemonicKey,
+    );
+    if (_registeredKey != null && _registeredKey != normalized) {
+      _effectiveRegistry.unregister(mnemonicKey: _registeredKey!, owner: this);
+      _isRegistered = false;
+      _registeredKey = null;
+    }
+
+    if (!mounted || normalized.isEmpty) {
+      _unregisterCurrent();
+      return;
+    }
+
+    _effectiveRegistry.register(
+      FaMnemonicEntry(
+        mnemonicKey: normalized,
+        // Resolve lazily when needed (e.g. conflict QuickDialog), never during build/mount.
+        resolveLabel: _inferActionLabel,
+        owner: this,
+        isActive: _isCurrentlyTopAndCurrentRoute,
+        resolveInvoker: _resolveChildInvoker,
+      ),
+    );
+    _isRegistered = true;
+    _registeredKey = normalized;
+  }
+
+  void _unregisterCurrent() {
+    if (!_isRegistered && _registeredKey == null) return;
+    final String? keyToRemove = _registeredKey ?? widget.mnemonicKey;
+    if (keyToRemove != null && keyToRemove.trim().isNotEmpty) {
+      _effectiveRegistry.unregister(mnemonicKey: keyToRemove, owner: this);
+    }
+    _isRegistered = false;
+    _registeredKey = null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 1),
+    );
+
+    // Hold full visibility briefly (35%), then fade out smoothly (65%) over 1 second.
+    _pulseOpacity = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: ConstantTween<double>(1.0),
+        weight: 35,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.0, end: 0.0).chain(
+          CurveTween(curve: Curves.easeOutCubic),
+        ),
+        weight: 65,
+      ),
+    ]).animate(_pulseController);
+
+    _pulseController.addStatusListener((AnimationStatus status) {
+      if (status == AnimationStatus.completed && mounted) {
+        setState(() {
+          _showPulseHighlight = false;
+          _pulseEnabled = false;
+        });
+      }
+    });
+
+    _attachRegistryListeners();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncRegistry();
+  }
+
+  @override
+  void didPush() {
+    super.didPush();
+    _syncRegistry();
+  }
+
+  @override
+  void didPop() {
+    super.didPop();
+    _unregisterCurrent();
+  }
+
+  @override
+  void didPushNext() {
+    super.didPushNext();
+    _syncRegistry();
+  }
+
+  @override
+  void didPopNext() {
+    super.didPopNext();
+    _syncRegistry();
+  }
+
+  @override
+  void didUpdateWidget(covariant MnemonicControlBuilder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.mnemonicKey != widget.mnemonicKey ||
+        oldWidget.config.registry != widget.config.registry) {
+      final FaMnemonicRegistry oldReg =
+          oldWidget.config.registry ?? FlutterArtist.mnemonicRegistry;
+      oldReg.unregister(mnemonicKey: oldWidget.mnemonicKey, owner: this);
+      _isRegistered = false;
+      _registeredKey = null;
+      _attachRegistryListeners();
+      _syncRegistry();
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    _detachRegistryListeners();
+    _unregisterCurrent();
+    super.dispose();
+  }
+
+  @override
+  Widget buildContent(BuildContext context) {
+    Widget builtChild = widget.build();
+    if (widget.config.excludeFocus) {
+      builtChild = ExcludeFocus(
+        excluding: true,
+        child: builtChild,
+      );
+    }
+
+    final String normalizedKey = MnemonicControlShortcut.normalizeKey(
+      widget.mnemonicKey,
+    );
+    final bool isConflictTarget = _conflictChoiceIndex != null;
+    if (normalizedKey.isEmpty || (!_showPulseHighlight && !isConflictTarget)) {
+      return builtChild;
+    }
+
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final bool isHighlighted = isConflictTarget || _pulseEnabled;
+    final String badgeText =
+    isConflictTarget ? '$_conflictChoiceIndex' : normalizedKey;
+
+    final Color badgeBg = isHighlighted
+        ? colorScheme.primary
+        : colorScheme.surfaceContainerHighest;
+    final Color badgeFg =
+    isHighlighted ? colorScheme.onPrimary : colorScheme.onSurfaceVariant;
+    final Color borderColor =
+    isHighlighted ? colorScheme.primary : colorScheme.outlineVariant;
+    final Color tintColor = isHighlighted
+        ? colorScheme.primary.withValues(alpha: isConflictTarget ? 0.22 : 0.16)
+        : Colors.transparent;
+
+    final Widget highlightBorder = DecoratedBox(
+      decoration: BoxDecoration(
+        color: tintColor,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: borderColor, width: 2.0),
+      ),
+    );
+
+    final Widget badgeWidget = Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: isConflictTarget ? 6 : 5,
+        vertical: 1.5,
+      ),
+      decoration: BoxDecoration(
+        color: badgeBg,
+        borderRadius: BorderRadius.circular(4),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.28),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Text(
+        badgeText,
+        style: TextStyle(
+          color: badgeFg,
+          fontSize: isConflictTarget ? 11 : 10,
+          fontWeight: FontWeight.w700,
+          height: 1.15,
+        ),
+      ),
+    );
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        builtChild,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: isConflictTarget
+                ? highlightBorder
+                : FadeTransition(
+              opacity: _pulseOpacity,
+              child: highlightBorder,
+            ),
+          ),
+        ),
+        Positioned(
+          top: -8,
+          right: -5,
+          child: IgnorePointer(
+            child: isConflictTarget
+                ? badgeWidget
+                : FadeTransition(
+              opacity: _pulseOpacity,
+              child: badgeWidget,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

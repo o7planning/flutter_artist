@@ -1,0 +1,46 @@
+
+Bookmark: Nâng cấp trải nghiệm kiểu Oracle Forms (FlutterArtist)
+
+    LOV Trigger (Enter trên FormBuilderLovField):
+
+        Bỏ qua F9 để tiết kiệm phím; giữ cơ chế nhấn Enter trực tiếp khi đứng tại FormBuilderLovField (do ô text ở trạng thái readonly).
+
+    Duplicate Field Above (Shift + F5) & Duplicate Record (Shift + F6):
+
+        Duplicate Field Above: Tạm hoãn cho tới khi tái cấu trúc FormPatch để hỗ trợ cập nhật cục bộ
+        1 field mà không bị khóa cứng vào toàn bộ cấu trúc lớp FormPatch.
+
+        Duplicate Record (Ý tưởng "Simulated Edit trên creation mode"):
+
+            Nhận xét: Hướng nhân bản currentItem + currentItemDetail hiện tại sang cặp bản ghi ảo
+            với ID tạm rồi đẩy vào form ở trạng thái creation cực kỳ sáng giá—áp dụng tự động cho
+            mọi Block mà không ép lập trình viên khai báo thêm hàng chục trường cho CreationPreset.
+
+            Điểm cần lưu ý khi triển khai: Cần tách bạch rõ cờ "dữ liệu khởi tạo từ bản sao"
+            (để FormModel biết bản ghi chưa tồn tại dưới DB, lúc Save sẽ gọi API create thay vì update)
+            và xử lý dọn dẹp các trường khóa ngoại/unique hoặc các trường chỉ sinh ở server
+            (như createdAt, version, code tự tăng) trước khi submit.
+
+    Unsaved Changes Guard (Save / Discard / Cancel):
+
+        Mở rộng cơ chế chặn đóng Dialog hiện tại thành bộ bảo vệ đồng bộ khi FormModel.isDirty == true
+        trước các thao tác làm mất ngữ cảnh bản ghi: chuyển dòng trên BlockItemsView (ArrowUp/ArrowDown/click dòng khác),
+         re-query Block, hoặc thoát màn hình/đóng EndDrawer.
+
+    Visual Mnemonic Badge / Hint (Chi tiết cách làm không cần sửa text của Button):
+
+        Vì child bên trong MnemonicControl do người dùng tự quyết định (ElevatedButton, IconButton, InkWell...)
+         nên ta không can thiệp vào Text bên trong, mà dùng Overlay Badge góc trên-phải ngay trên
+         MnemonicControl (tương tự lớp phủ indicator của _FocusableViewRegion):
+
+            Chế độ Hold-to-Peek (nhấn giữ Cmd + Shift hoặc Ctrl + Shift khoảng 300ms): Toàn bộ các MnemonicControl
+            đang active trên tầng hiển thị hiện tại đồng loạt bật một badge nhỏ (ví dụ chữ A, B, C nền tối chữ sáng)
+            ở góc nút; thả phím modifier ra là badge tự biến mất—giao diện bình thường vẫn sạch trơn 100%.
+
+            Auto-Tooltip bổ sung: Nếu MnemonicControl phát hiện widget con có Tooltip (hoặc tự bọc thêm nếu người dùng cấu hình),
+            tự nối hậu tố (⌘ + Shift + A) / (Ctrl + Shift + A) vào cuối tooltip.
+
+    Enter-Query / Execute-Query (F7 / F8 với SearchTextFilterModel):
+
+        Kích hoạt nhanh tìm kiếm theo từ khóa ngay cả khi FilterPanel đang ẩn hoặc chưa được gắn lên màn hình,
+         tận dụng trực tiếp SearchTextFilterModel có sẵn của Block.

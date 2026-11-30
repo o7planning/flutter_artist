@@ -21,6 +21,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
     implements
         IContextProviderViewState {
   String? __modelRouteName;
+
   FaRouteData? __faRoute;
 
   FaRouteData? get faRoute => __faRoute;
@@ -31,6 +32,17 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
 
   int _refreshCount = 0;
 
+  // Tracks whether this view is currently on top of its route/stack without
+  // another route or dialog pushed on top of it.
+  bool _isOnTop = true;
+
+  bool get isOnTop => _isOnTop;
+
+  void _setOnTop(bool value) {
+    if (_isOnTop == value) return;
+    _isOnTop = value;
+  }
+
   void __setRouteName(ModalRoute? modalRoute) {
     if (modalRoute == null) {
       __faRoute = null;
@@ -38,6 +50,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
       if (modalRoute.settings.arguments is FaRouteData) {
         final data = modalRoute.settings.arguments as FaRouteData;
         __faRoute = data;
+        _getRelatedModule()?._addVisitedRouteKey(data.route.path);
         // IMPORTANT:
         if (provideBlockItemsContext || provideScalarValueContext) {
           FlutterArtist._removeCommonRouteKey(data.key);
@@ -47,6 +60,8 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
       }
     }
   }
+
+  FeatureModel? get featureModel;
 
   @override
   ShowMode showMode = ShowMode.production;
@@ -98,7 +113,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
   bool isContextKind(ContextKind? contextKind) {
     switch (contextKind) {
       case null:
-      // Do not change!
+        // Do not change!
         return true;
       case ContextKind.scalarValue:
         return provideScalarValueContext;
@@ -179,6 +194,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
       mouseFocusPolicy: widget.config.mouseFocusPolicy,
       onKeyEvent: widget.config.enableKeyboardNavigation ? onKeyEvent : null,
       regionInfo: regionInfo,
+      featureModel: featureModel,
       child: content,
     );
   }
@@ -190,7 +206,8 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
   }
 
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-      BuildContext context,);
+    BuildContext context,
+  );
 
   String getDebugLabel();
 
@@ -235,8 +252,8 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
     return showMode == ShowMode.production
         ? __buildContentInternal(context)
         : _DevContainer(
-      child: __buildContentInternal(context),
-    );
+            child: __buildContentInternal(context),
+          );
   }
 
   FeatureModule? _getRelatedModule();
@@ -267,6 +284,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
   @override
   void initState() {
     super.initState();
+    _isOnTop = true;
   }
 
   @override
@@ -284,6 +302,10 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
     final String? topRouteName =
         FlutterArtist.navigatorObserver.topRoute?.settings.name;
 
+    final ModalRoute? currentTopRoute =
+        FlutterArtist.navigatorObserver.topRoute;
+    _setOnTop(currentTopRoute == null || currentTopRoute == modalRoute);
+
     // Test: Event/62a  && Action/30a (Dialog)
     if (topRouteIsDialog) {
       // Do nothing!
@@ -294,7 +316,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
         DebugPrinter.printDebug(
           DebugCat.routeAware,
           ' ---->  [RouteAware] ---------> didChangeDependencies (+): $__modelRouteName'
-              ' ---->  ${getClassNameWithoutGenerics(widget)}',
+          ' ---->  ${getClassNameWithoutGenerics(widget)}',
         );
       } else {
         if (modalRoute is! DialogRoute) {
@@ -303,7 +325,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
           DebugPrinter.printDebug(
             DebugCat.routeAware,
             ' ---->  [RouteAware] ---------> didChangeDependencies (-): $__modelRouteName'
-                ' ---->  ${getClassNameWithoutGenerics(widget)}',
+            ' ---->  ${getClassNameWithoutGenerics(widget)}',
           );
         }
       }
@@ -315,7 +337,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
     DebugPrinter.printDebug(
       DebugCat.routeAware,
       ' ---->  [RouteAware] ---------> unsubscribe: $__modelRouteName'
-          ' ---->  ${getClassNameWithoutGenerics(widget)}',
+      ' ---->  ${getClassNameWithoutGenerics(widget)}',
     );
     //
     FlutterArtist.navigatorObserver.unsubscribe(this);
@@ -332,6 +354,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
   // You can infer this is the current route when this method is called.
   @override
   void didPush() {
+    _setOnTop(true);
     __addWidgetState(isVisible: true);
     //
     final ModalRoute? modalRoute = ModalRoute.of(context);
@@ -348,13 +371,14 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
     DebugPrinter.printDebug(
       DebugCat.routeAware,
       ' ---->  [RouteAware] ---------> didPush: ${modalRoute?.settings.name}'
-          ' ---->  ${getClassNameWithoutGenerics(widget)}',
+      ' ---->  ${getClassNameWithoutGenerics(widget)}',
     );
   }
 
   // This route has been popped off the navigator.
   @override
   void didPop() {
+    _setOnTop(false);
     __addWidgetState(isVisible: false);
     //
     final ModalRoute? modalRoute = ModalRoute.of(context);
@@ -362,37 +386,33 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
     DebugPrinter.printDebug(
       DebugCat.routeAware,
       ' ---->  [RouteAware] ---------> didPop: ${modalRoute?.settings.name}'
-          ' ---->  ${getClassNameWithoutGenerics(widget)}',
+      ' ---->  ${getClassNameWithoutGenerics(widget)}',
     );
   }
 
   // A new route has been pushed on top of this one.
   @override
   void didPushNext() {
+    _setOnTop(false);
     // __addWidgetState(isVisible: false);
     //
     DebugPrinter.printDebug(
       DebugCat.routeAware,
-      ' ---->  [RouteAware] ---------> didPushNext: ${ModalRoute
-          .of(context)
-          ?.settings
-          .name}'
-          ' ---->  ${getClassNameWithoutGenerics(widget)}',
+      ' ---->  [RouteAware] ---------> didPushNext: ${ModalRoute.of(context)?.settings.name}'
+      ' ---->  ${getClassNameWithoutGenerics(widget)}',
     );
   }
 
   // Another route was popped off, and this route is now the current one.
   @override
   void didPopNext() {
+    _setOnTop(true);
     // __addWidgetState(isVisible: true);
     //
     DebugPrinter.printDebug(
       DebugCat.routeAware,
-      ' ---->  [RouteAware] ---------> didPopNext: ${ModalRoute
-          .of(context)
-          ?.settings
-          .name}'
-          ' ---->  ${getClassNameWithoutGenerics(widget)}',
+      ' ---->  [RouteAware] ---------> didPopNext: ${ModalRoute.of(context)?.settings.name}'
+      ' ---->  ${getClassNameWithoutGenerics(widget)}',
     );
   }
 }

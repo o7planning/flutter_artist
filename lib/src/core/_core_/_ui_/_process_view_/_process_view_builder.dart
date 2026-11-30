@@ -47,6 +47,10 @@ class _ProzessViewBuilderState
     return widget.prozess.name;
   }
 
+
+  @override
+  Prozess? get featureModel => widget.prozess;
+
   @override
   BlockViewContext? get blockViewContext => null;
 

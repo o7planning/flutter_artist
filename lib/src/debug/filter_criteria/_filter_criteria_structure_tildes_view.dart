@@ -30,7 +30,7 @@ class FilterCriteriaStructureTildesView extends StatefulWidget {
 class FilterCriteriaStructureTildesViewState
     extends State<FilterCriteriaStructureTildesView> {
   final MultiSplitViewController _splitViewController =
-  MultiSplitViewController();
+      MultiSplitViewController();
   TreeViewController<dynamic, TreeNode<dynamic>>? _treeViewController;
   late TreeNode<dynamic> rootTreeNode;
   TreeNode<dynamic>? _currentNode;
@@ -66,16 +66,15 @@ class FilterCriteriaStructureTildesViewState
       parent: null,
     );
     _currentNode = filterModelNode;
-    rootTreeNode = TreeNode.root()
-      ..add(filterModelNode);
+    rootTreeNode = TreeNode.root()..add(filterModelNode);
     //
     FilterModelStructure structure = widget.filterModel.filterModelStructure;
 
-    List<ManagedOptTildeFilterCriterionModel> rootManagedOptCriterion =
-        structure.debugRootManagedOptCriteria;
-    for (ManagedOptTildeFilterCriterionModel managedOptCriterion
-    in rootManagedOptCriterion) {
-      _addManagedOptCriterionCascade(filterModelNode, managedOptCriterion);
+    // Traverse all root option tilde criteria (ManagedOpt + LookupOpt)
+    List<OptTildeFilterCriterionModel> rootOptCriteria =
+        structure.debugRootOptCriteria;
+    for (OptTildeFilterCriterionModel optCriterion in rootOptCriteria) {
+      _addOptCriterionCascade(filterModelNode, optCriterion);
     }
     List<PlainTildeFilterCriterionModel> plainCriteria =
         structure.debugPlainCriteria;
@@ -88,7 +87,7 @@ class FilterCriteriaStructureTildesViewState
 
   Widget _buildRight() {
     if (_currentNode == null) {
-      return Text("Null");
+      return const Text("Null");
     } else if (_currentNode!.data is FilterModel) {
       return FilterModelDebugView(
         filterModel: _currentNode!.data,
@@ -98,7 +97,7 @@ class FilterCriteriaStructureTildesViewState
         criterion: _currentNode!.data,
       );
     } else {
-      return Text("TODO");
+      return const Text("TODO");
     }
   }
 
@@ -149,7 +148,8 @@ class FilterCriteriaStructureTildesViewState
           width: 10,
         ),
         onTreeReady: (
-            TreeViewController<dynamic, TreeNode<dynamic>> controller,) {
+          TreeViewController<dynamic, TreeNode<dynamic>> controller,
+        ) {
           _treeViewController = controller;
           controller.expandAllChildren(rootTreeNode);
         },
@@ -158,7 +158,7 @@ class FilterCriteriaStructureTildesViewState
           dynamic data = node.data;
           String title;
           String? tooltip;
-          bool isManagedOpt = false;
+          bool isOpt = false;
           bool isMultiSelection = false;
           IconData prefixIconData;
 
@@ -168,22 +168,22 @@ class FilterCriteriaStructureTildesViewState
           } else if (data is PlainTildeFilterCriterionModel) {
             title = data.tildeCriterionName;
             tooltip =
-            "${getClassNameWithoutGenerics(data)}<${data.dataType
-                .toString()}> ${data.tildeCriterionName}";
+                "${getClassNameWithoutGenerics(data)}<${data.dataType.toString()}> ${data.tildeCriterionName}";
             prefixIconData = FaIconConstants.plainPropOrCriterionIconData;
             //
-            isManagedOpt = false;
+            isOpt = false;
             isMultiSelection = false;
-          } else if (data is ManagedOptTildeFilterCriterionModel) {
+          } else if (data is OptTildeFilterCriterionModel) {
             title = data.tildeCriterionName;
             tooltip =
-            "${getClassNameWithoutGenerics(data)}<${data.dataType
-                .toString()}> ${data.tildeCriterionName}";
-            prefixIconData = FaIconConstants.managedPropOrCriterionIconData;
+                "${getClassNameWithoutGenerics(data)}<${data.dataType.toString()}> ${data.tildeCriterionName}";
+            prefixIconData = data is ManagedOptTildeFilterCriterionModel
+                ? FaIconConstants.managedPropOrCriterionIconData
+                : Icons.manage_search;
             //
-            isManagedOpt = true;
+            isOpt = true;
             isMultiSelection =
-                data.selectionMode == ManagedOptSelectionMode.multi;
+                data.selectionMode == OptSelectionMode.multi;
           } else {
             prefixIconData = FaIconConstants.unknownIconData;
             title = "UNKNOWN";
@@ -208,7 +208,7 @@ class FilterCriteriaStructureTildesViewState
                         ? colorScheme.primary
                         : colorScheme.onSurface.withValues(alpha: 0.7),
                   ),
-                  SizedBox(width: 5),
+                  const SizedBox(width: 5),
                   Expanded(
                     child: Tooltip(
                       message: tooltip ?? "",
@@ -227,9 +227,8 @@ class FilterCriteriaStructureTildesViewState
                       ),
                     ),
                   ),
-                  if (isManagedOpt && isMultiSelection) const SizedBox(
-                      width: 5),
-                  if (isManagedOpt && isMultiSelection)
+                  if (isOpt && isMultiSelection) const SizedBox(width: 5),
+                  if (isOpt && isMultiSelection)
                     Tooltip(
                       message: "Multi Selection",
                       child: Icon(
@@ -255,29 +254,34 @@ class FilterCriteriaStructureTildesViewState
     );
   }
 
-  void _addManagedOptCriterionCascade(TreeNode currentNode,
-      ManagedOptTildeFilterCriterionModel managedOptCriterion) {
+  /// Recursively adds an option tilde criterion model node (ManagedOpt or LookupOpt).
+  void _addOptCriterionCascade(
+    TreeNode currentNode,
+    OptTildeFilterCriterionModel optCriterion,
+  ) {
+    final String keyPrefix = optCriterion is ManagedOptTildeFilterCriterionModel
+        ? "ManagedOptCriterion"
+        : "LookupOptCriterion";
     TreeNode childNode = TreeNode(
-      key: "ManagedOptCriterion-${managedOptCriterion.tildeCriterionName}",
-      data: managedOptCriterion,
+      key: "$keyPrefix-${optCriterion.tildeCriterionName}",
+      data: optCriterion,
     );
     //
     currentNode.add(childNode);
-    for (ManagedOptTildeFilterCriterionModel childManagedOptCriterion
-    in managedOptCriterion.children) {
-      _addManagedOptCriterionCascade(childNode, childManagedOptCriterion);
+    for (OptTildeFilterCriterionModel childOptCriterion
+        in optCriterion.children) {
+      _addOptCriterionCascade(childNode, childOptCriterion);
     }
   }
 
-  void _addPlainCriterion(TreeNode currentNode,
-      PlainTildeFilterCriterionModel plainCriterion) {
+  void _addPlainCriterion(
+    TreeNode currentNode,
+    PlainTildeFilterCriterionModel plainCriterion,
+  ) {
     TreeNode childNode = TreeNode(
       key: "PlainCriterion-${plainCriterion.tildeCriterionName}",
       data: plainCriterion,
     );
-    // if (plainCriterion == widget.selectedCriterion) {
-    //   _currentNode = childNode;
-    // }
     currentNode.add(childNode);
   }
 

@@ -24,7 +24,7 @@ abstract class SimpleLoginTaskFormModel<
         PlainFormPropDef<String>(propName: propUserName),
         PlainFormPropDef<String>(propName: propPassword),
       ],
-      managedOptPropDefs: const [],
+      optPropDefs: const [],
     );
   }
 
@@ -37,11 +37,11 @@ abstract class SimpleLoginTaskFormModel<
   }
 
   @override
-  OptValueWrap<Object>? extractManagedOptPropValueFromInitData({
-    required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData<dynamic, dynamic, dynamic> managedOptPropXData,
-    required Object? parentManagedOptPropValue,
+  OptValueWrap<Object>? extractOptPropValueFromInitData({
+    required String optPropName,
+    required OptSelectionMode optSelectionMode,
+    required XData<dynamic, dynamic, dynamic>? optPropXData,
+    required Object? parentOptPropValue,
     required EmptyAdditionalFormRelatedData additionalFormRelatedData,
     required EmptyTaskInitData initData,
   }) {
@@ -58,8 +58,8 @@ abstract class SimpleLoginTaskFormModel<
   @override
   Future<XData<dynamic, dynamic, dynamic>?> performLoadManagedOptPropXData({
     required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required Object? parentManagedOptPropValue,
+    required OptSelectionMode optSelectionMode,
+    required Object? parentOptPropValue,
     required EmptyAdditionalFormRelatedData additionalFormRelatedData,
     required EmptyTaskInitData? initData,
   }) async {

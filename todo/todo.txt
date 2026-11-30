@@ -33,11 +33,11 @@ getPlainPropValuesFromFormInput  ==> extractPatchValuesForPlainProps
 
 
 getPlainCriterionValuesFromFilterPatch ==> extractPatchValuesForPlainTildeCriteria
-getManagedOptCriterionValueFromFilterPatch ==> extractPatchValueForManagedOptTildeCriterion
+getManagedOptCriterionValueFromFilterPatch ==> extractPatchValueForOptTildeCriterion
 
 
   specifyDefaultPlainCriterion Values  ==> specifyDefaultValuesForPlainTildeCriteria
-  specifyDefaultManagedOptCriterion Value   ==> specifyDefaultValueForManagedOptTildeCriterion
+  specifyDefaultManagedOptCriterion Value   ==> specifyDefaultValueForOptTildeCriterion
 
 RENAME:
  severSideAcceptNonDirection --> serverSideSkipNonDirectionWhileSelecting
