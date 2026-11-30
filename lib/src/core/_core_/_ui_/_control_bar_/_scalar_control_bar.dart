@@ -54,6 +54,11 @@ class _ScalarControlBarState extends _BaseControlBarState<
     return widget.scalar.name;
   }
 
+
+
+  @override
+  Scalar? get featureModel => widget.scalar;
+
   @override
   BlockViewContext? get blockViewContext => null;
 

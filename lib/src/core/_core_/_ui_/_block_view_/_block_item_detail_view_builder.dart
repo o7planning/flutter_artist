@@ -14,12 +14,11 @@ class BlockItemDetailViewBuilder extends _ContextProviderView {
     required this.block,
     BlockItemDetailViewConfig? config,
     required this.build,
-  })
-      : config = config ?? const BlockItemDetailViewConfig(),
+  })  : config = config ?? const BlockItemDetailViewConfig(),
         assert(
-        config == null ||
-            config.blockViewContext == BlockViewContext.itemDetail ||
-            config.blockViewContext == BlockViewContext.form,
+          config == null ||
+              config.blockViewContext == BlockViewContext.itemDetail ||
+              config.blockViewContext == BlockViewContext.form,
         );
 
   @override
@@ -53,6 +52,9 @@ class _BlockItemDetailViewBuilderState
   @override
   ContextProviderViewType get type =>
       ContextProviderViewType.blockItemDetailView;
+
+  @override
+  Block? get featureModel => widget.block;
 
   @override
   BlockViewContext? get blockViewContext => widget.config.blockViewContext;

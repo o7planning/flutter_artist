@@ -3,11 +3,11 @@ part of '../core.dart';
 class LoggedInUserViewConfig extends ViewConfig {
   const LoggedInUserViewConfig()
       : super(
-    quickSuggestionMode: QuickSuggestionMode.none,
-    enableKeyboardNavigation: false,
-    mouseFocusPolicy: ViewMouseFocusPolicy.strictNavigationOnly,
-    focusIndicatorConfig: null,
-  );
+          quickSuggestionMode: QuickSuggestionMode.none,
+          enableKeyboardNavigation: false,
+          mouseFocusPolicy: ViewMouseFocusPolicy.strictNavigationOnly,
+          focusIndicatorConfig: null,
+        );
 }
 
 class LoggedInUserBuilder extends _ContextProviderView {
@@ -53,6 +53,9 @@ class _LoggedInUserBuilderState
   String getUnitName() {
     return 'LoggedInUser';
   }
+
+  @override
+  FeatureModel? get featureModel => null;
 
   @override
   BlockViewContext? get blockViewContext => null;

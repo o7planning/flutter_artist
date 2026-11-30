@@ -206,7 +206,7 @@ class FilterConditionGroupsViewState extends State<FilterConditionGroupsView> {
               //
               isManagedOpt = true;
               isMultiSelection =
-                  criterionModel.selectionMode == ManagedOptSelectionMode.multi;
+                  criterionModel.selectionMode == OptSelectionMode.multi;
             } else {
               throw "Never Run";
             }

@@ -47,6 +47,9 @@ class _BlockSectionViewBuilderState
   }
 
   @override
+  Block? get featureModel => widget.block;
+
+  @override
   BlockViewContext? get blockViewContext => widget.config.blockViewContext;
 
   @override
@@ -63,7 +66,6 @@ class _BlockSectionViewBuilderState
 
   @override
   LovViewContext? get lovViewContext => null;
-
 
   @override
   void addWidgetState({required bool isVisible}) {

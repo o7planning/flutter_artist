@@ -13,6 +13,21 @@ import '../../core/utils/__utils.dart';
 import '../../core/widgets/__widgets.dart';
 import '_form_model_debug_view.dart';
 import 'widgets/_prop_view.dart';
+import 'package:animated_tree_view/tree_view/tree_node.dart';
+import 'package:animated_tree_view/tree_view/tree_view.dart';
+import 'package:animated_tree_view/tree_view/widgets/expansion_indicator.dart';
+import 'package:animated_tree_view/tree_view/widgets/indent.dart';
+import 'package:flutter/material.dart';
+import 'package:multi_split_view/multi_split_view.dart';
+
+import '../../core/_core_/core.dart';
+import '../../core/_core_/_enums_/_enums.dart';
+import '../../core/icon/icon_constants.dart';
+import '../../core/utils/__utils.dart';
+
+import '../../core/widgets/__widgets.dart';
+import '_form_model_debug_view.dart';
+import 'widgets/_prop_view.dart';
 
 class FormPropsStructureView extends StatefulWidget {
   final BaseFormModel formModel;
@@ -49,10 +64,10 @@ class _FormPropsStructureViewState extends State<FormPropsStructureView> {
     //
     FormModelStructure structure = widget.formModel.formModelStructure;
 
-    List<ManagedOptFormPropModel> rootManagedOptProp =
-        structure.debugRootManagedOptProps;
-    for (ManagedOptFormPropModel managedOptProp in rootManagedOptProp) {
-      _addManagedOptPropCascade(formModelNode, managedOptProp);
+    // Traverse all root option properties (both ManagedOpt and LookupOpt)
+    List<OptFormPropModel> rootOptProps = structure.debugRootOptProps;
+    for (OptFormPropModel optProp in rootOptProps) {
+      _addOptPropCascade(formModelNode, optProp);
     }
     List<PlainFormPropModel> plainProps = structure.plainProps;
     for (PlainFormPropModel plainProp in plainProps) {
@@ -90,7 +105,7 @@ class _FormPropsStructureViewState extends State<FormPropsStructureView> {
         prop: _currentNode.data,
       );
     } else {
-      return Text("TODO");
+      return const Text("TODO");
     }
   }
 
@@ -147,7 +162,7 @@ class _FormPropsStructureViewState extends State<FormPropsStructureView> {
           dynamic data = node.data;
           String title;
           String? tooltip;
-          bool isManagedOpt = false;
+          bool isOpt = false;
           bool isMultiSelection = false;
           IconData prefixIconData;
           bool isDirty = false;
@@ -165,19 +180,21 @@ class _FormPropsStructureViewState extends State<FormPropsStructureView> {
                 "${getClassNameWithoutGenerics(data)}<${data.dataType.toString()}> ${data.propName}";
             prefixIconData = FaIconConstants.plainPropOrCriterionIconData;
             //
-            isManagedOpt = false;
+            isOpt = false;
             isMultiSelection = false;
             isDirty = data.isDirty();
             isError = data.formErrorInfo != null;
-          } else if (data is ManagedOptFormPropModel) {
+          } else if (data is OptFormPropModel) {
             title = data.propName;
             tooltip =
                 "${getClassNameWithoutGenerics(data)}<${data.dataType.toString()}> ${data.propName}";
-            prefixIconData = FaIconConstants.managedPropOrCriterionIconData;
+            prefixIconData = data is ManagedOptFormPropModel
+                ? FaIconConstants.managedPropOrCriterionIconData
+                : Icons.manage_search;
             //
-            isManagedOpt = true;
+            isOpt = true;
             isMultiSelection =
-                data.selectionMode == ManagedOptSelectionMode.multi;
+                data.selectionMode == OptSelectionMode.multi;
             isDirty = data.isDirty();
             isError = data.formErrorInfo != null;
           } else {
@@ -207,7 +224,7 @@ class _FormPropsStructureViewState extends State<FormPropsStructureView> {
                           : Theme.of(context).iconTheme.color,
                     ),
                   ),
-                  SizedBox(width: 5),
+                  const SizedBox(width: 5),
                   Expanded(
                     child: Tooltip(
                       message: tooltip ?? "",
@@ -223,9 +240,8 @@ class _FormPropsStructureViewState extends State<FormPropsStructureView> {
                       ),
                     ),
                   ),
-                  if (isManagedOpt && isMultiSelection)
-                    const SizedBox(width: 5),
-                  if (isManagedOpt && isMultiSelection)
+                  if (isOpt && isMultiSelection) const SizedBox(width: 5),
+                  if (isOpt && isMultiSelection)
                     const Icon(
                       FaIconConstants.multiSelectionIconData,
                       size: 16,
@@ -258,19 +274,20 @@ class _FormPropsStructureViewState extends State<FormPropsStructureView> {
     );
   }
 
-  void _addManagedOptPropCascade(
-      TreeNode currentNode, ManagedOptFormPropModel managedOptProp) {
+  /// Recursively adds an option property node (ManagedOpt or LookupOpt) and its children.
+  void _addOptPropCascade(
+    TreeNode currentNode,
+    OptFormPropModel optProp,
+  ) {
+    final String keyPrefix =
+        optProp is ManagedOptFormPropModel ? "ManagedOptProp" : "LookupOptProp";
     TreeNode childNode = TreeNode(
-      key: "ManagedOptProp-${managedOptProp.propName}",
-      data: managedOptProp,
+      key: "$keyPrefix-${optProp.propName}",
+      data: optProp,
     );
-    // if (managedOptProp == widget.selectedProp) {
-    //   _currentNode = childNode;
-    // }
     currentNode.add(childNode);
-    for (ManagedOptFormPropModel childManagedOptProp
-        in managedOptProp.children) {
-      _addManagedOptPropCascade(childNode, childManagedOptProp);
+    for (OptFormPropModel childOptProp in optProp.children) {
+      _addOptPropCascade(childNode, childOptProp);
     }
   }
 
@@ -279,9 +296,6 @@ class _FormPropsStructureViewState extends State<FormPropsStructureView> {
       key: "PlainProp-${plainProp.propName}",
       data: plainProp,
     );
-    // if (plainProp == widget.selectedProp) {
-    //   _currentNode = childNode;
-    // }
     currentNode.add(childNode);
   }
 

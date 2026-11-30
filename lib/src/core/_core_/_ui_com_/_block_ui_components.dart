@@ -553,7 +553,7 @@ class _BlockUiComponents extends _UiComponents {
     );
     //
     if (isVisible) {
-      FlutterArtist._addRecentModule(block.shelf);
+      FlutterArtist.userWorkspace._addRecentModule(block.shelf);
     }
   }
 
@@ -586,7 +586,7 @@ class _BlockUiComponents extends _UiComponents {
     );
     //
     if (isVisible) {
-      FlutterArtist._addRecentModule(block.shelf);
+      FlutterArtist.userWorkspace._addRecentModule(block.shelf);
     }
     //
     if (!blockContextOld && blockContextCurrent) {
@@ -625,7 +625,7 @@ class _BlockUiComponents extends _UiComponents {
     );
     //
     if (isVisible) {
-      FlutterArtist._addRecentModule(block.shelf);
+      FlutterArtist.userWorkspace._addRecentModule(block.shelf);
     }
     //
     if (!blockContextOld && blockContextCurrent) {
@@ -664,7 +664,7 @@ class _BlockUiComponents extends _UiComponents {
     );
     //
     if (isVisible) {
-      FlutterArtist._addRecentModule(block.shelf);
+      FlutterArtist.userWorkspace._addRecentModule(block.shelf);
     }
     //
     if (!blockContextOld && blockContextCurrent) {

@@ -299,7 +299,7 @@ class _ProzessUiComponents extends _UiComponents {
     );
 
     if (isVisible) {
-      FlutterArtist._addRecentModule(prozess.activity);
+      FlutterArtist.userWorkspace._addRecentModule(prozess.activity);
     }
 
     if (!prozessContextOld && prozessContextCurrent) {
@@ -334,7 +334,7 @@ class _ProzessUiComponents extends _UiComponents {
     hasProzessContext(includeDescendants: true);
 
     if (isVisible) {
-      FlutterArtist._addRecentModule(prozess.activity);
+      FlutterArtist.userWorkspace._addRecentModule(prozess.activity);
     }
 
     if (!prozessContextOld && prozessContextCurrent) {

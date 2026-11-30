@@ -1,8 +1,9 @@
 part of '../../../core.dart';
 
-///
-/// [PlainFormPropDef], [ManagedOptFormPropDef].
-///
+/// Base class for all form property definitions:
+/// - [PlainFormPropDef]: Standalone scalar/value properties without dynamic options.
+/// - [OptFormPropDef]: Option-backed properties supporting parent-child cascades,
+///   subdivided into [ManagedOptFormPropDef] and [LookupOptFormPropDef].
 abstract class FormPropDef<V> {
   final String propName;
   final String? description;
@@ -20,6 +21,7 @@ abstract class FormPropDef<V> {
 
 // *****************************************************************************
 
+/// Value-only standalone property definition (no option dataset, no cascade).
 class PlainFormPropDef<V> extends FormPropDef<V> {
   PlainFormPropDef({
     required super.propName,
@@ -37,39 +39,58 @@ class PlainFormPropDef<V> extends FormPropDef<V> {
 
 // *****************************************************************************
 
-class ManagedOptFormPropDef<V> extends FormPropDef<V> {
-  late final ManagedOptFormPropDef? parent;
+/// Base definition for option-backed properties that can form parent-child
+/// cascade hierarchies.
+abstract class OptFormPropDef<V> extends FormPropDef<V> {
+  late final OptFormPropDef? parent;
 
+  final OptSelectionMode selectionMode;
+
+  final List<OptFormPropDef> _children;
+
+  List<OptFormPropDef> get children => List.unmodifiable(_children);
+
+  OptFormPropDef._({
+    required super.propName,
+    required super.description,
+    required List<OptFormPropDef> children,
+    required this.selectionMode,
+  })  : _children = [...children],
+        super._();
+
+  OptFormPropModel<V> createModel({
+    required OptFormPropModel? parent,
+    required String propName,
+  });
+}
+
+// *****************************************************************************
+
+/// Option property definition backed by form-managed [XData] (e.g., dropdowns).
+class ManagedOptFormPropDef<V> extends OptFormPropDef<V> {
   final ManagedOptPropReload reloadCondition;
-
-  final ManagedOptSelectionMode selectionMode;
-
-  final List<ManagedOptFormPropDef> _children;
-
-  List<ManagedOptFormPropDef> get children => List.unmodifiable(_children);
 
   ManagedOptFormPropDef._({
     required super.propName,
     required super.description,
-    required List<ManagedOptFormPropDef> children,
-    required this.selectionMode,
+    required super.children,
+    required super.selectionMode,
     required this.reloadCondition,
-  })
-      : _children = [...children],
-        super._();
+  }) : super._();
 
   factory ManagedOptFormPropDef.singleSelection({
     required String propName,
     String? description,
-    List<ManagedOptFormPropDef> children = const [],
-    ManagedOptPropReload reloadCondition = ManagedOptPropReload.ifCriteriaChanged,
+    List<OptFormPropDef> children = const [],
+    ManagedOptPropReload reloadCondition =
+        ManagedOptPropReload.ifCriteriaChanged,
     String? nextPropName,
   }) {
     return ManagedOptFormPropDef._(
       propName: propName,
       description: description,
       children: children,
-      selectionMode: ManagedOptSelectionMode.single,
+      selectionMode: OptSelectionMode.single,
       reloadCondition: reloadCondition,
     );
   }
@@ -77,33 +98,93 @@ class ManagedOptFormPropDef<V> extends FormPropDef<V> {
   factory ManagedOptFormPropDef.multiSelection({
     required String propName,
     String? description,
-    ManagedOptPropReload reloadCondition = ManagedOptPropReload.ifCriteriaChanged,
+    List<OptFormPropDef> children = const [],
+    ManagedOptPropReload reloadCondition =
+        ManagedOptPropReload.ifCriteriaChanged,
     String? nextPropName,
   }) {
     return ManagedOptFormPropDef._(
       propName: propName,
       description: description,
-      children: [],
-      selectionMode: ManagedOptSelectionMode.multi,
+      children: children,
+      selectionMode: OptSelectionMode.multi,
       reloadCondition: reloadCondition,
     );
   }
 
+  @override
   ManagedOptFormPropModel<V> createModel({
-    required ManagedOptFormPropModel? parent,
+    required OptFormPropModel? parent,
     required String propName,
   }) {
-    return selectionMode == ManagedOptSelectionMode.single
+    return selectionMode == OptSelectionMode.single
         ? ManagedOptSsFormPropModel<V>(
-      propName: propName,
-      parent: parent,
-      reloadCondition: reloadCondition,
-    )
+            propName: propName,
+            parent: parent,
+            reloadCondition: reloadCondition,
+          )
         : ManagedOptMsFormPropModel<V>(
+            propName: propName,
+            parent: parent,
+            reloadCondition: reloadCondition,
+          );
+  }
+}
+
+// *****************************************************************************
+
+/// Option property definition backed by external lookup (e.g., LOV or Autocomplete).
+/// Does not load [XData] inside [FormModel]; uses virtual ID comparison for cascade.
+class LookupOptFormPropDef<V> extends OptFormPropDef<V> {
+  LookupOptFormPropDef._({
+    required super.propName,
+    required super.description,
+    required super.children,
+    required super.selectionMode,
+  }) : super._();
+
+  factory LookupOptFormPropDef.singleSelection({
+    required String propName,
+    String? description,
+    List<OptFormPropDef> children = const [],
+    String? nextPropName,
+  }) {
+    return LookupOptFormPropDef._(
       propName: propName,
-      parent: parent,
-      reloadCondition: reloadCondition,
+      description: description,
+      children: children,
+      selectionMode: OptSelectionMode.single,
     );
+  }
+
+  factory LookupOptFormPropDef.multiSelection({
+    required String propName,
+    String? description,
+    List<OptFormPropDef> children = const [],
+    String? nextPropName,
+  }) {
+    return LookupOptFormPropDef._(
+      propName: propName,
+      description: description,
+      children: children,
+      selectionMode: OptSelectionMode.multi,
+    );
+  }
+
+  @override
+  LookupOptFormPropModel<V> createModel({
+    required OptFormPropModel? parent,
+    required String propName,
+  }) {
+    return selectionMode == OptSelectionMode.single
+        ? LookupOptSsFormPropModel<V>(
+            propName: propName,
+            parent: parent,
+          )
+        : LookupOptMsFormPropModel<V>(
+            propName: propName,
+            parent: parent,
+          );
   }
 }
 

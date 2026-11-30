@@ -215,7 +215,7 @@ class _TaskUiComponents extends _WorkNodeUiComponents {
     final bool taskContextCurrent = hasTaskContext();
 
     if (isVisible) {
-      FlutterArtist._addRecentModule(task.activity);
+      FlutterArtist.userWorkspace._addRecentModule(task.activity);
     }
 
     if (!taskContextOld && taskContextCurrent) {
@@ -246,7 +246,7 @@ class _TaskUiComponents extends _WorkNodeUiComponents {
     final bool taskContextCurrent = hasTaskContext();
 
     if (isVisible) {
-      FlutterArtist._addRecentModule(task.activity);
+      FlutterArtist.userWorkspace._addRecentModule(task.activity);
     }
 
     if (!taskContextOld && taskContextCurrent) {

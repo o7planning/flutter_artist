@@ -74,7 +74,7 @@ class FormPropView extends StatelessWidget {
                       child: Radio(
                         value:
                             (prop as ManagedOptFormPropModel).selectionMode ==
-                                ManagedOptSelectionMode.single,
+                                OptSelectionMode.single,
                         onChanged: null,
                         groupValue: true,
                       ),
@@ -93,7 +93,7 @@ class FormPropView extends StatelessWidget {
                       child: Radio(
                         value:
                             (prop as ManagedOptFormPropModel).selectionMode ==
-                                ManagedOptSelectionMode.multi,
+                                OptSelectionMode.multi,
                         onChanged: null,
                         groupValue: true,
                       ),

@@ -5,13 +5,12 @@ part of '../../core.dart';
 /// Encapsulates common lifecycle workflows driven by transactional [INIT_DATA]
 /// rather than entity item details managed by a [Shelf].
 abstract class WorkNodeFormModel<
-INIT_DATA extends Object,
-RESULT_DATA extends Object,
-FORM_PATCH extends FormPatch,
-FORM_OUTPUT extends FormOutput,
-ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
-    extends BaseFormModel<FORM_PATCH,
-        FORM_OUTPUT,
+        INIT_DATA extends Object,
+        RESULT_DATA extends Object,
+        FORM_PATCH extends FormPatch,
+        FORM_OUTPUT extends FormOutput,
+        ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
+    extends BaseFormModel<FORM_PATCH, FORM_OUTPUT,
         ADDITIONAL_FORM_RELATED_DATA> {
   Activity get activity;
 
@@ -60,12 +59,12 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
   }
 
   @override
-  OptValueWrap? _internalResolveInitialManagedOptPropValue({
+  OptValueWrap? _internalResolveInitialOptPropValue({
     required ExecutionTrace executionTrace,
-    required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptPropXData,
-    required Object? parentManagedOptPropValue,
+    required String optPropName,
+    required OptSelectionMode optSelectionMode,
+    required XData? optPropXData,
+    required Object? parentOptPropValue,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
   }) {
     final INIT_DATA? currentInitData = initData;
@@ -76,29 +75,29 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     executionTrace.addControllableCall(
       codeId: "#098200",
       caller: this,
-      methodName: "extractManagedOptPropValueFromInitData",
+      methodName: "extractOptPropValueFromInitData",
       suffixShortDesc: "",
       parameters: {
-        "managedOptPropName": managedOptPropName,
-        "parentManagedOptPropValue": parentManagedOptPropValue,
-        "managedOptSelectionMode": managedOptSelectionMode,
-        "managedOptPropXData": managedOptPropXData,
+        "optPropName": optPropName,
+        "parentOptPropValue": parentOptPropValue,
+        "optSelectionMode": optSelectionMode,
+        "optPropXData": optPropXData,
         "initData": currentInitData,
         "additionalFormRelatedData": additionalFormRelatedData,
       },
     );
-    OptValueWrap? valueWrap = extractManagedOptPropValueFromInitData(
-      managedOptPropName: managedOptPropName,
-      managedOptSelectionMode: managedOptSelectionMode,
-      managedOptPropXData: managedOptPropXData,
-      parentManagedOptPropValue: parentManagedOptPropValue,
+    OptValueWrap? valueWrap = extractOptPropValueFromInitData(
+      optPropName: optPropName,
+      optSelectionMode: optSelectionMode,
+      optPropXData: optPropXData,
+      parentOptPropValue: parentOptPropValue,
       additionalFormRelatedData: additionalFormRelatedData,
       initData: currentInitData,
     );
     if (valueWrap == null) {
       __createNullValueWrapAppError(
-        methodName: "extractManagedOptPropValueFromInitData",
-        managedOptPropName: managedOptPropName,
+        methodName: "extractOptPropValueFromInitData",
+        optPropName: optPropName,
       );
     }
     return valueWrap;
@@ -107,15 +106,15 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
   @override
   Future<XData?> _internalPerformLoadManagedOptPropXData({
     required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required Object? parentManagedOptPropValue,
+    required OptSelectionMode optSelectionMode,
+    required Object? parentOptPropValue,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
     required Object? rawDomainData,
   }) {
     return performLoadManagedOptPropXData(
       managedOptPropName: managedOptPropName,
-      managedOptSelectionMode: managedOptSelectionMode,
-      parentManagedOptPropValue: parentManagedOptPropValue,
+      optSelectionMode: optSelectionMode,
+      parentOptPropValue: parentOptPropValue,
       additionalFormRelatedData: additionalFormRelatedData,
       initData: rawDomainData as INIT_DATA?,
     );
@@ -123,7 +122,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
 
   @override
   Future<ADDITIONAL_FORM_RELATED_DATA>
-  _internalPerformLoadAdditionalFormRelatedData({
+      _internalPerformLoadAdditionalFormRelatedData({
     required Object? rawDomainData,
   }) {
     return performLoadAdditionalFormRelatedData(
@@ -135,11 +134,12 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
   // ABSTRACT CONTRACTS (User override in concrete FormModels)
   // ===========================================================================
 
+  /// Called ONLY for [ManagedOptFormPropDef]. Never called for [LookupOptFormPropDef].
   @AbstractMethodAnnotation()
   Future<XData?> performLoadManagedOptPropXData({
     required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required Object? parentManagedOptPropValue,
+    required OptSelectionMode optSelectionMode,
+    required Object? parentOptPropValue,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
     required INIT_DATA? initData,
   });
@@ -150,12 +150,14 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     required INIT_DATA initData,
   });
 
+  /// Called for ALL [OptFormPropDef] ([ManagedOptFormPropDef] and [LookupOptFormPropDef]).
+  /// [optPropXData] is non-null for [ManagedOptFormPropDef] and `null` for [LookupOptFormPropDef].
   @AbstractMethodAnnotation()
-  OptValueWrap? extractManagedOptPropValueFromInitData({
-    required String managedOptPropName,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptPropXData,
-    required Object? parentManagedOptPropValue,
+  OptValueWrap? extractOptPropValueFromInitData({
+    required String optPropName,
+    required OptSelectionMode optSelectionMode,
+    required XData? optPropXData,
+    required Object? parentOptPropValue,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
     required INIT_DATA initData,
   });

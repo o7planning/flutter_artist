@@ -1,8 +1,9 @@
 part of '../../core.dart';
 
-///
-/// [PlainFilterCriterionDef], [ManagedOptFilterCriterionDef]
-///
+/// Base class for all filter criterion definitions:
+/// - [PlainFilterCriterionDef]: Standalone scalar/value criteria without dynamic options.
+/// - [OptFilterCriterionDef]: Option-backed criteria supporting parent-child cascades,
+///   subdivided into [ManagedOptFilterCriterionDef] and [LookupOptFilterCriterionDef].
 abstract class FilterCriterionDef<V extends Object> {
   final Set<String> _tildeSuffixes = {};
 
@@ -22,8 +23,7 @@ abstract class FilterCriterionDef<V extends Object> {
     required this.description,
     required String? fieldName,
     required SimpleValConverter<V>? toFieldValue,
-  })
-      : fieldName = fieldName ?? criterionBaseName,
+  })  : fieldName = fieldName ?? criterionBaseName,
         __toFieldValue = toFieldValue {
     // Check the validity of the name:
     FilterCriterionNameObj.parse(criterionBaseName: criterionBaseName);
@@ -55,14 +55,9 @@ abstract class FilterCriterionDef<V extends Object> {
       return null;
     }
     if (baseValue is List) {
-      return baseValue.map((e) =>
-      __toFieldValue
-          .call(e)
-          .value).toList();
+      return baseValue.map((e) => __toFieldValue.call(e).value).toList();
     }
-    return __toFieldValue
-        .call(baseValue)
-        .value;
+    return __toFieldValue.call(baseValue).value;
   }
 
   void _printDebugTildeSuffixes() {
@@ -71,8 +66,8 @@ abstract class FilterCriterionDef<V extends Object> {
 
   void _printDebugTildeSuffixesCascade() {
     _printDebugTildeSuffixes();
-    if (this is ManagedOptFilterCriterionDef) {
-      ManagedOptFilterCriterionDef _this = this as ManagedOptFilterCriterionDef;
+    if (this is OptFilterCriterionDef) {
+      OptFilterCriterionDef _this = this as OptFilterCriterionDef;
       for (FilterCriterionDef childDef in _this._children) {
         childDef._printDebugTildeSuffixesCascade();
       }
@@ -82,6 +77,7 @@ abstract class FilterCriterionDef<V extends Object> {
 
 // *****************************************************************************
 
+/// Value-only standalone filter criterion definition (no option dataset, no cascade).
 class PlainFilterCriterionDef<V extends Object> extends FilterCriterionDef<V> {
   PlainFilterCriterionDef({
     required super.criterionBaseName,
@@ -105,20 +101,22 @@ class PlainFilterCriterionDef<V extends Object> extends FilterCriterionDef<V> {
 
 // *****************************************************************************
 
-class ManagedOptFilterCriterionDef<V extends Object>
+/// Base definition for option-backed filter criteria that can participate in
+/// parent-child cascade hierarchies.
+abstract class OptFilterCriterionDef<V extends Object>
     extends FilterCriterionDef<V> {
-  late final ManagedOptFilterCriterionDef? parent;
+  late final OptFilterCriterionDef? parent;
 
-  final ManagedOptSelectionMode selectionMode;
+  final OptSelectionMode selectionMode;
 
   final List<TildeCriterionConfig> tildeCriterionConfigs;
 
   // String tildeSuffix -> TildeCriterionConfig.
   final Map<String, TildeCriterionConfig> __tildeCriterionConfigMap = {};
 
-  final List<ManagedOptFilterCriterionDef> _children;
+  final List<OptFilterCriterionDef> _children;
 
-  List<ManagedOptFilterCriterionDef> get children => List.unmodifiable(_children);
+  List<OptFilterCriterionDef> get children => List.unmodifiable(_children);
 
   TildeCriterionConfig findOrCreateTildeCriterionConfig({
     required String tildeSuffix,
@@ -131,16 +129,15 @@ class ManagedOptFilterCriterionDef<V extends Object>
     return def;
   }
 
-  ManagedOptFilterCriterionDef._({
+  OptFilterCriterionDef._({
     required super.criterionBaseName,
     required super.fieldName,
     required super.toFieldValue,
     required super.description,
     required this.tildeCriterionConfigs,
-    required List<ManagedOptFilterCriterionDef> children,
+    required List<OptFilterCriterionDef> children,
     required this.selectionMode,
-  })
-      : _children = children,
+  })  : _children = [...children],
         super._() {
     for (TildeCriterionConfig config in tildeCriterionConfigs) {
       bool value1 = NameUtils.isValidTildeSuffix(config.suffix);
@@ -167,13 +164,42 @@ class ManagedOptFilterCriterionDef<V extends Object>
     }
   }
 
+  OptTildeFilterCriterionModel<V> createTildeCriterionModel({
+    required OptTildeFilterCriterionModel? parent,
+    required String tildeCriterionName,
+    required String criterionName,
+    required String tildeSuffix,
+    required DefaultSettingPolicy defaultSettingPolicy,
+    required String parentMatchSuffix,
+  });
+
+  void printDebugSuffixes() {
+    print("criterionBaseName: $criterionBaseName --> $_tildeSuffixes");
+  }
+}
+
+// *****************************************************************************
+
+/// Option filter criterion definition backed by filter-managed [XData] (e.g., dropdowns).
+class ManagedOptFilterCriterionDef<V extends Object>
+    extends OptFilterCriterionDef<V> {
+  ManagedOptFilterCriterionDef._({
+    required super.criterionBaseName,
+    required super.fieldName,
+    required super.toFieldValue,
+    required super.description,
+    required super.tildeCriterionConfigs,
+    required super.children,
+    required super.selectionMode,
+  }) : super._();
+
   factory ManagedOptFilterCriterionDef.singleSelection({
     required String criterionBaseName,
     String? description,
     required String? fieldName,
     required SimpleValConverter<V>? toFieldValue,
     List<TildeCriterionConfig> tildeCriterionConfigs = const [],
-    List<ManagedOptFilterCriterionDef> children = const [],
+    List<OptFilterCriterionDef> children = const [],
   }) {
     return ManagedOptFilterCriterionDef._(
       criterionBaseName: criterionBaseName,
@@ -182,7 +208,7 @@ class ManagedOptFilterCriterionDef<V extends Object>
       description: description,
       tildeCriterionConfigs: tildeCriterionConfigs,
       children: children,
-      selectionMode: ManagedOptSelectionMode.single,
+      selectionMode: OptSelectionMode.single,
     );
   }
 
@@ -192,49 +218,132 @@ class ManagedOptFilterCriterionDef<V extends Object>
     required String? fieldName,
     required SimpleValConverter<V>? toFieldValue,
     List<TildeCriterionConfig> tildeCriterionConfigs = const [],
+    List<OptFilterCriterionDef> children = const [],
   }) {
     return ManagedOptFilterCriterionDef._(
       criterionBaseName: criterionBaseName,
       fieldName: fieldName,
       toFieldValue: toFieldValue,
       description: description,
-      children: [],
-      selectionMode: ManagedOptSelectionMode.multi,
+      children: children,
+      selectionMode: OptSelectionMode.multi,
       tildeCriterionConfigs: tildeCriterionConfigs,
     );
   }
 
+  @override
   ManagedOptTildeFilterCriterionModel<V> createTildeCriterionModel({
-    required ManagedOptTildeFilterCriterionModel? parent,
+    required OptTildeFilterCriterionModel? parent,
     required String tildeCriterionName,
     required String criterionName,
     required String tildeSuffix,
     required DefaultSettingPolicy defaultSettingPolicy,
     required String parentMatchSuffix,
   }) {
-    return selectionMode == ManagedOptSelectionMode.single
+    return selectionMode == OptSelectionMode.single
         ? ManagedOptSsTildeFilterCriterionModel<V>(
-      tildeCriterionName: tildeCriterionName,
-      criterionName: criterionName,
-      tildeSuffix: tildeSuffix,
-      defaultSettingPolicy: defaultSettingPolicy,
-      parentMatchSuffix: parentMatchSuffix,
-      parent: parent,
-    )
+            tildeCriterionName: tildeCriterionName,
+            criterionName: criterionName,
+            tildeSuffix: tildeSuffix,
+            defaultSettingPolicy: defaultSettingPolicy,
+            parentMatchSuffix: parentMatchSuffix,
+            parent: parent,
+          )
         : ManagedOptMsTildeFilterCriterionModel<V>(
-      tildeCriterionName: tildeCriterionName,
-      criterionName: criterionName,
-      tildeSuffix: tildeSuffix,
-      defaultSettingPolicy: defaultSettingPolicy,
-      parentMatchSuffix: parentMatchSuffix,
-      parent: parent,
+            tildeCriterionName: tildeCriterionName,
+            criterionName: criterionName,
+            tildeSuffix: tildeSuffix,
+            defaultSettingPolicy: defaultSettingPolicy,
+            parentMatchSuffix: parentMatchSuffix,
+            parent: parent,
+          );
+  }
+}
+
+// *****************************************************************************
+
+/// Option filter criterion definition backed by external lookup (e.g., LOV or Autocomplete).
+/// Does not load [XData] inside [FilterModel]; uses virtual ID comparison for cascade.
+class LookupOptFilterCriterionDef<V extends Object>
+    extends OptFilterCriterionDef<V> {
+  LookupOptFilterCriterionDef._({
+    required super.criterionBaseName,
+    required super.fieldName,
+    required super.toFieldValue,
+    required super.description,
+    required super.tildeCriterionConfigs,
+    required super.children,
+    required super.selectionMode,
+  }) : super._();
+
+  factory LookupOptFilterCriterionDef.singleSelection({
+    required String criterionBaseName,
+    String? description,
+    required String? fieldName,
+    required SimpleValConverter<V>? toFieldValue,
+    List<TildeCriterionConfig> tildeCriterionConfigs = const [],
+    List<OptFilterCriterionDef> children = const [],
+  }) {
+    return LookupOptFilterCriterionDef._(
+      criterionBaseName: criterionBaseName,
+      fieldName: fieldName,
+      toFieldValue: toFieldValue,
+      description: description,
+      tildeCriterionConfigs: tildeCriterionConfigs,
+      children: children,
+      selectionMode: OptSelectionMode.single,
     );
   }
 
-  void printDebugSuffixes() {
-    print("criterionBaseName: $criterionBaseName --> $_tildeSuffixes");
+  factory LookupOptFilterCriterionDef.multiSelection({
+    required String criterionBaseName,
+    String? description,
+    required String? fieldName,
+    required SimpleValConverter<V>? toFieldValue,
+    List<TildeCriterionConfig> tildeCriterionConfigs = const [],
+    List<OptFilterCriterionDef> children = const [],
+  }) {
+    return LookupOptFilterCriterionDef._(
+      criterionBaseName: criterionBaseName,
+      fieldName: fieldName,
+      toFieldValue: toFieldValue,
+      description: description,
+      tildeCriterionConfigs: tildeCriterionConfigs,
+      children: children,
+      selectionMode: OptSelectionMode.multi,
+    );
+  }
+
+  @override
+  LookupOptTildeFilterCriterionModel<V> createTildeCriterionModel({
+    required OptTildeFilterCriterionModel? parent,
+    required String tildeCriterionName,
+    required String criterionName,
+    required String tildeSuffix,
+    required DefaultSettingPolicy defaultSettingPolicy,
+    required String parentMatchSuffix,
+  }) {
+    return selectionMode == OptSelectionMode.single
+        ? LookupOptSsTildeFilterCriterionModel<V>(
+            tildeCriterionName: tildeCriterionName,
+            criterionName: criterionName,
+            tildeSuffix: tildeSuffix,
+            defaultSettingPolicy: defaultSettingPolicy,
+            parentMatchSuffix: parentMatchSuffix,
+            parent: parent,
+          )
+        : LookupOptMsTildeFilterCriterionModel<V>(
+            tildeCriterionName: tildeCriterionName,
+            criterionName: criterionName,
+            tildeSuffix: tildeSuffix,
+            defaultSettingPolicy: defaultSettingPolicy,
+            parentMatchSuffix: parentMatchSuffix,
+            parent: parent,
+          );
   }
 }
+
+// *****************************************************************************
 
 class CalculatedCriterionDef<V extends Object> extends FilterCriterionDef<V> {
   final V Function() calculate;

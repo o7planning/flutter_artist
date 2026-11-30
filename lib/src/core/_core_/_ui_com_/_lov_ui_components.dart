@@ -285,7 +285,7 @@ class _LovUiComponents extends _UiComponents {
     final bool lovContextCurrent = hasLovContext();
 
     if (isVisible) {
-      FlutterArtist._addRecentModule(lovModel.shelf);
+      FlutterArtist.userWorkspace._addRecentModule(lovModel.shelf);
     }
 
     if (!lovContextOld && lovContextCurrent) {
@@ -313,7 +313,7 @@ class _LovUiComponents extends _UiComponents {
     );
 
     if (isVisible) {
-      FlutterArtist._addRecentModule(lovModel.shelf);
+      FlutterArtist.userWorkspace._addRecentModule(lovModel.shelf);
     }
   }
 
@@ -334,7 +334,7 @@ class _LovUiComponents extends _UiComponents {
     );
 
     if (isVisible) {
-      FlutterArtist._addRecentModule(lovModel.shelf);
+      FlutterArtist.userWorkspace._addRecentModule(lovModel.shelf);
     }
   }
 

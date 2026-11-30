@@ -1,7 +1,6 @@
 part of '../../../core.dart';
 
-abstract class ManagedOptFormPropModel<V> extends FormPropModel<V> {
-  final ManagedOptFormPropModel? parent;
+abstract class ManagedOptFormPropModel<V> extends OptFormPropModel<V> {
   final ManagedOptPropReload reloadCondition;
 
   bool _markToReload = false;
@@ -10,7 +9,7 @@ abstract class ManagedOptFormPropModel<V> extends FormPropModel<V> {
   int get loadCount => _loadCount;
 
   ///
-  /// In most cases this value is [ManagedOptSelectionMode.single].
+  /// In most cases this value is [OptSelectionMode.single].
   /// For example a Dropdown that only allows selection of one element.
   ///
   /// IMPORTANT:
@@ -18,20 +17,14 @@ abstract class ManagedOptFormPropModel<V> extends FormPropModel<V> {
   /// Make sure you set the appropriate value for this property, otherwise an error will occur.
   /// For example: An error occurs when the library tries to set multiple selection values for the Dropdown.
   ///
-  final ManagedOptSelectionMode selectionMode;
-  final List<ManagedOptFormPropModel> _children = [];
-
-  bool get isRoot => parent == null;
-
-  List<ManagedOptFormPropModel> get children => List.unmodifiable(_children);
-
   ManagedOptFormPropModel._({
-    required this.parent,
+    required super.parent,
     required super.propName,
     required this.reloadCondition,
-    required this.selectionMode,
+    required super.selectionMode,
   });
 
+  @override
   void _updateTempValueCascade({
     required Map<String, dynamic> updateValues,
   }) {
@@ -44,7 +37,7 @@ abstract class ManagedOptFormPropModel<V> extends FormPropModel<V> {
       //
       bool isSame;
       if (_tempCurrentXData != null) {
-        if (selectionMode == ManagedOptSelectionMode.single) {
+        if (selectionMode == OptSelectionMode.single) {
           isSame = _tempCurrentXData!.isSame(
             item1: oldValue,
             item2: newValue,
@@ -60,7 +53,7 @@ abstract class ManagedOptFormPropModel<V> extends FormPropModel<V> {
       }
       //
       if (_tempCurrentXData == null || newValue == null || !isSame) {
-        for (ManagedOptFormPropModel childItem in _children) {
+        for (OptFormPropModel childItem in _children) {
           childItem._tempCurrentXData = null;
           updateValues[childItem.propName] = null;
           childItem._markTempDirty = true;
@@ -68,19 +61,10 @@ abstract class ManagedOptFormPropModel<V> extends FormPropModel<V> {
       }
     }
     //
-    for (ManagedOptFormPropModel childItem in _children) {
+    for (OptFormPropModel childItem in _children) {
       childItem._updateTempValueCascade(
         updateValues: updateValues,
       );
-    }
-  }
-
-  void _printTempInfoCascade({required int indentFactor}) {
-    print(
-        "${("- - - " *
-            indentFactor)} $propName >>> UpdateVal: $_candidateUpdateValue >>> tempCurrentXData: $_tempCurrentXData");
-    for (var child in _children) {
-      child._printTempInfoCascade(indentFactor: indentFactor + 1);
     }
   }
 }

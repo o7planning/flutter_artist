@@ -43,6 +43,9 @@ class _BlockPaginationState extends _ContextProviderViewState<BlockPagination> {
   }
 
   @override
+  Block? get featureModel => widget.block;
+
+  @override
   BlockViewContext? get blockViewContext => null;
 
   @override

@@ -12,7 +12,7 @@ class ManagedOptMsTildeFilterCriterionModel<V>
     required super.tildeSuffix,
     required super.defaultSettingPolicy,
     required super.parentMatchSuffix,
-  }) : super._(selectionMode: ManagedOptSelectionMode.multi, children: const []);
+  }) : super._(selectionMode: OptSelectionMode.multi, children: const []);
 
   void __checkValue(dynamic value) {
     if (value == null) {

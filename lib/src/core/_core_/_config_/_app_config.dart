@@ -23,6 +23,10 @@ class EffectiveAppConfig {
   final FlutterArtistLoginLogoutAdapter _loginLogoutAdapter;
   final FlutterArtistNotificationAdapter? _notificationAdapter;
   final FlutterArtistGlobalDataAdapter _globalDataAdapter;
+  final FlutterArtistAppCatalogAdapter _appCatalogAdapter;
+  final FlutterArtistUiAdapter? _uiAdapter;
+
+  FlutterArtistUiAdapter? get uiAdapter => _uiAdapter;
 
   // Private constructor so only the framework can instantiate it
   EffectiveAppConfig._({
@@ -45,15 +49,18 @@ class EffectiveAppConfig {
     required FlutterArtistLoginLogoutAdapter loginLogoutAdapter,
     required FlutterArtistNotificationAdapter? notificationAdapter,
     required FlutterArtistGlobalDataAdapter globalDataAdapter,
-  })
-      : _updateLocale = updateLocale,
+    required FlutterArtistAppCatalogAdapter appCatalogAdapter,
+    required FlutterArtistUiAdapter? uiAdapter,
+  })  : _updateLocale = updateLocale,
         _registerActivities = registerActivities,
         _registerShelves = registerShelves,
         _showDebugNetworkInspector = showDebugNetworkInspector,
         _overlayAdapter = overlayAdapter,
         _loginLogoutAdapter = loginLogoutAdapter,
         _notificationAdapter = notificationAdapter,
-        _globalDataAdapter = globalDataAdapter;
+        _globalDataAdapter = globalDataAdapter,
+        _appCatalogAdapter = appCatalogAdapter,
+        _uiAdapter = uiAdapter;
 
   /// Factory to capture and freeze the configuration state at startup.
   factory EffectiveAppConfig.fromConfiguration(AppConfiguration config) {
@@ -61,7 +68,7 @@ class EffectiveAppConfig {
       appName: config.appName,
       // Deep copy or freeze the list to prevent external mutations
       authorizedSessionEstablishers:
-      Set.unmodifiable(config.authorizedSessionEstablishers()),
+          Set.unmodifiable(config.authorizedSessionEstablishers()),
       projectionFamilies: List.unmodifiable(config.projectionFamilies()),
       additionalThemes: List.unmodifiable(config.additionalThemes()),
       garbageCollectionInterval: config.garbageCollectionInterval,
@@ -79,6 +86,8 @@ class EffectiveAppConfig {
       loginLogoutAdapter: config.loginLogoutAdapter,
       notificationAdapter: config.notificationAdapter,
       globalDataAdapter: config.globalDataAdapter,
+      appCatalogAdapter: config.appCatalogAdapter,
+      uiAdapter: config.uiAdapter,
     );
   }
 

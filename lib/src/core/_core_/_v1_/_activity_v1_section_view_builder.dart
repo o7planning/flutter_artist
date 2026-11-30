@@ -56,6 +56,9 @@ class _ActivitySectionViewBuilderState
   }
 
   @override
+  FeatureModel? get featureModel => null;
+
+  @override
   BlockViewContext? get blockViewContext => null;
 
   @override
