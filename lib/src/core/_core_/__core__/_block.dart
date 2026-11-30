@@ -79,6 +79,7 @@ abstract class Block<
         > extends _Core
     implements
         DatasetModel<ID, ITEM>,
+        PrimaryFeatureModel,
         FormHost,
         MnemonicScope,
         ClassDefViewable {
@@ -98,7 +99,18 @@ abstract class Block<
   @override
   late final Shelf shelf;
 
+  @override
   Shelf get module => shelf;
+
+  @override
+  Block<
+      ID, //
+      ITEM,
+      ITEM_DETAIL,
+      FILTER_PATCH,
+      FILTER_CRITERIA,
+      CREATION_PRESET,
+      FORM_PATCH> get primaryModel => this;
 
   bool __isQuerying = false;
 
@@ -6614,6 +6626,25 @@ abstract class Block<
           block: this,
         );
       },
+    );
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+  // ***************************************************************************
+
+  @override
+  Widget buildDebugStateView({
+    required bool vertical,
+    bool showTitle = true,
+  }) {
+    return DebugBlockStateView(
+      block: this,
+      vertical: vertical,
+      showTitle: showTitle,
+      debugBlockOptions: const DebugBlockOptions(),
+      debugFormOptions: const DebugFormOptions(),
+      debugPaginationOptions: const DebugPaginationOptions(),
     );
   }
 

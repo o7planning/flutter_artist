@@ -17,15 +17,6 @@ class _Storage extends _StorageCore {
   // ***************************************************************************
   // ***************************************************************************
 
-  @override
-  void collectGarbage() {
-    super.collectGarbage();
-    desk._collectGarbage();
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
   void _init({
     required ExecutionTrace executionTrace,
     required EffectiveAppConfig appConfig,

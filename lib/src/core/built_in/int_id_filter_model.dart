@@ -14,7 +14,7 @@ class IntIdFilterModel
         plainCriterionDefs: [
           PlainFilterCriterionDef<int>(criterionBaseName: 'id'),
         ],
-        managedOptCriterionDefs: [],
+        optCriterionDefs: [],
       ),
       conditionStructure: FilterConditionStructure(
         connector: FilterConnector.and,
@@ -32,19 +32,19 @@ class IntIdFilterModel
   Future<XData?> performLoadManagedOptTildeCriterionXData({
     required String managedOptTildeCriterionName,
     required String managedOptCriterionBaseName,
-    required Object? parentManagedOptTildeCriterionValue,
-    required ManagedOptSelectionMode managedOptSelectionMode,
+    required Object? parentOptTildeCriterionValue,
+    required OptSelectionMode optSelectionMode,
   }) async {
     return null;
   }
 
   @override
-  OptValueWrap? extractPatchValueForManagedOptTildeCriterion({
-    required String managedOptTildeCriterionName,
-    required String managedOptCriterionBaseName,
-    required Object? parentManagedOptTildeCriterionValue,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptTildeCriterionXData,
+  OptValueWrap? extractPatchValueForOptTildeCriterion({
+    required String optTildeCriterionName,
+    required String optCriterionBaseName,
+    required Object? parentOptTildeCriterionValue,
+    required OptSelectionMode optSelectionMode,
+    required XData? optTildeCriterionXData,
     required IntIdFilterPatch filterPatch,
   }) {
     return null;
@@ -60,12 +60,12 @@ class IntIdFilterModel
   }
 
   @override
-  OptValueWrap? specifyDefaultValueForManagedOptTildeCriterion({
-    required String managedOptTildeCriterionName,
-    required String managedOptCriterionBaseName,
-    required Object? parentManagedOptTildeCriterionValue,
-    required ManagedOptSelectionMode managedOptSelectionMode,
-    required XData managedOptTildeCriterionXData,
+  OptValueWrap? specifyDefaultValueForOptTildeCriterion({
+    required String optTildeCriterionName,
+    required String optCriterionBaseName,
+    required Object? parentOptTildeCriterionValue,
+    required XData? optTildeCriterionXData,
+    required OptSelectionMode optSelectionMode,
   }) {
     return null;
   }

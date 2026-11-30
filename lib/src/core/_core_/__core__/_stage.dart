@@ -16,7 +16,7 @@ abstract class Stage<
     INIT_DATA, //
     RESULT_DATA,
     FORM_PATCH,
-    FORM_OUTPUT> implements FormHost, ClassDefViewable {
+    FORM_OUTPUT> implements FeatureModel, FormHost, ClassDefViewable {
   @override
   Map<String, Type> getGenericsInfoMap() {
     return {
@@ -37,8 +37,6 @@ abstract class Stage<
 
   late final debug = _StageDebugInfo(stage: this);
 
-  late final Prozess<STAGE_ENUM, ProzessInitData, PROZESS_CONTEXT_DATA> prozess;
-
   late final ui = _StageUiComponents(stage: this);
 
   @override
@@ -46,6 +44,17 @@ abstract class Stage<
 
   @override
   Activity get activity => prozess.activity;
+
+  late final Prozess<
+      STAGE_ENUM, //
+      ProzessInitData,
+      PROZESS_CONTEXT_DATA> prozess;
+
+  @override
+  Prozess<
+      STAGE_ENUM, //
+      ProzessInitData,
+      PROZESS_CONTEXT_DATA> get primaryModel => prozess;
 
   StageRouteStatus _stageRouteStatus = StageRouteStatus.unreached;
 

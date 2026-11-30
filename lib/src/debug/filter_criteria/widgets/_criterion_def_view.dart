@@ -89,7 +89,7 @@ class FilterCriterionDefView extends StatelessWidget {
     final colorScheme = Theme
         .of(context)
         .colorScheme;
-    final isMulti = def.selectionMode == ManagedOptSelectionMode.multi;
+    final isMulti = def.selectionMode == OptSelectionMode.multi;
 
     return Row(
       children: [

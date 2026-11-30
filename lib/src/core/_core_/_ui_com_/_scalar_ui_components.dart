@@ -311,7 +311,7 @@ class _ScalarUiComponents extends _UiComponents {
     );
     //
     if (isVisible) {
-      FlutterArtist._addRecentModule(scalar.shelf);
+      FlutterArtist.userWorkspace._addRecentModule(scalar.shelf);
     }
     //
     if (!scalarContextOld && scalarContextCurrent) {
@@ -351,7 +351,7 @@ class _ScalarUiComponents extends _UiComponents {
     hasScalarContext(includeDescendants: true);
 
     if (isVisible) {
-      FlutterArtist._addRecentModule(scalar.shelf);
+      FlutterArtist.userWorkspace._addRecentModule(scalar.shelf);
     }
 
     if (!scalarContextOld && scalarContextCurrent) {

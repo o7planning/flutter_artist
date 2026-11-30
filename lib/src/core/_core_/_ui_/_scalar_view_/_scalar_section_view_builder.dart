@@ -46,6 +46,11 @@ class _ScalarSectionViewBuilderState
     return widget.scalar.name;
   }
 
+
+  @override
+  Scalar? get featureModel => widget.scalar;
+
+
   @override
   BlockViewContext? get blockViewContext => null;
 

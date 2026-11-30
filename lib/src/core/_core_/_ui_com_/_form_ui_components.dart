@@ -229,7 +229,7 @@ class _FormUiComponents extends _UiComponents {
     }
 
     if (isVisible) {
-      FlutterArtist._addRecentModule(formModel.module);
+      FlutterArtist.userWorkspace._addRecentModule(formModel.module);
     }
   }
 

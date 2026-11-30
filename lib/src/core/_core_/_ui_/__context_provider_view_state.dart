@@ -21,6 +21,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
     implements
         IContextProviderViewState {
   String? __modelRouteName;
+
   FaRouteData? __faRoute;
 
   FaRouteData? get faRoute => __faRoute;
@@ -38,6 +39,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
       if (modalRoute.settings.arguments is FaRouteData) {
         final data = modalRoute.settings.arguments as FaRouteData;
         __faRoute = data;
+        _getRelatedModule()?._addVisitedRouteKey(data.route.path);
         // IMPORTANT:
         if (provideBlockItemsContext || provideScalarValueContext) {
           FlutterArtist._removeCommonRouteKey(data.key);
@@ -47,6 +49,8 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
       }
     }
   }
+
+  FeatureModel? get featureModel;
 
   @override
   ShowMode showMode = ShowMode.production;
@@ -98,7 +102,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
   bool isContextKind(ContextKind? contextKind) {
     switch (contextKind) {
       case null:
-      // Do not change!
+        // Do not change!
         return true;
       case ContextKind.scalarValue:
         return provideScalarValueContext;
@@ -179,6 +183,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
       mouseFocusPolicy: widget.config.mouseFocusPolicy,
       onKeyEvent: widget.config.enableKeyboardNavigation ? onKeyEvent : null,
       regionInfo: regionInfo,
+      featureModel: featureModel,
       child: content,
     );
   }
@@ -190,7 +195,8 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
   }
 
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-      BuildContext context,);
+    BuildContext context,
+  );
 
   String getDebugLabel();
 
@@ -235,8 +241,8 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
     return showMode == ShowMode.production
         ? __buildContentInternal(context)
         : _DevContainer(
-      child: __buildContentInternal(context),
-    );
+            child: __buildContentInternal(context),
+          );
   }
 
   FeatureModule? _getRelatedModule();
@@ -294,7 +300,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
         DebugPrinter.printDebug(
           DebugCat.routeAware,
           ' ---->  [RouteAware] ---------> didChangeDependencies (+): $__modelRouteName'
-              ' ---->  ${getClassNameWithoutGenerics(widget)}',
+          ' ---->  ${getClassNameWithoutGenerics(widget)}',
         );
       } else {
         if (modalRoute is! DialogRoute) {
@@ -303,7 +309,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
           DebugPrinter.printDebug(
             DebugCat.routeAware,
             ' ---->  [RouteAware] ---------> didChangeDependencies (-): $__modelRouteName'
-                ' ---->  ${getClassNameWithoutGenerics(widget)}',
+            ' ---->  ${getClassNameWithoutGenerics(widget)}',
           );
         }
       }
@@ -315,7 +321,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
     DebugPrinter.printDebug(
       DebugCat.routeAware,
       ' ---->  [RouteAware] ---------> unsubscribe: $__modelRouteName'
-          ' ---->  ${getClassNameWithoutGenerics(widget)}',
+      ' ---->  ${getClassNameWithoutGenerics(widget)}',
     );
     //
     FlutterArtist.navigatorObserver.unsubscribe(this);
@@ -348,7 +354,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
     DebugPrinter.printDebug(
       DebugCat.routeAware,
       ' ---->  [RouteAware] ---------> didPush: ${modalRoute?.settings.name}'
-          ' ---->  ${getClassNameWithoutGenerics(widget)}',
+      ' ---->  ${getClassNameWithoutGenerics(widget)}',
     );
   }
 
@@ -362,7 +368,7 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
     DebugPrinter.printDebug(
       DebugCat.routeAware,
       ' ---->  [RouteAware] ---------> didPop: ${modalRoute?.settings.name}'
-          ' ---->  ${getClassNameWithoutGenerics(widget)}',
+      ' ---->  ${getClassNameWithoutGenerics(widget)}',
     );
   }
 
@@ -373,11 +379,8 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
     //
     DebugPrinter.printDebug(
       DebugCat.routeAware,
-      ' ---->  [RouteAware] ---------> didPushNext: ${ModalRoute
-          .of(context)
-          ?.settings
-          .name}'
-          ' ---->  ${getClassNameWithoutGenerics(widget)}',
+      ' ---->  [RouteAware] ---------> didPushNext: ${ModalRoute.of(context)?.settings.name}'
+      ' ---->  ${getClassNameWithoutGenerics(widget)}',
     );
   }
 
@@ -388,11 +391,8 @@ abstract class _ContextProviderViewState<W extends _ContextProviderView>
     //
     DebugPrinter.printDebug(
       DebugCat.routeAware,
-      ' ---->  [RouteAware] ---------> didPopNext: ${ModalRoute
-          .of(context)
-          ?.settings
-          .name}'
-          ' ---->  ${getClassNameWithoutGenerics(widget)}',
+      ' ---->  [RouteAware] ---------> didPopNext: ${ModalRoute.of(context)?.settings.name}'
+      ' ---->  ${getClassNameWithoutGenerics(widget)}',
     );
   }
 }

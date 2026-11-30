@@ -4,14 +4,14 @@ enum FilterErrorMethod {
   // OLD: specifyDefaultPlainCriterion Values
   specifyDefaultValuesForPlainTildeCriteria,
 
-  // OLD: specifyDefaultValueForManagedOptTildeCriterion
-  specifyDefaultValueForManagedOptTildeCriterion,
+  // OLD: specifyDefaultValueForOptTildeCriterion
+  specifyDefaultValueForOptTildeCriterion,
 
   // OLD: getPlainCriterionValuesFromFilterPatch
   extractPatchValuesForPlainTildeCriteria,
 
   // OLD: getManagedOptCriterionValueFromFilterPatch
-  extractPatchValueForManagedOptTildeCriterion,
+  extractPatchValueForOptTildeCriterion,
   createNewFilterCriteria,
   performLoadManagedOptTildeCriterionXData,
   //

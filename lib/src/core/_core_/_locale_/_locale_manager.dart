@@ -11,8 +11,7 @@ class LocaleManager extends _Core {
   LocaleManager._({
     required GlobalsManager globalsManager,
     required FlutterArtistLocaleAdapter localeAdapter,
-  })
-      : _globalsManager = globalsManager,
+  })  : _globalsManager = globalsManager,
         _localeAdapter = localeAdapter;
 
   /// Exposes the core localized asset dictionary loader delegate infrastructure.
@@ -28,6 +27,11 @@ class LocaleManager extends _Core {
     if (localeCode == null) {
       return null;
     }
+    // Before runApp mounts the widget tree, FlutterArtistCore.context has no
+    // WidgetsApp ancestor yet, so parse directly without triggering an exception.
+    if (!FlutterArtistCore.hasContext) {
+      return LocaleUtils.fromCode(localeCode);
+    }
     try {
       // @supportedLocales: Error if BuildContext not ready.
       for (Locale locale in supportedLocales) {
@@ -37,7 +41,7 @@ class LocaleManager extends _Core {
     } catch (e) {
       return LocaleUtils.fromCode(localeCode);
     }
-    return null;
+    return LocaleUtils.fromCode(localeCode);
   }
 
   /// A customizable profile comparator layout configuration.
@@ -55,9 +59,7 @@ class LocaleManager extends _Core {
     if (targets.isEmpty) return const [];
 
     final List<LocaleProfile> compiled = [];
-    final Map<String, String>? englishLocaleMap = LocaleNames
-        .of(context)
-        ?.data;
+    final Map<String, String>? englishLocaleMap = LocaleNames.of(context)?.data;
 
     for (Locale locale in targets) {
       final String lookupKey = locale.toString();
@@ -169,8 +171,10 @@ class LocaleManager extends _Core {
         "locale": localeValue,
       },
     );
-    FaIsarStorage.saveSettings(
-        userId: loggedInUser.userName, locale: localeValue);
+    await FaIsarStorage.saveSettings(
+      userId: loggedInUser.userName,
+      locale: localeValue,
+    );
   }
 
   Future<void> _updateLocale({

@@ -126,7 +126,7 @@ class TildeFilterCriterionView extends StatelessWidget {
 
   Widget _buildSelectionTypeRow(
       BuildContext context, ManagedOptTildeFilterCriterionModel def) {
-    final isMulti = def.selectionMode == ManagedOptSelectionMode.multi;
+    final isMulti = def.selectionMode == OptSelectionMode.multi;
     return Row(
       children: [
         _buildSelectionBadge(

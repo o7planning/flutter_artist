@@ -88,7 +88,7 @@ abstract class _Core {
     }
     //
     final LogEntry logEntry = FlutterArtist.logger.addWarning(
-      shelfName: FlutterArtist.storage._getShelfName(shelf.runtimeType),
+      moduleName: FlutterArtist.storage._getShelfName(shelf.runtimeType),
       methodName: methodName,
       warningMessage: msg,
       stackTrace: null,
@@ -192,6 +192,45 @@ abstract class _Core {
   // ***************************************************************************
   // ***************************************************************************
 
+  LogEntry _addErrorToLogger({
+    required FeatureModule? module,
+    required String errorMessage,
+    required List<String>? errorDetails,
+    required StackTrace? stackTrace,
+    required TipDocument? tipDocument,
+  }) {
+    final LogEntry logEntry = FlutterArtist.logger.addError(
+      moduleName: module?.name,
+      methodName: null,
+      errorMessage: errorMessage,
+      errorDetails: errorDetails,
+      stackTrace: stackTrace,
+      tipDocument: tipDocument,
+    );
+    return logEntry;
+  }
+
+  LogEntry _addWarningToLogger({
+    required FeatureModule? module,
+    required String warningMessage,
+    required List<String>? warningDetails,
+    required StackTrace? stackTrace,
+    required TipDocument? tipDocument,
+  }) {
+    final LogEntry logEntry = FlutterArtist.logger.addWarning(
+      moduleName: module?.name,
+      methodName: null,
+      warningMessage: warningMessage,
+      warningDetails: warningDetails,
+      stackTrace: stackTrace,
+      tipDocument: tipDocument,
+    );
+    return logEntry;
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
   ErrorInfo? _addErrorLogActionable({
     required ExecutionTrace executionTrace,
     required String traceStepCodeId,
@@ -202,9 +241,8 @@ abstract class _Core {
     required TipDocument? tipDocument,
   }) {
     if (!actionableFalse.yes) {
-      final LogEntry logEntry = FlutterArtist.logger.addError(
-        moduleName: module?.name,
-        methodName: null,
+      final LogEntry logEntry = _addErrorToLogger(
+        module: module,
         errorMessage: actionableFalse.message!,
         errorDetails: actionableFalse.details,
         stackTrace: actionableFalse.errorInfo?.stackTrace,
@@ -252,6 +290,21 @@ abstract class _Core {
     FlutterArtist.appConfig._overlayAdapter.showWarningSnackBar(
       message: message,
       details: null,
+    );
+  }
+
+  Future<void> showErrorDialog({
+    required String htmlContent,
+  }) async {
+    if (FlutterArtist.testCaseMode) {
+      // return;
+    }
+    await FaDetailDialog.show(
+      context: FlutterArtistCore.context,
+      title: 'Catalog Configuration Warning',
+      icon: Icons.warning_amber_rounded,
+      accentColor: Colors.amber.shade800,
+      content: htmlContent,
     );
   }
 
