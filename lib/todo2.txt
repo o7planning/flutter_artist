@@ -29,13 +29,7 @@ Bookmark: Nâng cấp trải nghiệm kiểu Oracle Forms (FlutterArtist)
 
     Visual Mnemonic Badge / Hint (Chi tiết cách làm không cần sửa text của Button):
 
-        Vì child bên trong MnemonicControl do người dùng tự quyết định (ElevatedButton, IconButton, InkWell...)
-         nên ta không can thiệp vào Text bên trong, mà dùng Overlay Badge góc trên-phải ngay trên
-         MnemonicControl (tương tự lớp phủ indicator của _FocusableViewRegion):
 
-            Chế độ Hold-to-Peek (nhấn giữ Cmd + Shift hoặc Ctrl + Shift khoảng 300ms): Toàn bộ các MnemonicControl
-            đang active trên tầng hiển thị hiện tại đồng loạt bật một badge nhỏ (ví dụ chữ A, B, C nền tối chữ sáng)
-            ở góc nút; thả phím modifier ra là badge tự biến mất—giao diện bình thường vẫn sạch trơn 100%.
 
             Auto-Tooltip bổ sung: Nếu MnemonicControl phát hiện widget con có Tooltip (hoặc tự bọc thêm nếu người dùng cấu hình),
             tự nối hậu tố (⌘ + Shift + A) / (Ctrl + Shift + A) vào cuối tooltip.

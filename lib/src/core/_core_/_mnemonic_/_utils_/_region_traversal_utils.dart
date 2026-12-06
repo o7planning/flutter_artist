@@ -12,18 +12,18 @@ class RegionTraversalUtils {
   /// the first (or last) eligible region. Returns `true` if focus was moved.
   static bool cycleRegion({required bool forward}) {
     final List<_FocusableViewRegionState> regions =
-        _RegionDispatcher.getActiveRouteRegions();
+    _RegionDispatcher.getActiveRouteRegions();
     if (regions.isEmpty) {
       return false;
     }
 
     final int currentIndex =
-        regions.indexWhere((region) => region.hasRegionFocus);
+    regions.indexWhere((region) => region.hasRegionFocus);
 
     // Rescue focus into FlutterArtist if focus is currently outside all managed regions.
     if (currentIndex == -1) {
       final _FocusableViewRegionState entryRegion =
-          forward ? regions.first : regions.last;
+      forward ? regions.first : regions.last;
       entryRegion.requestRegionFocus();
       return true;
     }
@@ -44,7 +44,7 @@ class RegionTraversalUtils {
   /// FlutterArtist region currently holds focus.
   static void ensureInitialFocusOnCurrentRoute() {
     final List<_FocusableViewRegionState> regions =
-        _RegionDispatcher.getActiveRouteRegions();
+    _RegionDispatcher.getActiveRouteRegions();
     if (regions.isEmpty) return;
 
     final bool alreadyFocused = regions.any((region) => region.hasRegionFocus);
