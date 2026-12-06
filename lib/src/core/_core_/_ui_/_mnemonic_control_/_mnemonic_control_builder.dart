@@ -1,10 +1,10 @@
 part of '../../core.dart';
 
-
 /// Builder widget extending [_ContextProviderView] so [MnemonicControl] is
 /// observed by [_FlutterArtistNavigatorObserver] alongside other views.
 class MnemonicControlBuilder extends _ContextProviderView {
   final String mnemonicKey;
+  final String? tooltip;
   final Widget Function() build;
 
   @override
@@ -15,6 +15,7 @@ class MnemonicControlBuilder extends _ContextProviderView {
     required super.ownerClassInstance,
     required super.description,
     required this.mnemonicKey,
+    this.tooltip,
     required this.build,
     MnemonicControlConfig? config,
   }) : config = config ?? const MnemonicControlConfig();
@@ -35,6 +36,10 @@ class _MnemonicControlBuilderState
   bool _pulseEnabled = false;
   int? _conflictChoiceIndex;
   FaMnemonicRegistry? _listenedRegistry;
+
+  bool _hasDescendantTooltip = false;
+  String? _cachedAutoTooltipLabel;
+  bool _descendantInspectionScheduled = false;
 
   late final AnimationController _pulseController;
   late final Animation<double> _pulseOpacity;
@@ -60,7 +65,8 @@ class _MnemonicControlBuilderState
 
   void _onConflictBadgesChanged() {
     if (!mounted) return;
-    final int? assignedIndex = _listenedRegistry?.conflictBadgesNotifier.value[this];
+    final int? assignedIndex =
+        _listenedRegistry?.conflictBadgesNotifier.value[this];
     if (_conflictChoiceIndex == assignedIndex) return;
 
     if (assignedIndex != null && _showPulseHighlight) {
@@ -98,6 +104,95 @@ class _MnemonicControlBuilderState
       _pulseEnabled = enabled;
     });
     _pulseController.forward(from: 0.0);
+  }
+
+  /// Schedules a post-frame inspection of the descendant element tree (outside
+  /// any build phase) to detect existing [Tooltip] widgets and cache the
+  /// inferred label for [MnemonicControlConfig.autoTooltip].
+  void _scheduleDescendantTooltipInspection() {
+    final bool wantsTooltip =
+        (widget.tooltip != null && widget.tooltip!.trim().isNotEmpty) ||
+            widget.config.autoTooltip;
+    if (!wantsTooltip || _descendantInspectionScheduled) {
+      return;
+    }
+
+    _descendantInspectionScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _descendantInspectionScheduled = false;
+      if (!mounted) return;
+
+      bool foundTooltip = false;
+      void checkTooltip(Element element) {
+        if (foundTooltip) return;
+        if (element.widget is Tooltip) {
+          foundTooltip = true;
+          return;
+        }
+        element.visitChildren(checkTooltip);
+      }
+
+      context.visitChildElements(checkTooltip);
+
+      String? inferredLabel;
+      if (!foundTooltip &&
+          widget.config.autoTooltip &&
+          (widget.tooltip == null || widget.tooltip!.trim().isEmpty)) {
+        final String resolved = _inferActionLabel();
+        if (resolved != getWidgetOwnerClassName()) {
+          inferredLabel = resolved;
+        }
+      }
+
+      if (foundTooltip) {
+        assert(() {
+          DebugPrinter.printDebug(
+            DebugCat.viewFocus,
+            'MnemonicControl(${widget.mnemonicKey}) detected an existing descendant '
+            'Tooltip widget. Suppressing outer MnemonicControl tooltip to avoid '
+            'overlapping tooltips. Move the tooltip text to `MnemonicControl(tooltip: ...)` '
+            'if you want the shortcut suffix appended automatically.',
+          );
+          return true;
+        }());
+      }
+
+      if (_hasDescendantTooltip != foundTooltip ||
+          _cachedAutoTooltipLabel != inferredLabel) {
+        setState(() {
+          _hasDescendantTooltip = foundTooltip;
+          _cachedAutoTooltipLabel = inferredLabel;
+        });
+      }
+    });
+  }
+
+  String? _resolveEffectiveTooltipMessage(String normalizedKey) {
+    if (normalizedKey.isEmpty || _hasDescendantTooltip) {
+      return null;
+    }
+
+    final MnemonicControlShortcut shortcut = MnemonicControlShortcut(
+      mnemonicKey: normalizedKey,
+    );
+
+    final String? explicitTooltip = widget.tooltip?.trim();
+    if (explicitTooltip != null && explicitTooltip.isNotEmpty) {
+      return shortcut.formatTooltip(explicitTooltip);
+    }
+
+    if (widget.config.autoTooltip) {
+      final String? baseLabel =
+          (widget.config.actionLabel?.trim().isNotEmpty ?? false)
+              ? widget.config.actionLabel!.trim()
+              : _cachedAutoTooltipLabel;
+      if (baseLabel != null && baseLabel.isNotEmpty) {
+        return shortcut.formatTooltip(baseLabel);
+      }
+      return shortcut.shortcutLabel;
+    }
+
+    return null;
   }
 
   @override
@@ -156,8 +251,8 @@ class _MnemonicControlBuilderState
 
   @override
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-      BuildContext context,
-      ) {
+    BuildContext context,
+  ) {
     return const <_QuickSuggestionButton>[];
   }
 
@@ -238,8 +333,8 @@ class _MnemonicControlBuilderState
         DebugPrinter.printDebug(
           DebugCat.viewFocus,
           'MnemonicControl(${widget.mnemonicKey}) wraps a container '
-              '(Scrollable/Table/TabBar/TabBarView). Wrap a single button or '
-              'action widget instead.',
+          '(Scrollable/Table/TabBar/TabBarView). Wrap a single button or '
+          'action widget instead.',
         );
         return true;
       }());
@@ -385,6 +480,7 @@ class _MnemonicControlBuilderState
     });
 
     _attachRegistryListeners();
+    _scheduleDescendantTooltipInspection();
   }
 
   @override
@@ -430,6 +526,12 @@ class _MnemonicControlBuilderState
       _attachRegistryListeners();
       _syncRegistry();
     }
+
+    if (oldWidget.tooltip != widget.tooltip ||
+        oldWidget.config.autoTooltip != widget.config.autoTooltip ||
+        oldWidget.config.actionLabel != widget.config.actionLabel) {
+      _scheduleDescendantTooltipInspection();
+    }
   }
 
   @override
@@ -442,6 +544,10 @@ class _MnemonicControlBuilderState
 
   @override
   Widget buildContent(BuildContext context) {
+    final String normalizedKey = MnemonicControlShortcut.normalizeKey(
+      widget.mnemonicKey,
+    );
+
     Widget builtChild = widget.build();
     if (widget.config.excludeFocus) {
       builtChild = ExcludeFocus(
@@ -450,9 +556,15 @@ class _MnemonicControlBuilderState
       );
     }
 
-    final String normalizedKey = MnemonicControlShortcut.normalizeKey(
-      widget.mnemonicKey,
-    );
+    final String? effectiveTooltip =
+        _resolveEffectiveTooltipMessage(normalizedKey);
+    if (effectiveTooltip != null) {
+      builtChild = Tooltip(
+        message: effectiveTooltip,
+        child: builtChild,
+      );
+    }
+
     final bool isConflictTarget = _conflictChoiceIndex != null;
     if (normalizedKey.isEmpty || (!_showPulseHighlight && !isConflictTarget)) {
       return builtChild;
@@ -461,15 +573,15 @@ class _MnemonicControlBuilderState
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final bool isHighlighted = isConflictTarget || _pulseEnabled;
     final String badgeText =
-    isConflictTarget ? '$_conflictChoiceIndex' : normalizedKey;
+        isConflictTarget ? '$_conflictChoiceIndex' : normalizedKey;
 
     final Color badgeBg = isHighlighted
         ? colorScheme.primary
         : colorScheme.surfaceContainerHighest;
     final Color badgeFg =
-    isHighlighted ? colorScheme.onPrimary : colorScheme.onSurfaceVariant;
+        isHighlighted ? colorScheme.onPrimary : colorScheme.onSurfaceVariant;
     final Color borderColor =
-    isHighlighted ? colorScheme.primary : colorScheme.outlineVariant;
+        isHighlighted ? colorScheme.primary : colorScheme.outlineVariant;
     final Color tintColor = isHighlighted
         ? colorScheme.primary.withValues(alpha: isConflictTarget ? 0.22 : 0.16)
         : Colors.transparent;
@@ -518,9 +630,9 @@ class _MnemonicControlBuilderState
             child: isConflictTarget
                 ? highlightBorder
                 : FadeTransition(
-              opacity: _pulseOpacity,
-              child: highlightBorder,
-            ),
+                    opacity: _pulseOpacity,
+                    child: highlightBorder,
+                  ),
           ),
         ),
         Positioned(
@@ -530,9 +642,9 @@ class _MnemonicControlBuilderState
             child: isConflictTarget
                 ? badgeWidget
                 : FadeTransition(
-              opacity: _pulseOpacity,
-              child: badgeWidget,
-            ),
+                    opacity: _pulseOpacity,
+                    child: badgeWidget,
+                  ),
           ),
         ),
       ],

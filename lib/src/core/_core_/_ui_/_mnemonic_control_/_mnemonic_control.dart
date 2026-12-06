@@ -7,6 +7,12 @@ class MnemonicControl extends StatelessWidget {
   final String mnemonicKey;
   final Widget child;
   final String? description;
+
+  /// Optional base tooltip text. When provided (and the child does not already
+  /// contain its own [Tooltip]), [MnemonicControl] wraps the child in a [Tooltip]
+  /// formatted with the platform shortcut suffix (e.g. `"Query User (⌘ + Shift + A)"`).
+  final String? tooltip;
+
   final MnemonicControlConfig? config;
 
   const MnemonicControl({
@@ -14,6 +20,7 @@ class MnemonicControl extends StatelessWidget {
     required this.mnemonicKey,
     required this.child,
     this.description,
+    this.tooltip,
     this.config,
   });
 
@@ -23,6 +30,7 @@ class MnemonicControl extends StatelessWidget {
       ownerClassInstance: this,
       description: description,
       mnemonicKey: mnemonicKey,
+      tooltip: tooltip,
       config: config,
       build: () => child,
     );
