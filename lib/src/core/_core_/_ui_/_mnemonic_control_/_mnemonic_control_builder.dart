@@ -29,6 +29,10 @@ class MnemonicControlBuilder extends _ContextProviderView {
 class _MnemonicControlBuilderState
     extends _ContextProviderViewState<MnemonicControlBuilder>
     with SingleTickerProviderStateMixin {
+  final GlobalKey _childSubtreeKey = GlobalKey(
+    debugLabel: 'MnemonicControlChildSubtree',
+  );
+
   bool _isRegistered = false;
   String? _registeredKey;
 
@@ -106,9 +110,10 @@ class _MnemonicControlBuilderState
     _pulseController.forward(from: 0.0);
   }
 
-  /// Schedules a post-frame inspection of the descendant element tree (outside
-  /// any build phase) to detect existing [Tooltip] widgets and cache the
-  /// inferred label for [MnemonicControlConfig.autoTooltip].
+  /// Schedules a post-frame inspection of the child subtree (inside
+  /// [_childSubtreeKey], excluding [MnemonicControl]'s own outer [Tooltip])
+  /// to detect existing [Tooltip] widgets and cache the inferred label for
+  /// [MnemonicControlConfig.autoTooltip].
   void _scheduleDescendantTooltipInspection() {
     final bool wantsTooltip =
         (widget.tooltip != null && widget.tooltip!.trim().isNotEmpty) ||
@@ -122,6 +127,9 @@ class _MnemonicControlBuilderState
       _descendantInspectionScheduled = false;
       if (!mounted) return;
 
+      final BuildContext? subtreeContext = _childSubtreeKey.currentContext;
+      if (subtreeContext == null) return;
+
       bool foundTooltip = false;
       void checkTooltip(Element element) {
         if (foundTooltip) return;
@@ -132,7 +140,7 @@ class _MnemonicControlBuilderState
         element.visitChildren(checkTooltip);
       }
 
-      context.visitChildElements(checkTooltip);
+      subtreeContext.visitChildElements(checkTooltip);
 
       String? inferredLabel;
       if (!foundTooltip &&
@@ -405,7 +413,9 @@ class _MnemonicControlBuilderState
       element.visitChildren(findLabel);
     }
 
-    context.visitChildElements(findLabel);
+    final BuildContext inspectionContext =
+        _childSubtreeKey.currentContext ?? context;
+    inspectionContext.visitChildElements(findLabel);
     return textLabel ?? tooltipLabel ?? getWidgetOwnerClassName();
   }
 
@@ -548,7 +558,10 @@ class _MnemonicControlBuilderState
       widget.mnemonicKey,
     );
 
-    Widget builtChild = widget.build();
+    Widget builtChild = KeyedSubtree(
+      key: _childSubtreeKey,
+      child: widget.build(),
+    );
     if (widget.config.excludeFocus) {
       builtChild = ExcludeFocus(
         excluding: true,
