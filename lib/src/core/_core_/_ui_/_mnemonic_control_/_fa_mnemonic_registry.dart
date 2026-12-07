@@ -1,5 +1,8 @@
 part of '../../core.dart';
 
+/// Maps conflicting [MnemonicControl] owners to their 1-based choice number (`1..9`).
+typedef FaMnemonicConflictBadges = Map<Object, int>;
+
 /// Central registry for active [MnemonicControl] bindings, conflict resolution,
 /// and pulse highlight triggers (`Ctrl/Cmd + Shift + ?`).
 class FaMnemonicRegistry {
@@ -10,11 +13,17 @@ class FaMnemonicRegistry {
   /// 1-second highlight across all active [MnemonicControl] widgets.
   final ValueNotifier<int> peekPulseTrigger = ValueNotifier<int>(0);
 
-  /// Maps conflicting [MnemonicControl] owners to their 1-based choice number
+  /// Notifies [MnemonicControl] widgets of their assigned 1-based choice number
   /// (`1..9`) while [_FaMnemonicConflictDialog] is open.
-  final ValueNotifier<Map<Object, int>> conflictBadgesNotifier =
-      ValueNotifier<Map<Object, int>>(const <Object, int>{});
+  final ValueNotifier<FaMnemonicConflictBadges> conflictBadgesNotifier =
+      ValueNotifier<FaMnemonicConflictBadges>(const <Object, int>{});
 
+  /// Emits the owner of the [MnemonicControl] that was just invoked via
+  /// shortcut so it can flash a subtle 1-second dot at its top-right corner.
+  final ValueNotifier<({Object owner, int seq})?> invokedPulseNotifier =
+      ValueNotifier<({Object owner, int seq})?>(null);
+
+  int _invokeSeq = 0;
   bool _isConflictDialogOpen = false;
 
   FaMnemonicConflictHandler? onConflict;
@@ -30,13 +39,24 @@ class FaMnemonicRegistry {
     peekPulseTrigger.value++;
   }
 
+  void _notifyInvoked(Object owner) {
+    _invokeSeq++;
+    invokedPulseNotifier.value = (owner: owner, seq: _invokeSeq);
+  }
+
+  void _invokeEntry(FaMnemonicEntry entry) {
+    entry.invoke();
+    _notifyInvoked(entry.owner);
+  }
+
   void _setConflictCandidates(List<FaMnemonicEntry> candidates) {
-    final Map<Object, int> badges = <Object, int>{};
+    final FaMnemonicConflictBadges badges = <Object, int>{};
     final int count = candidates.length > 9 ? 9 : candidates.length;
     for (int i = 0; i < count; i++) {
       badges[candidates[i].owner] = i + 1;
     }
-    conflictBadgesNotifier.value = Map<Object, int>.unmodifiable(badges);
+    conflictBadgesNotifier.value =
+        FaMnemonicConflictBadges.unmodifiable(badges);
   }
 
   void _clearConflictCandidates() {
@@ -102,7 +122,7 @@ class FaMnemonicRegistry {
     }
 
     if (active.length == 1) {
-      active.first.invoke();
+      _invokeEntry(active.first);
       return true;
     }
 
@@ -134,7 +154,7 @@ class FaMnemonicRegistry {
       if (selected != null) {
         // Invoke after the conflict dialog route has popped cleanly.
         SchedulerBinding.instance.addPostFrameCallback((_) {
-          selected.invoke();
+          _invokeEntry(selected);
         });
       }
     }).whenComplete(() {

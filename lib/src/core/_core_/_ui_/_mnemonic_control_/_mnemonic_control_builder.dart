@@ -1,5 +1,6 @@
 part of '../../core.dart';
 
+
 /// Builder widget extending [_ContextProviderView] so [MnemonicControl] is
 /// observed by [_FlutterArtistNavigatorObserver] alongside other views.
 class MnemonicControlBuilder extends _ContextProviderView {
@@ -28,7 +29,7 @@ class MnemonicControlBuilder extends _ContextProviderView {
 
 class _MnemonicControlBuilderState
     extends _ContextProviderViewState<MnemonicControlBuilder>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final GlobalKey _childSubtreeKey = GlobalKey(
     debugLabel: 'MnemonicControlChildSubtree',
   );
@@ -38,6 +39,7 @@ class _MnemonicControlBuilderState
 
   bool _showPulseHighlight = false;
   bool _pulseEnabled = false;
+  bool _showInvokeDot = false;
   int? _conflictChoiceIndex;
   FaMnemonicRegistry? _listenedRegistry;
 
@@ -47,6 +49,9 @@ class _MnemonicControlBuilderState
 
   late final AnimationController _pulseController;
   late final Animation<double> _pulseOpacity;
+
+  late final AnimationController _invokeDotController;
+  late final Animation<double> _invokeDotOpacity;
 
   FaMnemonicRegistry get _effectiveRegistry =>
       widget.config.registry ?? FlutterArtist.mnemonicRegistry;
@@ -58,19 +63,40 @@ class _MnemonicControlBuilderState
     _listenedRegistry = target;
     target.peekPulseTrigger.addListener(_onPeekPulseTriggered);
     target.conflictBadgesNotifier.addListener(_onConflictBadgesChanged);
+    target.invokedPulseNotifier.addListener(_onInvokedPulseChanged);
   }
 
   void _detachRegistryListeners() {
     _listenedRegistry?.peekPulseTrigger.removeListener(_onPeekPulseTriggered);
     _listenedRegistry?.conflictBadgesNotifier
         .removeListener(_onConflictBadgesChanged);
+    _listenedRegistry?.invokedPulseNotifier
+        .removeListener(_onInvokedPulseChanged);
     _listenedRegistry = null;
+  }
+
+  void _onInvokedPulseChanged() {
+    if (!mounted) return;
+    final payload = _listenedRegistry?.invokedPulseNotifier.value;
+    if (payload == null || !identical(payload.owner, this)) {
+      return;
+    }
+
+    // Shortcut execution shows only a subtle 1-second dot at top-right,
+    // without full border/badge peek highlight.
+    _pulseController.stop();
+    setState(() {
+      _showPulseHighlight = false;
+      _pulseEnabled = false;
+      _showInvokeDot = true;
+    });
+    _invokeDotController.forward(from: 0.0);
   }
 
   void _onConflictBadgesChanged() {
     if (!mounted) return;
     final int? assignedIndex =
-        _listenedRegistry?.conflictBadgesNotifier.value[this];
+    _listenedRegistry?.conflictBadgesNotifier.value[this];
     if (_conflictChoiceIndex == assignedIndex) return;
 
     if (assignedIndex != null && _showPulseHighlight) {
@@ -157,9 +183,9 @@ class _MnemonicControlBuilderState
           DebugPrinter.printDebug(
             DebugCat.viewFocus,
             'MnemonicControl(${widget.mnemonicKey}) detected an existing descendant '
-            'Tooltip widget. Suppressing outer MnemonicControl tooltip to avoid '
-            'overlapping tooltips. Move the tooltip text to `MnemonicControl(tooltip: ...)` '
-            'if you want the shortcut suffix appended automatically.',
+                'Tooltip widget. Suppressing outer MnemonicControl tooltip to avoid '
+                'overlapping tooltips. Move the tooltip text to `MnemonicControl(tooltip: ...)` '
+                'if you want the shortcut suffix appended automatically.',
           );
           return true;
         }());
@@ -191,9 +217,9 @@ class _MnemonicControlBuilderState
 
     if (widget.config.autoTooltip) {
       final String? baseLabel =
-          (widget.config.actionLabel?.trim().isNotEmpty ?? false)
-              ? widget.config.actionLabel!.trim()
-              : _cachedAutoTooltipLabel;
+      (widget.config.actionLabel?.trim().isNotEmpty ?? false)
+          ? widget.config.actionLabel!.trim()
+          : _cachedAutoTooltipLabel;
       if (baseLabel != null && baseLabel.isNotEmpty) {
         return shortcut.formatTooltip(baseLabel);
       }
@@ -259,8 +285,8 @@ class _MnemonicControlBuilderState
 
   @override
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-    BuildContext context,
-  ) {
+      BuildContext context,
+      ) {
     return const <_QuickSuggestionButton>[];
   }
 
@@ -341,8 +367,8 @@ class _MnemonicControlBuilderState
         DebugPrinter.printDebug(
           DebugCat.viewFocus,
           'MnemonicControl(${widget.mnemonicKey}) wraps a container '
-          '(Scrollable/Table/TabBar/TabBarView). Wrap a single button or '
-          'action widget instead.',
+              '(Scrollable/Table/TabBar/TabBarView). Wrap a single button or '
+              'action widget instead.',
         );
         return true;
       }());
@@ -489,6 +515,32 @@ class _MnemonicControlBuilderState
       }
     });
 
+    _invokeDotController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 1),
+    );
+
+    _invokeDotOpacity = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: ConstantTween<double>(1.0),
+        weight: 35,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.0, end: 0.0).chain(
+          CurveTween(curve: Curves.easeOutCubic),
+        ),
+        weight: 65,
+      ),
+    ]).animate(_invokeDotController);
+
+    _invokeDotController.addStatusListener((AnimationStatus status) {
+      if (status == AnimationStatus.completed && mounted) {
+        setState(() {
+          _showInvokeDot = false;
+        });
+      }
+    });
+
     _attachRegistryListeners();
     _scheduleDescendantTooltipInspection();
   }
@@ -547,6 +599,7 @@ class _MnemonicControlBuilderState
   @override
   void dispose() {
     _pulseController.dispose();
+    _invokeDotController.dispose();
     _detachRegistryListeners();
     _unregisterCurrent();
     super.dispose();
@@ -570,7 +623,7 @@ class _MnemonicControlBuilderState
     }
 
     final String? effectiveTooltip =
-        _resolveEffectiveTooltipMessage(normalizedKey);
+    _resolveEffectiveTooltipMessage(normalizedKey);
     if (effectiveTooltip != null) {
       builtChild = Tooltip(
         message: effectiveTooltip,
@@ -578,89 +631,130 @@ class _MnemonicControlBuilderState
       );
     }
 
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final bool isConflictTarget = _conflictChoiceIndex != null;
-    if (normalizedKey.isEmpty || (!_showPulseHighlight && !isConflictTarget)) {
+    final bool showPeekOverlay =
+        normalizedKey.isNotEmpty && (_showPulseHighlight || isConflictTarget);
+
+    if (!showPeekOverlay && !_showInvokeDot) {
       return builtChild;
     }
 
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final bool isHighlighted = isConflictTarget || _pulseEnabled;
-    final String badgeText =
-        isConflictTarget ? '$_conflictChoiceIndex' : normalizedKey;
+    final List<Widget> overlayChildren = <Widget>[builtChild];
 
-    final Color badgeBg = isHighlighted
-        ? colorScheme.primary
-        : colorScheme.surfaceContainerHighest;
-    final Color badgeFg =
-        isHighlighted ? colorScheme.onPrimary : colorScheme.onSurfaceVariant;
-    final Color borderColor =
-        isHighlighted ? colorScheme.primary : colorScheme.outlineVariant;
-    final Color tintColor = isHighlighted
-        ? colorScheme.primary.withValues(alpha: isConflictTarget ? 0.22 : 0.16)
-        : Colors.transparent;
+    if (showPeekOverlay) {
+      final bool isHighlighted = isConflictTarget || _pulseEnabled;
+      final String badgeText =
+      isConflictTarget ? '$_conflictChoiceIndex' : normalizedKey;
 
-    final Widget highlightBorder = DecoratedBox(
-      decoration: BoxDecoration(
-        color: tintColor,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: borderColor, width: 2.0),
-      ),
-    );
+      final Color badgeBg = isHighlighted
+          ? colorScheme.primary
+          : colorScheme.surfaceContainerHighest;
+      final Color badgeFg =
+      isHighlighted ? colorScheme.onPrimary : colorScheme.onSurfaceVariant;
+      final Color borderColor = isHighlighted
+          ? colorScheme.primary.withValues(alpha: 0.85)
+          : colorScheme.outlineVariant;
+      final Color tintColor = isHighlighted
+          ? colorScheme.primary.withValues(alpha: isConflictTarget ? 0.12 : 0.08)
+          : Colors.transparent;
 
-    final Widget badgeWidget = Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isConflictTarget ? 6 : 5,
-        vertical: 1.5,
-      ),
-      decoration: BoxDecoration(
-        color: badgeBg,
-        borderRadius: BorderRadius.circular(4),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.28),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Text(
-        badgeText,
-        style: TextStyle(
-          color: badgeFg,
-          fontSize: isConflictTarget ? 11 : 10,
-          fontWeight: FontWeight.w700,
-          height: 1.15,
+      final Widget highlightBorder = DecoratedBox(
+        decoration: BoxDecoration(
+          color: tintColor,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: borderColor, width: 1.25),
         ),
-      ),
-    );
+      );
 
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        builtChild,
+      final Widget badgeWidget = Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: isConflictTarget ? 5 : 4,
+          vertical: 1,
+        ),
+        decoration: BoxDecoration(
+          color: badgeBg,
+          borderRadius: BorderRadius.circular(3.5),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.2),
+              blurRadius: 3,
+              offset: const Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Text(
+          badgeText,
+          style: TextStyle(
+            color: badgeFg,
+            fontSize: isConflictTarget ? 9.5 : 9,
+            fontWeight: FontWeight.w600,
+            height: 1.1,
+          ),
+        ),
+      );
+
+      overlayChildren.addAll([
         Positioned.fill(
           child: IgnorePointer(
             child: isConflictTarget
                 ? highlightBorder
                 : FadeTransition(
-                    opacity: _pulseOpacity,
-                    child: highlightBorder,
-                  ),
+              opacity: _pulseOpacity,
+              child: highlightBorder,
+            ),
           ),
         ),
         Positioned(
-          top: -8,
-          right: -5,
+          top: -6,
+          right: -4,
           child: IgnorePointer(
             child: isConflictTarget
                 ? badgeWidget
                 : FadeTransition(
-                    opacity: _pulseOpacity,
-                    child: badgeWidget,
-                  ),
+              opacity: _pulseOpacity,
+              child: badgeWidget,
+            ),
           ),
         ),
-      ],
+      ]);
+    }
+
+    if (_showInvokeDot) {
+      overlayChildren.add(
+        Positioned(
+          top: -3,
+          right: -3,
+          child: IgnorePointer(
+            child: FadeTransition(
+              opacity: _invokeDotOpacity,
+              child: Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: colorScheme.primary,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: colorScheme.surface,
+                    width: 1.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.25),
+                      blurRadius: 2.5,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: overlayChildren,
     );
   }
 }

@@ -1,80 +1,11 @@
-Thêm Precheck cho patchFormFields, đảm bảo Form phải trong trạng thái loaded.
 
 
-Kiểm tra logic của Block, khi tạo mới một Item qua form yêu cầu phải cho phép (Allow)
+1 - Thêm UiAdapter `Ctrl + L` và `Cmd + Shift +?`.
+
+
+2 - Kiểm tra logic của Block, khi tạo mới một Item qua form yêu cầu phải cho phép (Allow)
 Nhưng nếu query + createNewItem thì bị vượt qua.
 
 
-
-
-
-RefreshableView ==> ContextProviderView
-
-
-
-
-
-
-FilterCriteriaViewerDialog ==> DebugFilterCriteriaViewerDialog
-FormModelViewerDialog ==> DebugFormModelInspectorDialog
-AppViewer ==> DebugAppInspectorDialog
-UiComponentsViewerDialog ==> UiComponentsViewerDialog
-
-
-queryAndPrepareToEdit ==> queryThenPrepareToEdit
-queryAndPrepareToCreate ==> queryThenPrepareToCreate
-queryEmptyAndPrepareToCreate ==> queryEmptyThenPrepareToCreate
-
-getManagedOptPropValueFromFormInput ==> extractPatchValueForManagedOptProp
-getPlainPropValuesFromFormInput  ==> extractPatchValuesForPlainProps
-
-  specifyDefaultSimpleProp Values  ==> specifyDefaultValuesForPlainProps
-  specifyDefaultManagedOptProp Value  ==> specifyDefaultValueForManagedOptProp
-
-
-getPlainCriterionValuesFromFilterPatch ==> extractPatchValuesForPlainTildeCriteria
-getManagedOptCriterionValueFromFilterPatch ==> extractPatchValueForOptTildeCriterion
-
-
-  specifyDefaultPlainCriterion Values  ==> specifyDefaultValuesForPlainTildeCriteria
-  specifyDefaultManagedOptCriterion Value   ==> specifyDefaultValueForOptTildeCriterion
-
-RENAME:
- severSideAcceptNonDirection --> serverSideSkipNonDirectionWhileSelecting
- clientSideAcceptNonDirection --> clientSideSkipNonDirectionWhileSelecting
-
-TODO: buildFormInput trong truong hop SingleItemBlock can xu ly the nao?
-
-  @override
-  SingleProduct36aFormInput buildFormInput({
-    required Object? parentBlockCurrentItem,
-    required SingleProduct36aFilterCriteria filterCriteria,
-  }) {
-    return SingleProduct36aFormInput(categoryId: -1); // TODO ???
-  }
-
-
-
-Đổi tên emptyQuery() thành clear({newDataState: pending/loaded})
-
-
-Loai bo: ActionConfirmationType.
-
-
-Thêm: BlockQuickReplacementItemAction?
-
-     BlockQuickItemReplacementActtion.
-
-
-// ???????????????????????????????????????????????????????????????????
-Xoa trang thai: createNewItem
-
-
-TODO: 57a (Mounted vs Active). IMPORTANT!!!
-
-
-
-FORM > emp-employment-history36a
-   Thay doi du lieu form > change record ==> Error!!
 
 
