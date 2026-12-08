@@ -1391,11 +1391,13 @@ abstract class BaseFormModel<
     required String propName,
     required String patchPropName,
     required Object? patchValue,
-  }) {
-    return PlainValueWrap.of(
-       patchValue,
-    );
-  }
+  });
+
+  // {
+  //   return PlainValueWrap.of(
+  //     patchValue
+  //   );
+  // }
 
   /// Resolves or transforms a patch value for an option property (managed or lookup).
   ///
@@ -1408,20 +1410,22 @@ abstract class BaseFormModel<
     required XData? optPropXData,
     required Object? parentOptPropValue,
     required Object? patchValue,
-  }) {
-    if (patchValue == null) {
-      return optSelectionMode == OptSelectionMode.single
-          ? OptValueWrap.single(null)
-          : OptValueWrap.multi([null]);
-    }
-    if (optSelectionMode == OptSelectionMode.single) {
-      return OptValueWrap.single(patchValue);
-    }
-    if (patchValue is List) {
-      return OptValueWrap.multi(patchValue);
-    }
-    return null;
-  }
+  });
+
+  // {
+  //   if (patchValue == null) {
+  //     return optSelectionMode == OptSelectionMode.single
+  //         ? OptValueWrap.single(null)
+  //         : OptValueWrap.multi([null]);
+  //   }
+  //   if (optSelectionMode == OptSelectionMode.single) {
+  //     return OptValueWrap.single(patchValue);
+  //   }
+  //   if (patchValue is List) {
+  //     return OptValueWrap.multi(patchValue);
+  //   }
+  //   return null;
+  // }
 
   /// Defines the form model structure containing properties, fields, and options.
   @AbstractMethodAnnotation()
