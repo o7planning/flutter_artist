@@ -338,6 +338,8 @@ part '_form_/__core__/_x_val.dart';
 
 part '_form_/__core__/_form_patch.dart';
 
+part '_form_/__core__/_form_patch_source.dart';
+
 part '_form_/__core__/_form_output.dart';
 
 part '_form_/__core__/_additional_form_related_data.dart';

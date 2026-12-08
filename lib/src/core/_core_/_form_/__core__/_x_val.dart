@@ -19,7 +19,6 @@ class XVal<T> {
         value = null;
 
   /// Explicitly sets this patch input to [value] (can be `null` to clear).
-  const XVal.set(T? value)
-      : use = true,
-        value = value;
+  const XVal.set(this.value)
+      : use = true;
 }

@@ -1,16 +1,20 @@
 part of '../../core.dart';
 
-/// Base class for form patch payloads passed into `FormModel.patchFormFields()`.
+/// Base class for form patch payloads passed into `Block.prepareFormToCreateItem()`
+/// or `FormModel.patchFormFields()`.
 ///
 /// Subclasses or [MapFormPatch] populate field values using [setPropValue],
 /// [setXVal], or [ignoreProp], which are normalized into an unmodifiable map
 /// via [toPatchData].
 abstract class FormPatch {
+  final FormPatchSource source;
   FormAction formAction = FormAction.create;
 
   final Map<String, XVal<Object?>> _allXVals = {};
 
-  FormPatch();
+  FormPatch({
+    this.source = FormPatchSource.unspecified,
+  });
 
   /// Exports all configured patch entries as an unmodifiable map keyed by
   /// `patchPropName`.
@@ -91,6 +95,7 @@ abstract class FormPatch {
 /// without defining a dedicated [FormPatch] subclass.
 class MapFormPatch extends FormPatch {
   MapFormPatch({
+    super.source,
     Map<String, XVal<Object?>> patchData = const {},
   }) {
     setXVals(patchData);
@@ -98,12 +103,18 @@ class MapFormPatch extends FormPatch {
 
   /// Creates a [MapFormPatch] from plain key-value pairs.
   /// Every entry in [values] will be applied (including `null` values).
-  factory MapFormPatch.fromValues(Map<String, Object?> values) {
-    return MapFormPatch()..setValues(values);
+  factory MapFormPatch.fromValues(
+    Map<String, Object?> values, {
+    FormPatchSource source = FormPatchSource.unspecified,
+  }) {
+    return MapFormPatch(source: source)..setValues(values);
   }
 
   /// Creates a [MapFormPatch] from explicit [XVal] entries.
-  factory MapFormPatch.fromXVals(Map<String, XVal<Object?>> values) {
-    return MapFormPatch(patchData: values);
+  factory MapFormPatch.fromXVals(
+    Map<String, XVal<Object?>> values, {
+    FormPatchSource source = FormPatchSource.unspecified,
+  }) {
+    return MapFormPatch(source: source, patchData: values);
   }
 }
