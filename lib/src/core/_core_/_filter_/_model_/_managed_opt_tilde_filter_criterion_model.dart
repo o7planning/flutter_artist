@@ -18,6 +18,7 @@ abstract class ManagedOptTildeFilterCriterionModel<V>
   ManagedOptTildeFilterCriterionModel._({
     required super.parent,
     required super.tildeCriterionName,
+    super.patchTildeCriterionName,
     required super.criterionName,
     required super.tildeSuffix,
     required super.defaultSettingPolicy,

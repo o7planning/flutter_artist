@@ -36,6 +36,10 @@ class PlainValueWrap<VALUE extends Object> {
     return PlainValueWrap._(value, true);
   }
 
+  factory PlainValueWrap.ignore() {
+    return PlainValueWrap._(null, false);
+  }
+
   @override
   String toString() {
     return "PlainValueWrap($value)";

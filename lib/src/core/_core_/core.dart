@@ -681,6 +681,9 @@ part '_filter_/_model_/_managed_opt_ss_tilde_filter_criterion_model.dart';
 part '_filter_/_model_/_managed_opt_ms_tilde_filter_criterion_model.dart';
 
 part '_filter_/_model_/_lookup_opt_tilde_filter_criterion_model.dart';
+part '_filter_/_model_/_lookup_opt_ms_tilde_filter_criterion_model.dart';
+part '_filter_/_model_/_lookup_opt_ss_tilde_filter_criterion_model.dart';
+
 
 part '_filter_/_model_/_plain_tilde_filter_criterion_model.dart';
 

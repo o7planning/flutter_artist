@@ -42,21 +42,23 @@ class StringValueFilterModel
   OptValueWrap? extractPatchValueForOptTildeCriterion({
     required String optTildeCriterionName,
     required String optCriterionBaseName,
+    required String patchTildeCriterionName,
     required Object? parentOptTildeCriterionValue,
     required OptSelectionMode optSelectionMode,
     required XData? optTildeCriterionXData,
-    required StringValueFilterPatch filterPatch,
+    required Object? patchValue,
   }) {
     return null;
   }
 
   @override
-  Map<String, PlainValueWrap?>? extractPatchValuesForPlainTildeCriteria({
-    required StringValueFilterPatch filterPatch,
+  PlainValueWrap extractPatchValueForPlainTildeCriterion({
+    required String tildeCriterionName,
+    required String criterionBaseName,
+    required String patchTildeCriterionName,
+    required Object? patchValue,
   }) {
-    return {
-      "string$tildeSymbol": PlainValueWrap.of(filterPatch.stringValue),
-    };
+    return PlainValueWrap.of(patchValue as String?);
   }
 
   @override

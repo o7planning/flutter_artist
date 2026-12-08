@@ -1,11 +1,14 @@
 part of '__built_in_model.dart';
 
+/// No-op [FilterPatch] carrying no patch entries.
 // No subclasses allowed.
-class EmptyFilterPatch extends FilterPatch {
-  const EmptyFilterPatch._();
+final class EmptyFilterPatch extends FilterPatch {
+  EmptyFilterPatch._();
 
   factory EmptyFilterPatch() => EmptyFilterPatch._();
 
   @override
-  List<Object?> get props => [];
+  String toString() {
+    return "EmptyFilterPatch()";
+  }
 }

@@ -42,21 +42,23 @@ class IntIdFilterModel
   OptValueWrap? extractPatchValueForOptTildeCriterion({
     required String optTildeCriterionName,
     required String optCriterionBaseName,
+    required String patchTildeCriterionName,
     required Object? parentOptTildeCriterionValue,
     required OptSelectionMode optSelectionMode,
     required XData? optTildeCriterionXData,
-    required IntIdFilterPatch filterPatch,
+    required Object? patchValue,
   }) {
     return null;
   }
 
   @override
-  Map<String, PlainValueWrap?>? extractPatchValuesForPlainTildeCriteria({
-    required IntIdFilterPatch filterPatch,
+  PlainValueWrap extractPatchValueForPlainTildeCriterion({
+    required String tildeCriterionName,
+    required String criterionBaseName,
+    required String patchTildeCriterionName,
+    required Object? patchValue,
   }) {
-    return {
-      "id$tildeSymbol": PlainValueWrap.of(filterPatch.idValue),
-    };
+    return PlainValueWrap.of(patchValue as int?);
   }
 
   @override

@@ -20,6 +20,7 @@ abstract class OptTildeFilterCriterionModel<V>
   OptTildeFilterCriterionModel({
     required this.parent,
     required super.tildeCriterionName,
+    super.patchTildeCriterionName,
     required super.criterionName,
     required super.tildeSuffix,
     required this.defaultSettingPolicy,
@@ -34,7 +35,8 @@ abstract class OptTildeFilterCriterionModel<V>
 
   void _printTempInfoCascade({required int indentFactor}) {
     print(
-        "${("- - - " * indentFactor)} $tildeCriterionName >>> UpdateVal: $_candidateUpdateValue >>> tempCurrentXData: $_tempCurrentXData");
+        "${("- - - " *
+            indentFactor)} $tildeCriterionName >>> UpdateVal: $_candidateUpdateValue >>> tempCurrentXData: $_tempCurrentXData");
     for (var child in children) {
       child._printTempInfoCascade(indentFactor: indentFactor + 1);
     }

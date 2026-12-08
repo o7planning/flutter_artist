@@ -8,6 +8,7 @@ abstract class FilterCriterionDef<V extends Object> {
   final Set<String> _tildeSuffixes = {};
 
   final String criterionBaseName;
+  final String? patchTildeCriterionName;
   final String fieldName;
   final String? description;
   final SimpleValConverter<V>? __toFieldValue;
@@ -20,16 +21,23 @@ abstract class FilterCriterionDef<V extends Object> {
 
   FilterCriterionDef._({
     required this.criterionBaseName,
+    this.patchTildeCriterionName,
     required this.description,
     required String? fieldName,
     required SimpleValConverter<V>? toFieldValue,
   })  : fieldName = fieldName ?? criterionBaseName,
         __toFieldValue = toFieldValue {
-    // Check the validity of the name:
+    // Validate criterion base name syntax:
     FilterCriterionNameObj.parse(criterionBaseName: criterionBaseName);
     if (fieldName != null) {
-      // Check the validity of the name:
       FilterFieldNameObj.parse(fieldName: fieldName);
+    }
+    if (patchTildeCriterionName != null &&
+        !NameUtils.isValidTildeFilterCriterionName(patchTildeCriterionName!) &&
+        !NameUtils.isValidFilterCriterionName(patchTildeCriterionName!)) {
+      throw TildeFilterCriterionNameInvalidError(
+        tildeCriterionName: patchTildeCriterionName!,
+      );
     }
     if (!SimpleVal.isSimpleDataType(V) && toFieldValue == null) {
       throw FilterCriterionNoFieldValueConverterError(
@@ -81,6 +89,7 @@ abstract class FilterCriterionDef<V extends Object> {
 class PlainFilterCriterionDef<V extends Object> extends FilterCriterionDef<V> {
   PlainFilterCriterionDef({
     required super.criterionBaseName,
+    super.patchTildeCriterionName,
     super.fieldName,
     super.toFieldValue,
     super.description,
@@ -93,6 +102,7 @@ class PlainFilterCriterionDef<V extends Object> extends FilterCriterionDef<V> {
   }) {
     return PlainTildeFilterCriterionModel<V>(
       tildeCriterionName: tildeCriterionName,
+      patchTildeCriterionName: patchTildeCriterionName ?? tildeCriterionName,
       criterionName: criterionName,
       tildeSuffix: tildeSuffix,
     );
@@ -131,6 +141,7 @@ abstract class OptFilterCriterionDef<V extends Object>
 
   OptFilterCriterionDef._({
     required super.criterionBaseName,
+    super.patchTildeCriterionName,
     required super.fieldName,
     required super.toFieldValue,
     required super.description,
@@ -167,6 +178,7 @@ abstract class OptFilterCriterionDef<V extends Object>
   OptTildeFilterCriterionModel<V> createTildeCriterionModel({
     required OptTildeFilterCriterionModel? parent,
     required String tildeCriterionName,
+    required String? patchTildeCriterionName,
     required String criterionName,
     required String tildeSuffix,
     required DefaultSettingPolicy defaultSettingPolicy,
@@ -185,6 +197,7 @@ class ManagedOptFilterCriterionDef<V extends Object>
     extends OptFilterCriterionDef<V> {
   ManagedOptFilterCriterionDef._({
     required super.criterionBaseName,
+    super.patchTildeCriterionName,
     required super.fieldName,
     required super.toFieldValue,
     required super.description,
@@ -195,6 +208,7 @@ class ManagedOptFilterCriterionDef<V extends Object>
 
   factory ManagedOptFilterCriterionDef.singleSelection({
     required String criterionBaseName,
+    String? patchTildeCriterionName,
     String? description,
     required String? fieldName,
     required SimpleValConverter<V>? toFieldValue,
@@ -203,6 +217,7 @@ class ManagedOptFilterCriterionDef<V extends Object>
   }) {
     return ManagedOptFilterCriterionDef._(
       criterionBaseName: criterionBaseName,
+      patchTildeCriterionName: patchTildeCriterionName,
       fieldName: fieldName,
       toFieldValue: toFieldValue,
       description: description,
@@ -214,6 +229,7 @@ class ManagedOptFilterCriterionDef<V extends Object>
 
   factory ManagedOptFilterCriterionDef.multiSelection({
     required String criterionBaseName,
+    String? patchTildeCriterionName,
     String? description,
     required String? fieldName,
     required SimpleValConverter<V>? toFieldValue,
@@ -222,6 +238,7 @@ class ManagedOptFilterCriterionDef<V extends Object>
   }) {
     return ManagedOptFilterCriterionDef._(
       criterionBaseName: criterionBaseName,
+      patchTildeCriterionName: patchTildeCriterionName,
       fieldName: fieldName,
       toFieldValue: toFieldValue,
       description: description,
@@ -235,14 +252,19 @@ class ManagedOptFilterCriterionDef<V extends Object>
   ManagedOptTildeFilterCriterionModel<V> createTildeCriterionModel({
     required OptTildeFilterCriterionModel? parent,
     required String tildeCriterionName,
+    required String? patchTildeCriterionName,
     required String criterionName,
     required String tildeSuffix,
     required DefaultSettingPolicy defaultSettingPolicy,
     required String parentMatchSuffix,
   }) {
+    final String effectivePatchName = patchTildeCriterionName ??
+        this.patchTildeCriterionName ??
+        tildeCriterionName;
     return selectionMode == OptSelectionMode.single
         ? ManagedOptSsTildeFilterCriterionModel<V>(
             tildeCriterionName: tildeCriterionName,
+            patchTildeCriterionName: effectivePatchName,
             criterionName: criterionName,
             tildeSuffix: tildeSuffix,
             defaultSettingPolicy: defaultSettingPolicy,
@@ -251,6 +273,7 @@ class ManagedOptFilterCriterionDef<V extends Object>
           )
         : ManagedOptMsTildeFilterCriterionModel<V>(
             tildeCriterionName: tildeCriterionName,
+            patchTildeCriterionName: effectivePatchName,
             criterionName: criterionName,
             tildeSuffix: tildeSuffix,
             defaultSettingPolicy: defaultSettingPolicy,
@@ -268,6 +291,7 @@ class LookupOptFilterCriterionDef<V extends Object>
     extends OptFilterCriterionDef<V> {
   LookupOptFilterCriterionDef._({
     required super.criterionBaseName,
+    super.patchTildeCriterionName,
     required super.fieldName,
     required super.toFieldValue,
     required super.description,
@@ -278,6 +302,7 @@ class LookupOptFilterCriterionDef<V extends Object>
 
   factory LookupOptFilterCriterionDef.singleSelection({
     required String criterionBaseName,
+    String? patchTildeCriterionName,
     String? description,
     required String? fieldName,
     required SimpleValConverter<V>? toFieldValue,
@@ -286,6 +311,7 @@ class LookupOptFilterCriterionDef<V extends Object>
   }) {
     return LookupOptFilterCriterionDef._(
       criterionBaseName: criterionBaseName,
+      patchTildeCriterionName: patchTildeCriterionName,
       fieldName: fieldName,
       toFieldValue: toFieldValue,
       description: description,
@@ -297,6 +323,7 @@ class LookupOptFilterCriterionDef<V extends Object>
 
   factory LookupOptFilterCriterionDef.multiSelection({
     required String criterionBaseName,
+    String? patchTildeCriterionName,
     String? description,
     required String? fieldName,
     required SimpleValConverter<V>? toFieldValue,
@@ -305,6 +332,7 @@ class LookupOptFilterCriterionDef<V extends Object>
   }) {
     return LookupOptFilterCriterionDef._(
       criterionBaseName: criterionBaseName,
+      patchTildeCriterionName: patchTildeCriterionName,
       fieldName: fieldName,
       toFieldValue: toFieldValue,
       description: description,
@@ -318,14 +346,19 @@ class LookupOptFilterCriterionDef<V extends Object>
   LookupOptTildeFilterCriterionModel<V> createTildeCriterionModel({
     required OptTildeFilterCriterionModel? parent,
     required String tildeCriterionName,
+    required String? patchTildeCriterionName,
     required String criterionName,
     required String tildeSuffix,
     required DefaultSettingPolicy defaultSettingPolicy,
     required String parentMatchSuffix,
   }) {
+    final String effectivePatchName = patchTildeCriterionName ??
+        this.patchTildeCriterionName ??
+        tildeCriterionName;
     return selectionMode == OptSelectionMode.single
         ? LookupOptSsTildeFilterCriterionModel<V>(
             tildeCriterionName: tildeCriterionName,
+            patchTildeCriterionName: effectivePatchName,
             criterionName: criterionName,
             tildeSuffix: tildeSuffix,
             defaultSettingPolicy: defaultSettingPolicy,
@@ -334,6 +367,7 @@ class LookupOptFilterCriterionDef<V extends Object>
           )
         : LookupOptMsTildeFilterCriterionModel<V>(
             tildeCriterionName: tildeCriterionName,
+            patchTildeCriterionName: effectivePatchName,
             criterionName: criterionName,
             tildeSuffix: tildeSuffix,
             defaultSettingPolicy: defaultSettingPolicy,
@@ -350,6 +384,7 @@ class CalculatedCriterionDef<V extends Object> extends FilterCriterionDef<V> {
 
   CalculatedCriterionDef({
     required super.criterionBaseName,
+    super.patchTildeCriterionName,
     required this.calculate,
     required super.fieldName,
     required super.toFieldValue,
@@ -363,6 +398,7 @@ class CalculatedCriterionDef<V extends Object> extends FilterCriterionDef<V> {
   }) {
     return CalculatedTildeFilterCriterionModel<V>(
       tildeCriterionName: tildeCriterionName,
+      patchTildeCriterionName: patchTildeCriterionName ?? tildeCriterionName,
       criterionName: criterionName,
       tildeSuffix: tildeSuffix,
       calculate: () {

@@ -36,6 +36,10 @@ class FilterModelStructure {
   // String tildeCriterionName.
   final Map<String, TildeFilterCriterionModel> _allCriterionModelMapX = {};
 
+  // String patchTildeCriterionName.
+  final Map<String, TildeFilterCriterionModel>
+      _allCriterionModelByPatchNameMap = {};
+
   /// Root option criterion models (both ManagedOpt and LookupOpt).
   final List<OptTildeFilterCriterionModel> _rootOptCriterionModels = [];
   final List<PlainTildeFilterCriterionModel> _plainCriterionModels = [];
@@ -128,8 +132,15 @@ class FilterModelStructure {
       criterionName: plainCriterionDef.criterionBaseName,
       tildeSuffix: tildeSuffix,
     );
+    if (_allCriterionModelByPatchNameMap
+        .containsKey(model.patchTildeCriterionName)) {
+      throw FilterCriterionDuplicateNameError(
+        criterionBaseName: model.patchTildeCriterionName,
+      );
+    }
     _plainCriterionModels.add(model);
     _allCriterionModelMapX[tildeCriterionName] = model;
+    _allCriterionModelByPatchNameMap[model.patchTildeCriterionName] = model;
   }
 
   // ***************************************************************************
@@ -154,12 +165,19 @@ class FilterModelStructure {
       //
       final tildeCriterionModel = optCriterionDef.createTildeCriterionModel(
         tildeCriterionName: tildeCriterionName,
+        patchTildeCriterionName: tildeCriterionConfig.patchTildeCriterionName,
         criterionName: optCriterionDef.criterionBaseName,
         tildeSuffix: tildeSuffix,
         defaultSettingPolicy: tildeCriterionConfig.defaultSettingPolicy,
         parentMatchSuffix: tildeCriterionConfig.parentMatchSuffix,
         parent: parentOptTildeCriterionModel,
       );
+      if (_allCriterionModelByPatchNameMap
+          .containsKey(tildeCriterionModel.patchTildeCriterionName)) {
+        throw FilterCriterionDuplicateNameError(
+          criterionBaseName: tildeCriterionModel.patchTildeCriterionName,
+        );
+      }
       //
       if (parentOptTildeCriterionModel == null) {
         _rootOptCriterionModels.add(tildeCriterionModel);
@@ -168,11 +186,39 @@ class FilterModelStructure {
       }
       //
       _allCriterionModelMapX[tildeCriterionName] = tildeCriterionModel;
+      _allCriterionModelByPatchNameMap[
+          tildeCriterionModel.patchTildeCriterionName] = tildeCriterionModel;
       //
       for (OptFilterCriterionDef childDef in optCriterionDef._children) {
         __createOptTildeCriterionModelCascade(
           optCriterionDef: childDef,
           parentOptTildeCriterionModel: tildeCriterionModel,
+        );
+      }
+    }
+  }
+
+  // ***************************************************************************
+
+  /// Finds a registered tilde criterion model by its effective [patchTildeCriterionName].
+  TildeFilterCriterionModel? _getCriterionByPatchName(
+    String patchTildeCriterionName,
+  ) {
+    return _allCriterionModelByPatchNameMap[patchTildeCriterionName];
+  }
+
+  /// Validates that all keys in a [FilterPatch] map to declared criteria.
+  void _validatePatchTildeCriterionNames(
+    Iterable<String> patchTildeCriterionNames,
+  ) {
+    for (final String patchName in patchTildeCriterionNames) {
+      if (!_allCriterionModelByPatchNameMap.containsKey(patchName)) {
+        final String validKeys =
+            _allCriterionModelByPatchNameMap.keys.join(', ');
+        throw DevError(
+          errorMessage:
+              "Unknown patchTildeCriterionName '$patchName' in ${getClassNameWithoutGenerics(filterModel)}. "
+              "Valid patch criterion names are: [$validKeys].",
         );
       }
     }
@@ -524,17 +570,12 @@ class FilterModelStructure {
     for (TildeFilterCriterionModel criterion in _allCriterionModelMapX.values) {
       switch (activityType) {
         case FilterActivityType.newFilt:
-          if (filterPatch != null && filterPatch is! EmptyFilterPatch) {
-            criterion._tempCurrentValue = null;
-            criterion._tempCurrentXData = null;
-            criterion._tempInitialValue = null;
-            criterion._tempInitialXData = null;
-          } else {
-            criterion._tempCurrentValue = criterion._currentValue;
-            criterion._tempCurrentXData = criterion._currentXData;
-            criterion._tempInitialValue = criterion._initialValue;
-            criterion._tempInitialXData = criterion._initialXData;
-            //
+          criterion._tempCurrentValue = criterion._currentValue;
+          criterion._tempCurrentXData = criterion._currentXData;
+          criterion._tempInitialValue = criterion._initialValue;
+          criterion._tempInitialXData = criterion._initialXData;
+          //
+          if (filterPatch == null || filterPatch is EmptyFilterPatch) {
             if (formKeyInstantValues
                 .containsKey(criterion.tildeCriterionName)) {
               if (criterion is PlainTildeFilterCriterionModel) {
@@ -718,6 +759,8 @@ class FilterModelStructure {
     newPlainCriterion._markTempDirty = markTempDirty;
     _allCriterionModelMapX[newPlainCriterion.tildeCriterionName] =
         newPlainCriterion;
+    _allCriterionModelByPatchNameMap[
+        newPlainCriterion.patchTildeCriterionName] = newPlainCriterion;
     _plainCriterionModels.add(newPlainCriterion);
   }
 
@@ -732,6 +775,8 @@ class FilterModelStructure {
     newCalculatedCriterion._markTempDirty = markTempDirty;
     _allCriterionModelMapX[newCalculatedCriterion.tildeCriterionName] =
         newCalculatedCriterion;
+    _allCriterionModelByPatchNameMap[newCalculatedCriterion
+        .patchTildeCriterionName] = newCalculatedCriterion;
     _calculatedCriterionModels.add(newCalculatedCriterion);
   }
 

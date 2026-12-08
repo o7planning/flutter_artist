@@ -1,12 +1,15 @@
 part of '__built_in_model.dart';
 
+/// Built-in [FilterPatch] carrying a single search text criterion.
 class SearchTextFilterPatch extends FilterPatch {
   final String? searchText;
 
-  const SearchTextFilterPatch({required this.searchText});
-
-  @override
-  List<Object?> get props => [searchText];
+  SearchTextFilterPatch({
+    required this.searchText,
+    String patchTildeCriterionName = "searchText~",
+  }) {
+    setTildeCriterionValue<String>(patchTildeCriterionName, searchText);
+  }
 
   @override
   String toString() {

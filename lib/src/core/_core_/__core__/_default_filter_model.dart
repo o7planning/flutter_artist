@@ -39,19 +39,23 @@ class _DefaultFilterModel
   OptValueWrap? extractPatchValueForOptTildeCriterion({
     required String optTildeCriterionName,
     required String optCriterionBaseName,
+    required String patchTildeCriterionName,
     required Object? parentOptTildeCriterionValue,
     required OptSelectionMode optSelectionMode,
     required XData? optTildeCriterionXData,
-    required EmptyFilterPatch filterPatch,
+    required Object? patchValue,
   }) {
     return null;
   }
 
   @override
-  Map<String, PlainValueWrap?>? extractPatchValuesForPlainTildeCriteria({
-    required EmptyFilterPatch filterPatch,
+  PlainValueWrap extractPatchValueForPlainTildeCriterion({
+    required String tildeCriterionName,
+    required String criterionBaseName,
+    required String patchTildeCriterionName,
+    required Object? patchValue,
   }) {
-    return null;
+    return PlainValueWrap.ignore();
   }
 
   @override
@@ -85,5 +89,4 @@ class _DefaultFilterModel
   }) {
     return null;
   }
-
 }

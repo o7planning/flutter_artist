@@ -8,6 +8,7 @@ class ManagedOptMsTildeFilterCriterionModel<V>
   ManagedOptMsTildeFilterCriterionModel({
     required super.parent,
     required super.tildeCriterionName,
+    super.patchTildeCriterionName,
     required super.criterionName,
     required super.tildeSuffix,
     required super.defaultSettingPolicy,
@@ -25,7 +26,6 @@ class ManagedOptMsTildeFilterCriterionModel<V>
         actualValue: value,
       );
     }
-    // value as List;
     for (dynamic v in value) {
       if (v == null) {
         continue;

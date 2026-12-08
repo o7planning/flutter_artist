@@ -42,21 +42,23 @@ class SearchTextFilterModel
   OptValueWrap? extractPatchValueForOptTildeCriterion({
     required String optTildeCriterionName,
     required String optCriterionBaseName,
+    required String patchTildeCriterionName,
     required Object? parentOptTildeCriterionValue,
     required OptSelectionMode optSelectionMode,
     required XData? optTildeCriterionXData,
-    required SearchTextFilterPatch filterPatch,
+    required Object? patchValue,
   }) {
     return null;
   }
 
   @override
-  Map<String, PlainValueWrap?>? extractPatchValuesForPlainTildeCriteria({
-    required SearchTextFilterPatch filterPatch,
+  PlainValueWrap extractPatchValueForPlainTildeCriterion({
+    required String tildeCriterionName,
+    required String criterionBaseName,
+    required String patchTildeCriterionName,
+    required Object? patchValue,
   }) {
-    return {
-      "searchText$tildeSymbol": PlainValueWrap.of(filterPatch.searchText),
-    };
+    return PlainValueWrap.of(patchValue as String?);
   }
 
   @override

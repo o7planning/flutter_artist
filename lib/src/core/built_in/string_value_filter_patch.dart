@@ -1,10 +1,18 @@
 part of '__built_in_model.dart';
 
+/// Built-in [FilterPatch] carrying a single string value criterion.
 class StringValueFilterPatch extends FilterPatch {
   final String? stringValue;
 
-  const StringValueFilterPatch({required this.stringValue});
+  StringValueFilterPatch({
+    required this.stringValue,
+    String patchTildeCriterionName = "value~",
+  }) {
+    setTildeCriterionValue<String>(patchTildeCriterionName, stringValue);
+  }
 
   @override
-  List<Object?> get props => [stringValue];
+  String toString() {
+    return "StringValueFilterPatch('$stringValue')";
+  }
 }

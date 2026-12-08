@@ -8,6 +8,7 @@ class ManagedOptSsTildeFilterCriterionModel<V>
   ManagedOptSsTildeFilterCriterionModel({
     required super.parent,
     required super.tildeCriterionName,
+    super.patchTildeCriterionName,
     required super.criterionName,
     required super.tildeSuffix,
     required super.defaultSettingPolicy,
