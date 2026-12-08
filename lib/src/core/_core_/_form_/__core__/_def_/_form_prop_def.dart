@@ -6,16 +6,25 @@ part of '../../../core.dart';
 ///   subdivided into [ManagedOptFormPropDef] and [LookupOptFormPropDef].
 abstract class FormPropDef<V> {
   final String propName;
+  final String? patchPropName;
   final String? description;
 
   Type get dataType => V;
 
+  /// Effective key used to look up this property in [FormPatch.toPatchData].
+  /// Defaults to [propName] when [patchPropName] is not specified.
+  String get effectivePatchPropName => patchPropName ?? propName;
+
   FormPropDef._({
     required this.propName,
+    this.patchPropName,
     required this.description,
   }) {
-    // Check the validity of the name:
+    // Validate property name syntax:
     FormPropNameObj.parse(propName: propName);
+    if (patchPropName != null) {
+      FormPropNameObj.parse(propName: patchPropName!);
+    }
   }
 }
 
@@ -25,6 +34,7 @@ abstract class FormPropDef<V> {
 class PlainFormPropDef<V> extends FormPropDef<V> {
   PlainFormPropDef({
     required super.propName,
+    super.patchPropName,
     super.description,
   }) : super._();
 
@@ -33,6 +43,7 @@ class PlainFormPropDef<V> extends FormPropDef<V> {
   }) {
     return PlainFormPropModel<V>(
       propName: propName,
+      patchPropName: effectivePatchPropName,
     );
   }
 }
@@ -52,6 +63,7 @@ abstract class OptFormPropDef<V> extends FormPropDef<V> {
 
   OptFormPropDef._({
     required super.propName,
+    super.patchPropName,
     required super.description,
     required List<OptFormPropDef> children,
     required this.selectionMode,
@@ -72,6 +84,7 @@ class ManagedOptFormPropDef<V> extends OptFormPropDef<V> {
 
   ManagedOptFormPropDef._({
     required super.propName,
+    super.patchPropName,
     required super.description,
     required super.children,
     required super.selectionMode,
@@ -80,6 +93,7 @@ class ManagedOptFormPropDef<V> extends OptFormPropDef<V> {
 
   factory ManagedOptFormPropDef.singleSelection({
     required String propName,
+    String? patchPropName,
     String? description,
     List<OptFormPropDef> children = const [],
     ManagedOptPropReload reloadCondition =
@@ -88,6 +102,7 @@ class ManagedOptFormPropDef<V> extends OptFormPropDef<V> {
   }) {
     return ManagedOptFormPropDef._(
       propName: propName,
+      patchPropName: patchPropName,
       description: description,
       children: children,
       selectionMode: OptSelectionMode.single,
@@ -97,6 +112,7 @@ class ManagedOptFormPropDef<V> extends OptFormPropDef<V> {
 
   factory ManagedOptFormPropDef.multiSelection({
     required String propName,
+    String? patchPropName,
     String? description,
     List<OptFormPropDef> children = const [],
     ManagedOptPropReload reloadCondition =
@@ -105,6 +121,7 @@ class ManagedOptFormPropDef<V> extends OptFormPropDef<V> {
   }) {
     return ManagedOptFormPropDef._(
       propName: propName,
+      patchPropName: patchPropName,
       description: description,
       children: children,
       selectionMode: OptSelectionMode.multi,
@@ -120,11 +137,13 @@ class ManagedOptFormPropDef<V> extends OptFormPropDef<V> {
     return selectionMode == OptSelectionMode.single
         ? ManagedOptSsFormPropModel<V>(
             propName: propName,
+            patchPropName: effectivePatchPropName,
             parent: parent,
             reloadCondition: reloadCondition,
           )
         : ManagedOptMsFormPropModel<V>(
             propName: propName,
+            patchPropName: effectivePatchPropName,
             parent: parent,
             reloadCondition: reloadCondition,
           );
@@ -138,6 +157,7 @@ class ManagedOptFormPropDef<V> extends OptFormPropDef<V> {
 class LookupOptFormPropDef<V> extends OptFormPropDef<V> {
   LookupOptFormPropDef._({
     required super.propName,
+    super.patchPropName,
     required super.description,
     required super.children,
     required super.selectionMode,
@@ -145,12 +165,14 @@ class LookupOptFormPropDef<V> extends OptFormPropDef<V> {
 
   factory LookupOptFormPropDef.singleSelection({
     required String propName,
+    String? patchPropName,
     String? description,
     List<OptFormPropDef> children = const [],
     String? nextPropName,
   }) {
     return LookupOptFormPropDef._(
       propName: propName,
+      patchPropName: patchPropName,
       description: description,
       children: children,
       selectionMode: OptSelectionMode.single,
@@ -159,12 +181,14 @@ class LookupOptFormPropDef<V> extends OptFormPropDef<V> {
 
   factory LookupOptFormPropDef.multiSelection({
     required String propName,
+    String? patchPropName,
     String? description,
     List<OptFormPropDef> children = const [],
     String? nextPropName,
   }) {
     return LookupOptFormPropDef._(
       propName: propName,
+      patchPropName: patchPropName,
       description: description,
       children: children,
       selectionMode: OptSelectionMode.multi,
@@ -179,10 +203,12 @@ class LookupOptFormPropDef<V> extends OptFormPropDef<V> {
     return selectionMode == OptSelectionMode.single
         ? LookupOptSsFormPropModel<V>(
             propName: propName,
+            patchPropName: effectivePatchPropName,
             parent: parent,
           )
         : LookupOptMsFormPropModel<V>(
             propName: propName,
+            patchPropName: effectivePatchPropName,
             parent: parent,
           );
   }
@@ -195,6 +221,7 @@ class CalculatedPropDef<V> extends FormPropDef<V> {
 
   CalculatedPropDef({
     required super.propName,
+    super.patchPropName,
     required this.calculate,
     super.description,
   }) : super._();
@@ -204,6 +231,7 @@ class CalculatedPropDef<V> extends FormPropDef<V> {
   }) {
     return CalculatedFormPropModel<V>(
       propName: propName,
+      patchPropName: effectivePatchPropName,
       calculate: () {
         throw UnimplementedError("CalculatedPropDef");
       },

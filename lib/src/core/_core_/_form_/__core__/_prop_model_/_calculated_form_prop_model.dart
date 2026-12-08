@@ -5,6 +5,7 @@ class CalculatedFormPropModel<V> extends FormPropModel {
 
   CalculatedFormPropModel({
     required super.propName,
+    super.patchPropName,
     required this.calculate,
   });
 }

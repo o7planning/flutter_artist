@@ -17,6 +17,7 @@ abstract class OptFormPropModel<V> extends FormPropModel<V> {
   OptFormPropModel({
     required this.parent,
     required super.propName,
+    super.patchPropName,
     required this.selectionMode,
   });
 

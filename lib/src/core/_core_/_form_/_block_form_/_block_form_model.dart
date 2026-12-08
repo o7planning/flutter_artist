@@ -469,7 +469,7 @@ abstract class BlockFormModel<
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
     required XBlockFormModel thisXBlockFormModel,
-    required FormModelPatchFormFieldsIntent<FORM_PATCH> executionIntent,
+    required FormModelPatchFormFieldsIntent executionIntent,
   }) async {
     __assertThisXBlockFormModel(thisXBlockFormModel);
     thisXBlockFormModel._createAndSetFormModelExecutionIntentDone();
@@ -616,7 +616,7 @@ abstract class BlockFormModel<
   @_RootMethodAnnotation()
   @_FormModelPatchFormFieldsAnnotation()
   Future<FormModelPatchFormFieldsResult> patchFormFields({
-    required FORM_PATCH formPatch,
+    required FormPatch formPatch,
   }) async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,

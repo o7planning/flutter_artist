@@ -5,6 +5,7 @@ abstract class FormPropModel<V> {
 
   //
   final String propName;
+  final String patchPropName;
 
   // IMPORTANT: Do not change type (dynamic).
   dynamic _candidateUpdateValue;
@@ -51,7 +52,8 @@ abstract class FormPropModel<V> {
 
   FormPropModel({
     required this.propName,
-  });
+    String? patchPropName,
+  }) : patchPropName = patchPropName ?? propName;
 
   bool isDirty() {
     return !ComparisonUtils.compareDynamicAndDynamic(

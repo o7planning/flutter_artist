@@ -20,6 +20,7 @@ abstract class ManagedOptFormPropModel<V> extends OptFormPropModel<V> {
   ManagedOptFormPropModel._({
     required super.parent,
     required super.propName,
+    super.patchPropName,
     required this.reloadCondition,
     required super.selectionMode,
   });

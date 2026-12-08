@@ -198,7 +198,7 @@ abstract class TaskFormModel<
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
     required XTaskFormModel thisXTaskFormModel,
-    required FormModelPatchFormFieldsIntent<FORM_PATCH> executionIntent,
+    required FormModelPatchFormFieldsIntent executionIntent,
   }) async {
     __assertThisXTaskFormModel(thisXTaskFormModel);
     thisXTaskFormModel._createAndSetFormModelExecutionIntentDone();
@@ -221,7 +221,7 @@ abstract class TaskFormModel<
   @_RootMethodAnnotation()
   @_FormModelPatchFormFieldsAnnotation()
   Future<FormModelPatchFormFieldsResult> patchFormFields({
-    required FORM_PATCH formPatch,
+    required FormPatch formPatch,
   }) async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,

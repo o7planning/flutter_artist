@@ -334,6 +334,8 @@ part '__core__/_form_host.dart';
 
 part '__core__/_executor.dart';
 
+part '_form_/__core__/_x_val.dart';
+
 part '_form_/__core__/_form_patch.dart';
 
 part '_form_/__core__/_form_output.dart';
@@ -699,6 +701,10 @@ part '_form_/__core__/_form_model_structure.dart';
 part '_form_/__core__/_prop_model_/_managed_opt_form_prop_model.dart';
 
 part '_form_/__core__/_prop_model_/_lookup_opt_form_prop_model.dart';
+
+part '_form_/__core__/_prop_model_/_lookup_opt_ms_form_prop_model.dart';
+
+part '_form_/__core__/_prop_model_/_lookup_opt_ss_form_prop_model.dart';
 
 part '_form_/__core__/_prop_model_/_managed_opt_ss_form_prop_model.dart';
 

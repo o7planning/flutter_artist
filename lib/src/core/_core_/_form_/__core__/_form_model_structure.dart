@@ -26,6 +26,9 @@ class FormModelStructure {
   /// Combined map of all property definitions mapped by their unique names.
   final Map<String, FormPropDef> __allPropDefMap = {};
 
+  /// Combined map of all property definitions mapped by their effective patch names.
+  final Map<String, FormPropDef> __allPropDefByPatchNameMap = {};
+
   /// Map of plain property definitions mapped by their unique names.
   final Map<String, PlainFormPropDef> __plainPropDefMap = {};
 
@@ -43,6 +46,9 @@ class FormModelStructure {
   //
   /// Map of all instantiated property models mapped by their unique names.
   final Map<String, FormPropModel> _allPropModelMapX = {};
+
+  /// Map of all instantiated property models mapped by their effective patch names.
+  final Map<String, FormPropModel> _allPropModelByPatchNameMap = {};
 
   /// List of root option property models (both managed-opt and lookup-opt).
   final List<OptFormPropModel> _rootOptPropModels = [];
@@ -146,7 +152,14 @@ class FormModelStructure {
         propName: plainPropDef.propName,
       );
     }
+    final String effectivePatchName = plainPropDef.effectivePatchPropName;
+    if (__allPropDefByPatchNameMap.containsKey(effectivePatchName)) {
+      throw FormPropDuplicateNameError(
+        propName: effectivePatchName,
+      );
+    }
     __allPropDefMap[plainPropDef.propName] = plainPropDef;
+    __allPropDefByPatchNameMap[effectivePatchName] = plainPropDef;
     __plainPropDefMap[plainPropDef.propName] = plainPropDef;
   }
 
@@ -163,9 +176,16 @@ class FormModelStructure {
         propName: optPropDef.propName,
       );
     }
+    final String effectivePatchName = optPropDef.effectivePatchPropName;
+    if (__allPropDefByPatchNameMap.containsKey(effectivePatchName)) {
+      throw FormPropDuplicateNameError(
+        propName: effectivePatchName,
+      );
+    }
     // Init LAZY Property.
     optPropDef.parent = parent;
     __allPropDefMap[optPropDef.propName] = optPropDef;
+    __allPropDefByPatchNameMap[effectivePatchName] = optPropDef;
     __optPropDefMap[optPropDef.propName] = optPropDef;
     if (optPropDef is ManagedOptFormPropDef) {
       __managedOptPropDefMap[optPropDef.propName] = optPropDef;
@@ -193,6 +213,7 @@ class FormModelStructure {
     );
     _plainPropModels.add(model);
     _allPropModelMapX[plainPropDef.propName] = model;
+    _allPropModelByPatchNameMap[model.patchPropName] = model;
   }
 
   // ***************************************************************************
@@ -217,11 +238,34 @@ class FormModelStructure {
     parentOptModel?._children.add(model);
     //
     _allPropModelMapX[optPropDef.propName] = model;
+    _allPropModelByPatchNameMap[model.patchPropName] = model;
     for (OptFormPropDef childDef in optPropDef._children) {
       __createOptFormPropModelCascade(
         optPropDef: childDef,
         parentOptModel: model,
       );
+    }
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  /// Finds a registered property model by its effective [patchPropName].
+  FormPropModel? _getPropByPatchName(String patchPropName) {
+    return _allPropModelByPatchNameMap[patchPropName];
+  }
+
+  /// Validates that all keys in a [FormPatch] map to declared properties.
+  void _validatePatchPropNames(Iterable<String> patchPropNames) {
+    for (final String patchPropName in patchPropNames) {
+      if (!_allPropModelByPatchNameMap.containsKey(patchPropName)) {
+        final String validKeys = _allPropModelByPatchNameMap.keys.join(', ');
+        throw DevError(
+          errorMessage:
+              "Unknown patchPropName '$patchPropName' in ${getClassNameWithoutGenerics(formModel)}. "
+              "Valid patch property names are: [$validKeys].",
+        );
+      }
     }
   }
 
@@ -802,6 +846,7 @@ class FormModelStructure {
     newPlainProp._structure = this;
     newPlainProp._markTempDirty = markTempDirty;
     _allPropModelMapX[newPlainProp.propName] = newPlainProp;
+    _allPropModelByPatchNameMap[newPlainProp.patchPropName] = newPlainProp;
     _plainPropModels.add(newPlainProp);
   }
 
@@ -816,6 +861,8 @@ class FormModelStructure {
     newCalculatedProp._structure = this;
     newCalculatedProp._markTempDirty = markTempDirty;
     _allPropModelMapX[newCalculatedProp.propName] = newCalculatedProp;
+    _allPropModelByPatchNameMap[newCalculatedProp.patchPropName] =
+        newCalculatedProp;
     _calculatedPropModels.add(newCalculatedProp);
   }
 
