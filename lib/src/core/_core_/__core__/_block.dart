@@ -5,8 +5,8 @@ part of '../core.dart';
 /// ```dart
 /// class EmployeeBlock
 ///       extends Block<int, EmployeeInfo, EmployeeData,
-///                     EmptyFilerInput, EmptyFilterCriteria,
-///                     EmptyFormPatch, AdditionalFormRelatedData> {
+///                     EmptyFilterPatch, EmptyFilterCriteria,
+///                     EmptyCreationPreset, EmptyFormPatch> {
 ///
 /// }
 /// ```
@@ -40,7 +40,7 @@ part of '../core.dart';
 /// ```
 ///
 /// [FILTER_PATCH]: Additional data to create or modify [FilterModel].
-/// ```
+/// ```dart
 /// class EmployeeFilterPatch extends FilterPatch {
 ///    String? searchText,
 ///    int? departmentId;
@@ -53,18 +53,18 @@ part of '../core.dart';
 /// this [FilterCriteria] is created automatically by the [FilterModel]
 /// via the [FilterModel.createNewFilterCriteria] method
 /// and passed to the [Block.performQuery] or [Scalar.performQuery] method.
-/// ```
+/// ```dart
 /// class EmployeeFilterCriteria extends FilterCriteria {
 ///    String? searchText,
 ///    DepartmentInfo? department;
 /// }
 /// ```
 ///
-/// [FORM_PATCH]: Form data are used to create a record in the Form.
+/// [FORM_PATCH]: Form data are used to create or patch a record in the Form.
 /// For example: Create an employee with the specified name,...
-/// ```
+/// ```dart
 /// class EmployeeFormPatch extends FormPatch {
-///    String? name;
+///    ...
 /// }
 /// ```
 ///
@@ -119,10 +119,12 @@ abstract class Block<
 
   bool __isSaving = false;
 
+  @override
   bool get isSaving => __isSaving;
 
   bool __isDeleting = false;
 
+  @override
   bool get isDeleting => __isDeleting;
 
   late final _BlockDebugInfo<ID> debug = _BlockDebugInfo<ID>(block: this);
@@ -355,19 +357,6 @@ abstract class Block<
   // *** DATA STATE ************************************************************
   // ***************************************************************************
 
-  ///
-  /// ```dart
-  /// if(thisBlock.lastQueryResult == null) {
-  ///   ...
-  /// } else if(thisBlock.lastQueryResult is YourType) {
-  ///   ...
-  /// } else {
-  ///   // Empty PageData<I>.
-  ///   // Occurs if there is no "Item" currently selected on the parent Block
-  ///   // or this Block was previously in Lazy Query State.
-  /// }
-  /// ```
-  ///
   @override
   PageData<ITEM>? get lastQueryResult => _blockData._lastQueryResult;
 
@@ -386,7 +375,6 @@ abstract class Block<
       filterModel != null &&
       filterModel!.committedFilterCriteria != filterCriteria;
 
-  // nearestAncestorNonNoneDataState?
   BlockDataState get ancestralNonNoneDataState {
     if (parent == null) {
       return BlockDataStateLoadedFresh();
@@ -853,8 +841,10 @@ abstract class Block<
       resetSyncSessionState: resetSyncSessionState,
       resetRefreshItemCondition: resetRefreshItemCondition,
     );
-    blockCurrentItemModel._setBlockItemDataState(
-      newBlockItemDataState: BlockItemDataStateNone(),
+    blockCurrentItemModel._setCurrentDataAndItemDataState(
+      id: null,
+      item: null,
+      itemDetail: null,
     );
     //
     if (formModel != null) {
@@ -976,11 +966,6 @@ abstract class Block<
   // ***************************************************************************
 
   void _broadcastBlockHidden() {
-    // FlutterArtist.codeFlowLogger._addEvent(
-    //   ownerClassInstance: this,
-    //   event: "Block '${getClassName(this)}' just hides all UI Components!",
-    //   isLibCode: true,
-    // );
     if (effectiveConfig.onHideAction == BlockHiddenAction.clear) {
       Future.delayed(
         const Duration(seconds: 0),
@@ -2615,12 +2600,9 @@ abstract class Block<
       syncStrategyOnPageableQueryMode:
           action.config.syncStrategyOnPageableQueryMode,
       mainDataTypes: getDeclaredMainDataTypes().toList(),
-      // TODO Review.
       extraDataTypes: [],
       effectedItemIds: effectedItemIds,
     );
-    //
-    // *new*
     //
     executionTrace.addBroadcastEvent(
       codeId: "#045500",
@@ -2669,7 +2651,6 @@ abstract class Block<
     required BlockErrorInfo? blockErrorInfo,
   }) {
     __assertThisXBlock(thisXBlock);
-    // thisXBlock.queryResult._setFilterError();
 
     final blockErrorOrigin = BlockErrorOrigin.filterModel;
 
@@ -2760,7 +2741,6 @@ abstract class Block<
         codeId: "#016040",
         shortDesc: "Dev Error: TODO: @blockCurrentFilterCriteria is null!!",
       );
-      // TODO-Review.
       return null;
     }
     bool broadcastExternalShelfEvent = false;
@@ -2774,11 +2754,7 @@ abstract class Block<
     final bool keepInList;
     if (savedItemDetail == null) {
       keepInList = false;
-      if (isNew) {
-        broadcastExternalShelfEvent = true;
-      } else {
-        broadcastExternalShelfEvent = true;
-      }
+      broadcastExternalShelfEvent = true;
     } else {
       broadcastExternalShelfEvent = true;
       //
@@ -2825,7 +2801,7 @@ abstract class Block<
       );
       //
       executionTrace.addSeparator();
-    } else {}
+    }
     ITEM? siblingItem;
     //
     if (savedItemDetail != null && keepInList) {
@@ -2873,8 +2849,6 @@ abstract class Block<
         item: refreshedItem,
       );
       //
-      // Test Case [01c]. New Code:
-      // Test Case [02b] - __test_form_cat_product02b_newCat.
       if (isNew) {
         executionTrace.addInfo(
           codeId: "#016360",
@@ -2890,7 +2864,6 @@ abstract class Block<
       final newForceType = FormLoadHint.force;
       //
       if (thisXBlock.xBlockCurrentItemModel.xBlockFormModel != null) {
-        // Test Case [02a].
         formModel!._formModelStructure
             ._setInternalFormMode(InternalFormMode.edit);
         // IMPORTANT:
@@ -2934,9 +2907,6 @@ abstract class Block<
       }
       final ITEM? removeItem = savedItem ?? currentItem;
       if (removeItem != null) {
-        //
-        // removeItem != null
-        //
         bool isCurrent = isCurrentItem(removeItem);
         if (!isCurrent) {
           executionTrace.addInfo(
@@ -2959,9 +2929,6 @@ abstract class Block<
           suffixShortDesc: "",
           parameters: {"item": removeItem},
         );
-        //
-        // Deleted current item ==> find sibling.
-        //
         siblingItem = findSiblingItem(item: removeItem);
         //
         executionTrace.addInfo(
@@ -2969,7 +2936,6 @@ abstract class Block<
           shortDesc:
               "${debugObjHtml(this)} --> remove the current item ${debugObjHtml(removeItem)}.",
         );
-        // Remove Item (Current Item)
         await _removeItemFromList(
           executionTrace: executionTrace,
           removeItem: removeItem,
@@ -2991,7 +2957,6 @@ abstract class Block<
             shortDesc:
                 "${debugObjHtml(formModel)} clear form data and set to <b>none</b>.",
           );
-          // Clear Form:
           formModel!._clearDataWithDataState(
             formDataState: FormDataStateNone(),
           );
@@ -3003,7 +2968,6 @@ abstract class Block<
               "Clear data of all child blocks and set them to <b>none</b>."
               "${_childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
         );
-        // TODO: Test cases.
         _clearAllChildrenBlocksToNone(
           thisXBlock: thisXBlock,
         );
@@ -3057,9 +3021,6 @@ abstract class Block<
   // ***************************************************************************
 
   /// Saves the form of this block by delegating directly to [formModel].
-  ///
-  /// Logs a [BlockFormSavePrecheck.noForm] error and displays an error snackbar
-  /// if [formModel] is `null`.
   @_RootMethodAnnotation()
   Future<BlockFormSaveResult> saveForm() async {
     if (formModel == null) {
@@ -3089,9 +3050,6 @@ abstract class Block<
 
   /// Resets the form of this block to its initial state by delegating directly
   /// to [formModel].
-  ///
-  /// Logs a [BlockFormResetPrecheck.noForm] error and displays an error snackbar
-  /// if [formModel] is `null`.
   @_RootMethodAnnotation()
   void resetForm() {
     if (formModel == null) {
@@ -3206,7 +3164,6 @@ abstract class Block<
       },
     );
 
-    // @Same-Code-Precheck-01
     Actionable<BlockItemDeletionPrecheck> actionable = checkBeforeDeleteItem(
       checkAllow: checkAllowTrue,
       item: item,
@@ -3292,7 +3249,6 @@ abstract class Block<
       },
     );
 
-    // @Same-Code-Precheck-01
     Actionable<BlockItemsDeletionPrecheck> actionable = checkBeforeDeleteItems(
       checkAllow: checkAllowTrue,
       errorIfItemNotInTheBlock: errorIfItemNotInTheBlock,
@@ -3357,9 +3313,6 @@ abstract class Block<
   // ***************************************************************************
   // ***************************************************************************
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   ///
   /// Clear and set block to "Pending State".
   ///
@@ -3378,7 +3331,6 @@ abstract class Block<
       shortDesc: "Check before clear the ${debugObjHtml(this)}...",
     );
 
-    ///
     executionTrace.addNonControllableCall(
       codeId: "#062000",
       caller: this,
@@ -3386,11 +3338,9 @@ abstract class Block<
       suffixShortDesc: "",
       parameters: {},
     );
-    // @Same-Code-Precheck-01
     Actionable<BlockClearItemsPrecheck> actionable = checkBeforeClearItems();
     //
     if (!actionable.yes) {
-      // _createItemErrorCount++;
       final ErrorInfo? errorInfo = _addErrorLogActionable(
         executionTrace: executionTrace,
         traceStepCodeId: "#062100",
@@ -3436,9 +3386,6 @@ abstract class Block<
         BlockAfterQueryDirective.setAnItemAsCurrentIfNeed,
   }) async {
     if (filterModel != null && filterModel!.lockAddMoreQuery) {
-      // IMPORTANT: Silently ignored as a no-op success.
-      // Intentionally placed before CodeFlowLogger to suppress spurious
-      // onChanged callbacks triggered during programmatic patchValue().
       return BlockQueryResult<ID, ITEM, ITEM_DETAIL>._();
     }
     //
@@ -3479,9 +3426,6 @@ abstract class Block<
         BlockAfterQueryDirective.setAnItemAsCurrentIfNeed,
   }) async {
     if (filterModel != null && filterModel!.lockAddMoreQuery) {
-      // IMPORTANT: Silently ignored as a no-op success.
-      // Intentionally placed before CodeFlowLogger to suppress spurious
-      // onChanged callbacks triggered during programmatic patchValue().
       return BlockQueryResult<ID, ITEM, ITEM_DETAIL>._();
     }
     //
@@ -3522,9 +3466,6 @@ abstract class Block<
         BlockAfterQueryDirective.setAnItemAsCurrentIfNeed,
   }) async {
     if (filterModel != null && filterModel!.lockAddMoreQuery) {
-      // IMPORTANT: Silently ignored as a no-op success.
-      // Intentionally placed before CodeFlowLogger to suppress spurious
-      // onChanged callbacks triggered during programmatic patchValue().
       return BlockQueryResult<ID, ITEM, ITEM_DETAIL>._();
     }
     //
@@ -3554,12 +3495,6 @@ abstract class Block<
   // ***************************************************************************
 
   /// Clears all items in the block while transitioning the block state to Fresh.
-  ///
-  /// This simulates a successful query that yields zero items without hitting
-  /// the remote server or backend data source.
-  ///
-  /// Use [filterSyncDirective] to control how the associated [FilterModel]
-  /// synchronizes its draft snapshot prior to clearing the items.
   @nonVirtual
   @_RootMethodAnnotation()
   @_ReturnExecutionUnitResultMethodAnnotation()
@@ -3568,9 +3503,6 @@ abstract class Block<
     FilterSyncDirective filterSyncDirective = FilterSyncDirective.useCommitted,
   }) async {
     if (filterModel != null && filterModel!.lockAddMoreQuery) {
-      // IMPORTANT: Silently ignored as a no-op success.
-      // Intentionally placed before CodeFlowLogger to suppress spurious
-      // onChanged callbacks triggered during programmatic patchValue().
       return BlockQueryEmptyResult<ID, ITEM, ITEM_DETAIL>._();
     }
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
@@ -3625,10 +3557,6 @@ abstract class Block<
   // ***************************************************************************
   // ***************************************************************************
 
-  ///
-  ///
-  /// Docs: [14739], [14811*].
-  ///
   @override
   @nonVirtual
   @_RootMethodAnnotation()
@@ -3643,9 +3571,6 @@ abstract class Block<
     FilterSyncDirective filterSyncDirective = FilterSyncDirective.useCommitted,
   }) async {
     if (filterModel != null && filterModel!.lockAddMoreQuery) {
-      // IMPORTANT: Silently ignored as a no-op success.
-      // Intentionally placed before CodeFlowLogger to suppress spurious
-      // onChanged callbacks triggered during programmatic patchValue().
       return BlockQueryResult<ID, ITEM, ITEM_DETAIL>._();
     }
     //
@@ -3739,168 +3664,6 @@ abstract class Block<
   // ***************************************************************************
   // ***************************************************************************
 
-  // ***************************************************************************
-  // ***************************************************************************
-
-  @Deprecated(
-    'No longer invoked by the framework. Will be removed in Phase 2.',
-  )
-  FORM_PATCH buildFormPatch({
-    required Object? parentBlockCurrentItem,
-    required FILTER_CRITERIA filterCriteria,
-  }) {
-    throw UnimplementedError('buildFormPatch is deprecated.');
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
-  FormPatch? _buildDefaultCreationFormPatch(
-    ExecutionTrace executionTrace,
-  ) {
-    try {
-      final FILTER_CRITERIA? currentFilterCriteria = filterCriteria;
-
-      if (currentFilterCriteria == null) {
-        throw AppError(errorMessage: "FilterCriteria is null");
-      }
-      executionTrace.addControllableCall(
-        codeId: "#005000",
-        caller: this,
-        methodName: "buildDefaultCreationFormPatch",
-        suffixShortDesc: "",
-        parameters: {
-          "filterCriteria": filterCriteria,
-        },
-      );
-      final ancestorContext = BlockAncestorContext(currentBlock: this);
-
-      return buildDefaultCreationFormPatch(
-        ancestorContext: ancestorContext,
-        filterCriteria: currentFilterCriteria,
-      );
-    } catch (e, stackTrace) {
-      final ErrorInfo errorInfo = _handleError(
-        module: shelf,
-        methodName: "buildDefaultCreationFormPatch",
-        error: e,
-        stackTrace: stackTrace,
-        showSnackBar: true,
-        tipDocument: TipDocument.blockCreationPreset,
-      );
-      executionTrace.addInfo(
-        codeId: "#005020",
-        shortDesc:
-            "The ${debugObjHtml(this)}.buildDefaultCreationFormPatch() method was called with an error!",
-        errorInfo: errorInfo,
-      );
-      return null;
-    }
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
-  /// Builds a default [FormPatch] when [prepareFormToCreateItem] is invoked
-  /// without an explicit [formPatch] (e.g., from [BlockControlBar]).
-  ///
-  /// Synchronous and in-memory execution. Returns `null` by default.
-  FormPatch? buildDefaultCreationFormPatch({
-    required BlockAncestorContext ancestorContext,
-    required FILTER_CRITERIA filterCriteria,
-  }) {
-    return null;
-  }
-
-  @Deprecated(
-    'Use buildDefaultCreationFormPatch() returning FormPatch? instead. Will be removed in Phase 2.',
-  )
-  CREATION_PRESET buildCreationPreset({
-    required BlockAncestorContext ancestorContext,
-    required FILTER_CRITERIA filterCriteria,
-  }) {
-    throw UnimplementedError('buildCreationPreset is deprecated.');
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
-  FORM_PATCH __buildFormPatch(ExecutionTrace executionTrace) {
-    final Object? parentBlockCurrentItem = parent?.currentItem;
-    final FILTER_CRITERIA? currentFilterCriteria = filterCriteria;
-
-    if (currentFilterCriteria == null) {
-      // Test Case: [01c]
-      // Make sure never get this error.
-      throw AppError(errorMessage: "FilterCriteria is null");
-    }
-    executionTrace.addControllableCall(
-      codeId: "#005100",
-      caller: this,
-      methodName: "buildFormPatch",
-      suffixShortDesc: "",
-      parameters: {
-        "parentBlockCurrentItem": parentBlockCurrentItem,
-        "filterCriteria": currentFilterCriteria,
-      },
-    );
-    return buildFormPatch(
-      parentBlockCurrentItem: parentBlockCurrentItem,
-      filterCriteria: currentFilterCriteria,
-    );
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
-  CREATION_PRESET? _buildCreationPreset(
-    ExecutionTrace executionTrace,
-  ) {
-    try {
-      final FILTER_CRITERIA? currentFilterCriteria = filterCriteria;
-
-      if (currentFilterCriteria == null) {
-        // TODO: Test Cases.
-        // Make sure never get this error.
-        throw AppError(errorMessage: "FilterCriteria is null");
-      }
-      executionTrace.addControllableCall(
-        codeId: "#005000",
-        caller: this,
-        methodName: "buildCreationPreset",
-        suffixShortDesc: "",
-        parameters: {
-          "filterCriteria": filterCriteria,
-        },
-      );
-      final ancestorContext = BlockAncestorContext(currentBlock: this);
-
-      return buildCreationPreset(
-        ancestorContext: ancestorContext,
-        filterCriteria: currentFilterCriteria,
-      );
-    } catch (e, stackTrace) {
-      final ErrorInfo errorInfo = _handleError(
-        module: shelf,
-        methodName: "buildCreationPreset",
-        error: e,
-        stackTrace: stackTrace,
-        showSnackBar: true,
-        tipDocument: TipDocument.blockCreationPreset,
-      );
-      executionTrace.addInfo(
-        codeId: "#005020",
-        shortDesc:
-            "The ${debugObjHtml(this)}.buildCreationPreset() method was called with an error!",
-        errorInfo: errorInfo,
-      );
-      return null;
-    }
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
   @AbstractMethodAnnotation()
   bool needToKeepItemInList({
     required Object? parentBlockCurrentItemId,
@@ -3911,13 +3674,6 @@ abstract class Block<
   // ***************************************************************************
   // ***************************************************************************
 
-  ///
-  /// This method is called for each ITEM in the list you just queried
-  /// to ensure that it actually matches the current item of the parent Block.
-  /// If it doesn't match, it will be removed from this Block's list.
-  ///
-  /// If you don't care about this method, you can simply set BlockConfig.enforceParentLinkConstraint = true.
-  ///
   @AbstractMethodAnnotation()
   Object resolveParentBlockItemId({required ITEM item}) {
     throw UnimplementedError(
@@ -3937,32 +3693,6 @@ abstract class Block<
   // ************* API METHOD **************************************************
   // ***************************************************************************
 
-  /// Executes the native, full-scale database query sequence for this Block.
-  ///
-  /// This method is responsible for communicating with the remote API to fetch either
-  /// a segmented page of data or the entire collection of records depending on the active
-  /// query mode.
-  ///
-  /// ### Parameters:
-  /// * [parentBlockCurrentItem] - Represents the parent node context, mapped directly
-  ///   from `parentBlock.currentItem`. Used to establish nested relationships (e.g., retrieving
-  ///   contributors linked strictly to a specific project ID).
-  /// * [filterCriteria] - Mapped from `filterModel.filterCriteria`. Upon a successful
-  ///   network response, this state is officially assigned to the Block's internal `filterCriteria`.
-  /// * [sortableCriteria] - Evaluated at runtime using the resolution chain:
-  ///   `serverSideSortModel?.sortableCriteria ?? SortableCriteria._empty()`.
-  /// * [pageable] - Controls the viewport boundaries.
-  ///   * **Strict Constraint**: This parameter is **guaranteed to be null** when the system
-  ///     is operating in [BlockNativeQueryMode.fullQuery] to instruct the server to skip partitioning.
-  ///   * This parameter is **guaranteed to be non-null** when operating in [BlockNativeQueryMode.pageableQuery],
-  ///     containing the index and size limits for page segmenting.
-  ///
-  /// ### Configuration & Runtime Usage:
-  /// * Developers can configure the initial query behavior (`BlockNativeQueryMode`)
-  ///   directly inside the [BlockConfig].
-  /// * **Runtime Resolution**:
-  ///   * Retrieve the currently active query mode via the property: `block.nativeQueryMode`.
-  ///   * Retrieve the pageable configuration used in the last query execution via the property: `block.pageable`.
   @AbstractMethodAnnotation()
   Future<ApiResult<PageData<ITEM>?>> performQuery({
     required Object? parentBlockCurrentItem,
@@ -3971,24 +3701,6 @@ abstract class Block<
     required Pageable? pageable,
   });
 
-  /// Retrieves a specific subset of full entities matching the provided sequence of unique identifiers.
-  ///
-  /// Unlike [performQuery], which is bound by pagination or global filters, this method is targeted,
-  /// serving as the core engine for post-mutation viewport synchronization.
-  ///
-  /// ### Parameters:
-  /// * [parentBlockCurrentItem] - Mapped directly from `parentBlock.currentItem`. Used to
-  ///   ensure scope boundaries are maintained even during direct ID lookups.
-  /// * [filterCriteria] - Mapped from `filterModel.filterCriteria`. Handed over to guarantee
-  ///   the fetched items still align with the currently applied search context.
-  /// * [sortableCriteria] - Evaluated at runtime using:
-  ///   `serverSideSortModel?.sortableCriteria ?? SortableCriteria._empty()`.
-  /// * [itemIds] - A strict collection of [ID]s to pull from the server.
-  ///   * This list represents the precise footprint of entities that were created, modified, or
-  ///     needs to be reconciled following a backend mutation.
-  ///   * *Note*: For a comprehensive understanding of how [itemIds] are gathered, processed, and
-  ///     how they dictate the final viewport merge strategies, please refer to the detailed
-  ///     specifications in the **[BlockBackendAction]** and **[BlockViewportSyncConfig]** documentation.
   @AbstractMethodAnnotation()
   Future<ApiResult<ListData<ITEM>?>> performQueryByItemIds({
     required Object? parentBlockCurrentItem,
@@ -4014,26 +3726,6 @@ abstract class Block<
   ITEM _convertItemDetailToItem({required ITEM_DETAIL itemDetail}) {
     return convertItemDetailToItem(itemDetail: itemDetail);
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
-  // void __setChildrenForParent() {
-  //   try {
-  //     Object? itemParent = parent?.currentItemDetail;
-  //     if (itemParent != null && dataState == DataState.loaded) {
-  //       setChildrenForParent(
-  //         currentItemOfParentBlock: itemParent,
-  //         items: items,
-  //       );
-  //     }
-  //   } catch (e, stackTrace) {
-  //     print(stackTrace);
-  //   }
-  //   for (var childBlock in _childBlocks) {
-  //     childBlock.__setChildrenForParent();
-  //   }
-  // }
 
   // ***************************************************************************
   // ***************************************************************************
@@ -4092,15 +3784,12 @@ abstract class Block<
       tipDocument: TipDocument.canDoAction,
     );
     //
-    // @Same-Code-Precheck-01
-    //
     final Actionable<BlockBackendActionPrecheck> actionable =
         checkBeforeExecuteBackendAction(
       action: action,
       checkAllow: checkAllowTrue,
     );
     if (!actionable.yes) {
-      // _createItemErrorCount++;
       _addErrorLogActionable(
         executionTrace: executionTrace,
         traceStepCodeId: "#071200",
@@ -4115,8 +3804,6 @@ abstract class Block<
         errorInfo: actionable.errorInfo,
       );
     }
-    //
-    // Confirmation:
     //
     bool confirm = true;
     if (action.needToConfirm) {
@@ -4202,15 +3889,12 @@ abstract class Block<
       tipDocument: TipDocument.canDoAction,
     );
     //
-    // @Same-Code-Precheck-01
-    //
     final Actionable<BlockQuickItemCreationPrecheck> actionable =
         checkBeforeQuickCreateItem(
       action: action,
       checkAllow: checkAllowTrue,
     );
     if (!actionable.yes) {
-      // _refreshErrorCount++;
       _addErrorLogActionable(
         executionTrace: executionTrace,
         traceStepCodeId: "#073040",
@@ -4225,8 +3909,6 @@ abstract class Block<
         errorInfo: actionable.errorInfo,
       );
     }
-    //
-    // Confirmation:
     //
     bool confirm = true;
     if (action.needToConfirm) {
@@ -4296,7 +3978,6 @@ abstract class Block<
       tipDocument: TipDocument.canDoAction,
     );
 
-    // @Same-Code-Precheck-01
     final Actionable<BlockQuickItemUpdatePrecheck> actionable =
         checkBeforeQuickUpdateItem(
       action: action,
@@ -4305,7 +3986,6 @@ abstract class Block<
 
     //
     if (!actionable.yes) {
-      // _createItemErrorCount++;
       _addErrorLogActionable(
         executionTrace: executionTrace,
         traceStepCodeId: "#072040",
@@ -4320,8 +4000,6 @@ abstract class Block<
         errorInfo: actionable.errorInfo,
       );
     }
-    //
-    // Confirmation:
     //
     bool confirm = true;
     if (action.needToConfirm) {
@@ -4360,10 +4038,6 @@ abstract class Block<
   // ***************************************************************************
 
   /// Refreshes the active [currentItem] detail from the backend.
-  ///
-  /// When [formContextAvailability] is [FormContextAvailability.assumeAvailable],
-  /// the form model (if configured) is also
-  /// synchronized as if a [BlockFormView] were actively visible.
   @_RootMethodAnnotation()
   @_ReturnExecutionUnitResultMethodAnnotation()
   @_BlockRefreshCurrentItemAnnotation()
@@ -4534,11 +4208,6 @@ abstract class Block<
   // ***************************************************************************
 
   /// Prepares the block's [formModel] to edit the active [currentItem].
-  ///
-  /// When [forceReload] is `false` (default), reuses the already loaded-fresh
-  /// item detail and form data if available and moves focus directly to the form.
-  /// When [forceReload] is `true`, forces a fresh reload of both [currentItemDetail]
-  /// and [formModel] from the backend.
   @_RootMethodAnnotation()
   @_ReturnExecutionUnitResultMethodAnnotation()
   Future<BlockPrepareItemEditResult<ID, ITEM, ITEM_DETAIL>>
@@ -4562,9 +4231,6 @@ abstract class Block<
   // ***************************************************************************
   // ***************************************************************************
 
-  ///
-  /// Prepare to create an item in a Form.
-  ///
   ///
   /// Prepare to create an item in a Form.
   ///
@@ -4597,7 +4263,6 @@ abstract class Block<
         "checkAllow": checkAllowTrue,
       },
     );
-    // @Same-Code-Precheck-01
     Actionable<BlockItemCreationPrecheck> actionable =
         checkBeforeCreateItemOnForm(
       checkAllow: checkAllowTrue,
@@ -4798,9 +4463,6 @@ abstract class Block<
   // ***************************************************************************
   // ***************************************************************************
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   void _processNavigationIntent(
     BuildContext context, {
     required ExecutionUnitResult result,
@@ -4833,7 +4495,6 @@ abstract class Block<
         return;
       }
       final router = context.faRouter;
-      // to()
       if (intent is _NavigationToIntent) {
         executionTrace.addInfo(
           codeId: "#081040",
@@ -4843,9 +4504,7 @@ abstract class Block<
           },
         );
         router.to(intent.path, builder: intent.builder, extra: intent.extra);
-      }
-      // off()
-      else if (intent is _NavigationOffIntent) {
+      } else if (intent is _NavigationOffIntent) {
         executionTrace.addInfo(
           codeId: "#081080",
           shortDesc: "Calling router.off().",
@@ -4854,9 +4513,7 @@ abstract class Block<
           },
         );
         router.off(intent.path, builder: intent.builder, extra: intent.extra);
-      }
-      // offAll()
-      else if (intent is _NavigationOffAllIntent) {
+      } else if (intent is _NavigationOffAllIntent) {
         executionTrace.addInfo(
           codeId: "#081120",
           shortDesc: "Calling router.offAll().",
@@ -4866,9 +4523,7 @@ abstract class Block<
         );
         router.offAll(intent.path,
             builder: intent.builder, extra: intent.extra);
-      }
-      // pop()
-      else if (intent is _NavigationPopIntent) {
+      } else if (intent is _NavigationPopIntent) {
         executionTrace.addInfo(
           codeId: "#081160",
           shortDesc: "Calling router.pop().",
@@ -4877,9 +4532,7 @@ abstract class Block<
           },
         );
         router.pop();
-      }
-      // dialog()
-      else if (intent is _NavigationShowDialogIntent) {
+      } else if (intent is _NavigationShowDialogIntent) {
         executionTrace.addInfo(
           codeId: "#081200",
           shortDesc: "Calling router.showDialog().",
@@ -4894,9 +4547,7 @@ abstract class Block<
           extra: intent.extra,
           barrierDismissible: intent.barrierDismissible,
         );
-      }
-      // closeAllDialogs()
-      else if (intent is _NavigationCloseAllDialogsIntent) {
+      } else if (intent is _NavigationCloseAllDialogsIntent) {
         executionTrace.addInfo(
           codeId: "#081240",
           shortDesc: "Calling router.closeAllDialogs().",
@@ -4905,9 +4556,7 @@ abstract class Block<
           },
         );
         router.closeAllDialogs();
-      }
-      // endDrawer()
-      else if (intent is _NavigationOpenEndDrawerIntent) {
+      } else if (intent is _NavigationOpenEndDrawerIntent) {
         executionTrace.addInfo(
           codeId: "#081280",
           shortDesc: "Calling Scaffold.of(context).openEndDrawer().",
@@ -4916,9 +4565,7 @@ abstract class Block<
           },
         );
         Scaffold.of(context).openEndDrawer();
-      }
-      // drawer()
-      else if (intent is _NavigationOpenDrawerIntent) {
+      } else if (intent is _NavigationOpenDrawerIntent) {
         executionTrace.addInfo(
           codeId: "#081320",
           shortDesc: "Calling Scaffold.of(context).openDrawer().",
@@ -4927,9 +4574,7 @@ abstract class Block<
           },
         );
         Scaffold.of(context).openDrawer();
-      }
-      // Custom Intent.
-      else if (intent is _NavigationCustomIntent) {
+      } else if (intent is _NavigationCustomIntent) {
         executionTrace.addInfo(
           codeId: "#081360",
           shortDesc: "Calling intent.onExecute().",
@@ -4938,9 +4583,7 @@ abstract class Block<
           },
         );
         intent.onExecute(context, result);
-      }
-      // else.
-      else {
+      } else {
         throw UnimplementedError("TODO _processNavigationIntent");
       }
     } catch (e, stackTrace) {
@@ -5055,13 +4698,11 @@ abstract class Block<
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
     await FlutterArtist.executor._executeExecutionUnitQueue();
 
-    // as BlockQueryResult<ID, ITEM, ITEM_DETAIL>
     final queryResult = await executionIntent.result;
 
     return BlockQueryEmptyResult<ID, ITEM, ITEM_DETAIL>._(
       errorInfo: queryResult.errorInfo,
-      isFilterError: queryResult
-          ._isFilterError, // || thisXBlock.queryResult._isFilterError,
+      isFilterError: queryResult._isFilterError,
     );
   }
 
@@ -5069,44 +4710,23 @@ abstract class Block<
   // *********** isAllowXXX() method *******************************************
   // ***************************************************************************
 
-  ///
-  /// Allows reset the Form or not according to the application logic.
-  ///
   bool isFormResetAllowed() {
     return true;
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
-  ///
-  /// Allows querying the block or not according to the application logic.
-  ///
   @override
   bool isQueryAllowed() {
     return true;
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
-  /// Returns whether preparing the form to create a new item is allowed
-  /// according to application business rules.
-  // OLD: `isItemCreationAllowed
   bool isCreateItemOnFormAllowed() {
     return true;
   }
 
-  /// Returns whether editing [item] on the form is allowed according to
-  /// application business rules.
-  // OLD: `isItemUpdateAllowed
   bool isEditItemOnFormAllowed({required ITEM item}) {
     return true;
   }
 
-  /// Returns whether editing the [currentItem] on the form is allowed.
-  /// Returns `false` if there is no [currentItem].
-  // OLD: `isCurrentItemUpdateAllowed
   bool isEditCurrentItemOnFormAllowed() {
     final ITEM? currItem = currentItem;
     if (currItem == null) {
@@ -5115,18 +4735,9 @@ abstract class Block<
     return isEditItemOnFormAllowed(item: currItem);
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
-  ///
-  /// Allows deleting an Item or not according to the application logic.
-  ///
   bool isItemDeletionAllowed({required ITEM item}) {
     return true;
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   bool isCurrentItemDeletionAllowed() {
     ITEM? currentItem = this.currentItem;
@@ -5140,9 +4751,6 @@ abstract class Block<
   // *********** __checkAllowXXX() method **************************************
   // ***************************************************************************
 
-  ///
-  /// Allows to Query the Block.
-  ///
   @_IsAllowPrivateMethodAnnotation()
   CheckAllowResult __checkQueryAllowed() {
     try {
@@ -5155,12 +4763,6 @@ abstract class Block<
     }
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
-  ///
-  /// Allows deleting an Item or not according to the application logic.
-  ///
   @_IsAllowPrivateMethodAnnotation()
   CheckAllowResult __checkItemDeletionAllowed({required ITEM item}) {
     try {
@@ -5198,7 +4800,6 @@ abstract class Block<
   // *********** _checkAllowXXX() method ***************************************
   // ***************************************************************************
 
-  /// Evaluates [isCreateItemOnFormAllowed] safely and wraps any thrown error.
   @_IsAllowPrivateMethodAnnotation()
   CheckAllowResult _checkCreateItemOnFormAllowed() {
     try {
@@ -5214,7 +4815,6 @@ abstract class Block<
     }
   }
 
-  /// Evaluates [isEditItemOnFormAllowed] for [item] safely and wraps any thrown error.
   @_IsAllowPrivateMethodAnnotation()
   CheckAllowResult _checkEditItemOnFormAllowed({
     required ITEM item,
@@ -5235,7 +4835,6 @@ abstract class Block<
   // ***************************************************************************
   // ***************************************************************************
 
-  /// Checks whether the active [currentItem] can be cleared.
   @_PrecheckMethod()
   Actionable<BlockClearCurrentItemPrecheck> checkBeforeClearCurrentItem() {
     return blockCurrentItemModel._checkBeforeClearCurrentItem(
@@ -5295,7 +4894,6 @@ abstract class Block<
   // ***************************************************************************
   // ***************************************************************************
 
-  /// Evaluates [action.isAllowed] safely and wraps any thrown error.
   @_IsAllowPrivateMethodAnnotation()
   CheckAllowResult __checkQuickItemCreationAllowed({
     required BlockQuickItemCreationAction<ID, ITEM, ITEM_DETAIL> action,
@@ -5315,7 +4913,6 @@ abstract class Block<
     }
   }
 
-  /// Evaluates [action.isAllowed] safely and wraps any thrown error.
   @_IsAllowPrivateMethodAnnotation()
   CheckAllowResult __checkQuickItemUpdateAllowed({
     required BlockQuickItemUpdateAction<ID, ITEM, ITEM_DETAIL> action,
@@ -5335,7 +4932,6 @@ abstract class Block<
     }
   }
 
-  /// Evaluates [action.isAllowed] safely and wraps any thrown error.
   @_IsAllowPrivateMethodAnnotation()
   CheckAllowResult __checkBackendActionAllowed({
     required BlockBackendAction<ID> action,
@@ -5365,7 +4961,6 @@ abstract class Block<
     } else if (dataState.isLoadedFresh) {
       return true;
     } else {
-      // Never run.
       throw UnimplementedError("Block: Never run");
     }
   }
@@ -5396,7 +4991,6 @@ abstract class Block<
   // ***************************************************************************
   // ***************************************************************************
 
-  /// Evaluates whether [queryEmpty] is permitted on this block.
   @_PrecheckMethod()
   Actionable<BlockQueryEmptyPrecheck> checkBeforeQueryEmpty() {
     return __checkBeforeQueryEmpty(checkBusy: true);
@@ -5406,7 +5000,6 @@ abstract class Block<
   Actionable<BlockQueryEmptyPrecheck> __checkBeforeQueryEmpty({
     required bool checkBusy,
   }) {
-    // Remove condition: __lockAddMoreQuery
     final bool isBusy = FlutterArtist.executor.isBusy;
 
     return BlockQueryEmptyPrecheckUtils.checkBeforeQueryEmpty(
@@ -5432,8 +5025,6 @@ abstract class Block<
     );
     return result.actionable;
   }
-
-  // ***************************************************************************
 
   @_PrecheckPrivateMethod()
   BlockQueryPrecheckResult __checkBeforeQuery({
@@ -5473,8 +5064,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-
   @_PrecheckPrivateMethod()
   Actionable<BlockItemsDeletionPrecheck> __checkBeforeDeleteItems({
     required bool checkBusy,
@@ -5486,8 +5075,6 @@ abstract class Block<
       items: items,
       getItemId: _getItemIdInternal,
     );
-    //
-    // As noted, assuming items are already deduped or handled upstream
     return BlockItemsDeletionPrecheckUtils.checkBeforeDeleteItems<ITEM>(
       checkBusy: checkBusy,
       isBusy: FlutterArtist.executor.isBusy,
@@ -5517,8 +5104,6 @@ abstract class Block<
       errorIfItemNotInTheBlock: errorIfItemNotInTheBlock,
     );
   }
-
-  // ***************************************************************************
 
   @_PrecheckPrivateMethod()
   Actionable<BlockItemDeletionPrecheck> __checkBeforeDeleteItem({
@@ -5655,7 +5240,6 @@ abstract class Block<
   // ***************************************************************************
   // ***************************************************************************
 
-  /// Checks whether the active [currentItem] can be refreshed.
   @_PrecheckMethod()
   Actionable<BlockRefreshCurrentItemPrecheck> checkBeforeRefreshCurrentItem() {
     return blockCurrentItemModel._checkBeforeRefreshCurrentItem(
@@ -5663,9 +5247,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-
-  /// Checks whether [item] can be set as the active current item.
   @_PrecheckMethod()
   Actionable<BlockSetCurrentItemPrecheck> checkBeforeSetItemAsCurrent({
     required ITEM item,
@@ -5677,9 +5258,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-
-  /// Checks whether the first item in the list can be refreshed and set as current.
   @_PrecheckMethod()
   Actionable<BlockSetCurrentItemPrecheck>
       checkBeforeRefreshFirstItemAndSetAsCurrent() {
@@ -5690,9 +5268,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-
-  /// Checks whether the last item in the list can be refreshed and set as current.
   @_PrecheckMethod()
   Actionable<BlockSetCurrentItemPrecheck>
       checkBeforeRefreshLastItemAndSetAsCurrent() {
@@ -5703,9 +5278,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-
-  /// Checks whether the next sibling item can be refreshed and set as current.
   @_PrecheckMethod()
   Actionable<BlockSetCurrentItemPrecheck>
       checkBeforeRefreshNextItemAndSetAsCurrent() {
@@ -5716,9 +5288,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-
-  /// Checks whether the previous sibling item can be refreshed and set as current.
   @_PrecheckMethod()
   Actionable<BlockSetCurrentItemPrecheck>
       checkBeforeRefreshPreviousItemAndSetAsCurrent() {
@@ -5740,8 +5309,6 @@ abstract class Block<
       checkAllow: checkAllow,
     );
   }
-
-  // ***************************************************************************
 
   @_PrecheckPrivateMethod()
   Actionable<BlockFormEnablePrecheck> __checkFormEnable({
@@ -5772,9 +5339,6 @@ abstract class Block<
     return actionable.yes;
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   bool hasCurrentItemAndCanDelete() {
     if (currentItem == null) {
       return false;
@@ -5786,9 +5350,6 @@ abstract class Block<
     );
     return actionable.yes;
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   bool canShowFilterCriteria() {
     ILoggedInUser? loggedInUser = FlutterArtist.loggedInUser;
@@ -5841,28 +5402,16 @@ abstract class Block<
     return items.indexWhere((it) => identical(it, ci));
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   @override
   bool get isEmpty => _blockData._items.isEmpty;
 
   @override
   bool get isNotEmpty => _blockData._items.isNotEmpty;
 
-  // ***************************************************************************
-  // ***************************************************************************
-
-  ///
-  /// return a copied list of checked items.
-  ///
   List<ITEM> get checkedItems {
     return List.unmodifiable(_blockData._checkedItems);
   }
 
-  ///
-  /// return a copied list of selected items.
-  ///
   List<ITEM> get selectedItems {
     return List.unmodifiable(_blockData._selectedItems);
   }
@@ -5886,16 +5435,10 @@ abstract class Block<
     return indexes;
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   bool isCurrentItem(ITEM item) {
     final ID? currItemId = currentItemId;
     return _getItemIdInternal(item) == currItemId;
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   bool isCurrentIndex(int index) {
     final ITEM? item = findItemByIndex(index);
@@ -5905,9 +5448,6 @@ abstract class Block<
     return isCurrentItem(item);
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   bool isSelectedIndex(int index) {
     ITEM? item = findItemByIndex(index);
     if (item == null) {
@@ -5915,9 +5455,6 @@ abstract class Block<
     }
     return isSelectedItem(item);
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   bool isSelectedItem(ITEM item) {
     return FaItemsUtils.isListContainItem(
@@ -5927,9 +5464,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   bool isCurrentAndSelectedItem(ITEM item) {
     bool c = isCurrentItem(item);
     if (c) {
@@ -5937,9 +5471,6 @@ abstract class Block<
     }
     return false;
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   bool isCurrentAndCheckedItem(ITEM item) {
     bool c = isCurrentItem(item);
@@ -5949,9 +5480,6 @@ abstract class Block<
     return false;
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   bool get isCurrentItemSelected {
     ITEM? c = currentItem;
     if (c == null) {
@@ -5960,9 +5488,6 @@ abstract class Block<
     return isSelectedItem(c);
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   bool get isCurrentItemChecked {
     ITEM? c = currentItem;
     if (c == null) {
@@ -5970,9 +5495,6 @@ abstract class Block<
     }
     return isCheckedItem(c);
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   void __setSelectedItem(ITEM item, {required bool selected}) {
     if (selected) {
@@ -5990,32 +5512,20 @@ abstract class Block<
     }
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   void __toggleSelectItem(ITEM item) {
     bool selected = isSelectedItem(item);
     __setSelectedItem(item, selected: !selected);
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   void setSelectedItem(ITEM item, {required bool selected}) {
     __setSelectedItem(item, selected: selected);
     __refreshAllViewsAfterCheckedOrSelected();
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   void toggleSelectItem(ITEM item) {
     __toggleSelectItem(item);
     __refreshAllViewsAfterCheckedOrSelected();
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   void __setSelectedItems({required List<ITEM> items}) {
     FaItemsUtils.insertOrReplaceItemsInList(
@@ -6025,9 +5535,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   @override
   ITEM? findItemByIndex(int index) {
     if (index < 0 || index >= _blockData._items.length) {
@@ -6035,9 +5542,6 @@ abstract class Block<
     }
     return _blockData._items[index];
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   @override
   bool isSame({
@@ -6055,28 +5559,16 @@ abstract class Block<
     return false;
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   @override
   ITEM? get firstItem {
     return _blockData._items.firstOrNull;
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   @override
   ITEM? get lastItem {
     return _blockData._items.lastOrNull;
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
-  ///
-  /// Check if the first item is current item.
-  ///
   bool get isCurrentItemAtStart {
     ITEM? first = firstItem;
     ITEM? current = currentItem;
@@ -6086,12 +5578,6 @@ abstract class Block<
     return _getItemIdInternal(first) == _getItemIdInternal(current);
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
-  ///
-  /// Check if the last item is current item.
-  ///
   bool get isCurrentItemAtEnd {
     ITEM? last = lastItem;
     ITEM? current = currentItem;
@@ -6100,9 +5586,6 @@ abstract class Block<
     }
     return _getItemIdInternal(last) == _getItemIdInternal(current);
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   ITEM? findNextSiblingItem({
     required ITEM item,
@@ -6114,9 +5597,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   ITEM? findPreviousSiblingItem({
     required ITEM item,
   }) {
@@ -6126,9 +5606,6 @@ abstract class Block<
       getItemId: _getItemIdInternal,
     );
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   ITEM? findSiblingItem({
     required ITEM item,
@@ -6140,9 +5617,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   @override
   ITEM? findItemSameIdWith({
     required ITEM item,
@@ -6150,9 +5624,6 @@ abstract class Block<
     ID id = _getItemIdInternal(item);
     return findItemById(id);
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   @override
   ITEM? findItemById(ID itemId) {
@@ -6163,13 +5634,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
-  ///
-  /// The next item of the current item.
-  /// Return null if no current item or the current item is the last item.
-  ///
   ITEM? get nextSiblingItem {
     if (currentItem == null) {
       return null;
@@ -6177,22 +5641,12 @@ abstract class Block<
     return findNextSiblingItem(item: currentItem!);
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
-  ///
-  /// The previous item of the current item.
-  /// Return null if no current item or the current item is the first item.
-  ///
   ITEM? get previousSiblingItem {
     if (currentItem == null) {
       return null;
     }
     return findPreviousSiblingItem(item: currentItem!);
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   @override
   bool containsItem(ITEM item) {
@@ -6211,9 +5665,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   bool isCheckedIndex(int index) {
     ITEM? item = findItemByIndex(index);
     if (item == null) {
@@ -6221,9 +5672,6 @@ abstract class Block<
     }
     return isCheckedItem(item);
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   void __setCheckedItem(ITEM item, {required bool checked}) {
     if (checked) {
@@ -6256,9 +5704,6 @@ abstract class Block<
     __refreshAllViewsAfterCheckedOrSelected();
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   void __setCheckedItems(List<ITEM> items) {
     FaItemsUtils.insertOrReplaceItemsInList(
       items: items,
@@ -6277,24 +5722,15 @@ abstract class Block<
     __refreshAllViewsAfterCheckedOrSelected();
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   void setSelectedItems(List<ITEM> items) {
     __setSelectedItems(items: items);
     __refreshAllViewsAfterCheckedOrSelected();
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   void uncheckAllItems() {
     _blockData._checkedItems.clear();
     __refreshAllViewsAfterCheckedOrSelected();
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   void __selectAllItems() {
     __setSelectedItems(items: _blockData._items);
@@ -6305,27 +5741,14 @@ abstract class Block<
     __refreshAllViewsAfterCheckedOrSelected();
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   void deselectAllItems() {
     _blockData._selectedItems.clear();
     __refreshAllViewsAfterCheckedOrSelected();
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   bool get hasPreviousItem => previousSiblingItem != null;
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   bool get hasNextItem => nextSiblingItem != null;
-
-  // ***************************************************************************
-  // ***************************************************************************
-  // ***************************************************************************
 
   bool __checkBeforeChangeTheItemPositionManually() {
     if (effectiveConfig.clientSideSortStrategy != SortStrategy.manual) {
@@ -6339,27 +5762,6 @@ abstract class Block<
     }
     return true;
   }
-
-  // bool swapItemsByIndexes({required int index1, required int index2}) {
-  //   if (!__checkBeforeChangeTheItemPositionManually()) {
-  //     return false;
-  //   }
-  //   if (index1 >= 0 &&
-  //       index1 < itemCount &&
-  //       index2 >= 0 &&
-  //       index2 < itemCount) {
-  //     ITEM it1 = __blockData._items[index1];
-  //     ITEM it2 = __blockData._items[index2];
-  //     //
-  //     __blockData._items[index1] = it2;
-  //     __blockData._items[index2] = it1;
-  //     return true;
-  //   }
-  //   return false;
-  // }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   bool swapPositions({required ITEM item1, required ITEM item2}) {
     if (!__checkBeforeChangeTheItemPositionManually()) {
@@ -6376,9 +5778,6 @@ abstract class Block<
     }
     return success;
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   bool moveItemToNewIndexPosition({
     required ITEM item,
@@ -6399,14 +5798,10 @@ abstract class Block<
     return success;
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   _ProcessedQueryResult<ID, ITEM, FILTER_CRITERIA> __processQueryResult({
     required FilterCriteriaSnapshot<FILTER_CRITERIA>?
         usedFilterCriteriaSnapshot,
     required Pageable? usedPageable,
-    //
     required List<ITEM>? queriedItemList,
     required PaginationInfo? queriedPaginationInfo,
     required BlockDataState newBlockDataState,
@@ -6469,21 +5864,16 @@ abstract class Block<
       parentBlockCurrentItemId: parentBlockCurrentItemId,
       usedXFilterCriteria: usedFilterCriteriaSnapshot,
       usedPageable: usedPageable,
-      //
       queriedItemList: queriedItemList,
       queriedPaginationInfo: queriedPaginationInfo,
       queryResultState: queryResultState,
       newBlockDataState: newBlockDataState,
-      //
       validItems: validItems,
       invalidItems: invalidItems,
       errorItems: errorItems,
       errorInfo: errorInfo,
     );
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   void __refreshQueryingState({required bool isQuerying}) {
     try {
@@ -6492,9 +5882,6 @@ abstract class Block<
     } catch (e) {}
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   void __refreshDeletingState({required bool isDeleting}) {
     try {
       __isDeleting = isDeleting;
@@ -6502,18 +5889,12 @@ abstract class Block<
     } catch (e) {}
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   void _refreshSavingState({required bool isSaving}) {
     try {
       __isSaving = isSaving;
       ui.refreshControlBars(force: true);
     } catch (e) {}
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   bool moveItemByIndexPosition({
     required int oldIndexPosition,
@@ -6534,9 +5915,6 @@ abstract class Block<
     return success;
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   BlockItemDeletionResult<ID, ITEM, ITEM_DETAIL>
       _createEmptyItemDeletionResult() {
     return BlockItemDeletionResult<ID, ITEM, ITEM_DETAIL>(candidateItem: null);
@@ -6555,9 +5933,6 @@ abstract class Block<
       _createEmptyItemCreationResult() {
     return BlockPrepareItemCreationResult<ID, ITEM, ITEM_DETAIL>();
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   @_PrecheckMethod()
   Actionable<ShowFilterModelInspectorPrecheck>
@@ -6597,9 +5972,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   @override
   @_PrecheckMethod()
   Actionable<ShowFormModelInspectorPrecheck>
@@ -6635,9 +6007,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   String _debugItemTypeHtml() {
     return "<b>${getItemType()}</b>";
   }
@@ -6645,9 +6014,6 @@ abstract class Block<
   String _debugItemDetailTypeHtml() {
     return "<b>${getItemDetailType()}</b>";
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   Future<void> showDebugSyncSessionState({
     required BuildContext context,
@@ -6674,9 +6040,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   Future<void> showDebugItemSyncSessionState({
     required BuildContext context,
     String title = "Block Item Sync Session State Inspector",
@@ -6694,10 +6057,6 @@ abstract class Block<
     );
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-  // ***************************************************************************
-
   @override
   Widget buildDebugStateView({
     required bool vertical,
@@ -6712,10 +6071,6 @@ abstract class Block<
       debugPaginationOptions: const DebugPaginationOptions(),
     );
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
-  // ***************************************************************************
 
   void __assertThisXBlock(XBlock thisXBlock) {
     if (thisXBlock.block != this || thisXBlock.name != name) {

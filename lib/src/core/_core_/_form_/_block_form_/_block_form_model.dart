@@ -97,10 +97,25 @@ abstract class BlockFormModel<
   // ===========================================================================
 
   @override
-  FormPatch? _internalBuildDefaultCreationFormPatch(
-    ExecutionTrace executionTrace,
-  ) {
-    return block._buildDefaultCreationFormPatch(executionTrace);
+  FormPatch? _internalBuildDefaultCreationFormPatch({
+    required ExecutionTrace executionTrace,
+    required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
+  }) {
+    final ancestorContext = BlockAncestorContext(currentBlock: block);
+    executionTrace.addControllableCall(
+      codeId: "#005000",
+      caller: this,
+      methodName: "buildDefaultCreationFormPatch",
+      suffixShortDesc: "",
+      parameters: {
+        "ancestorContext": ancestorContext,
+        "additionalFormRelatedData": additionalFormRelatedData,
+      },
+    );
+    return buildDefaultCreationFormPatch(
+      ancestorContext: ancestorContext,
+      additionalFormRelatedData: additionalFormRelatedData,
+    );
   }
 
   @override
@@ -211,38 +226,19 @@ abstract class BlockFormModel<
   }
 
   // ===========================================================================
-  // DEPRECATED CREATION PRESET HOOKS (Retained in Phase 1; removed in Phase 2)
+  // OVERRIDABLE & ABSTRACT CONTRACTS (User override in concrete BlockFormModel)
   // ===========================================================================
 
-  @Deprecated(
-    'Use extractPatchValueForOptProp() with FormPatch instead. Will be removed in Phase 2.',
-  )
-  OptValueWrap? specifyCreationValueForOptProp({
+  /// Builds a default [FormPatch] when this form enters creation mode without
+  /// an explicit [FormPatch] (e.g., when clicking the Create button on [BlockControlBar]).
+  ///
+  /// Synchronous and in-memory execution. Returns `null` by default.
+  FormPatch? buildDefaultCreationFormPatch({
     required BlockAncestorContext ancestorContext,
-    required String optPropName,
-    required OptSelectionMode optSelectionMode,
-    required XData? optPropXData,
-    required Object? parentOptPropValue,
-    required CREATION_PRESET creationPreset,
     required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
   }) {
     return null;
   }
-
-  @Deprecated(
-    'Use extractPatchValueForPlainProp() with FormPatch instead. Will be removed in Phase 2.',
-  )
-  Map<String, dynamic>? specifyCreationValuesForPlainProps({
-    required BlockAncestorContext ancestorContext,
-    required CREATION_PRESET creationPreset,
-    required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
-  }) {
-    return null;
-  }
-
-  // ===========================================================================
-  // ABSTRACT CONTRACTS (User override in concrete BlockFormModel)
-  // ===========================================================================
 
   /// Called ONLY for [ManagedOptFormPropDef]. Never called for [LookupOptFormPropDef].
   @AbstractMethodAnnotation()

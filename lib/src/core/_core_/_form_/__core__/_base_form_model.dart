@@ -122,9 +122,10 @@ abstract class BaseFormModel<
 
   /// Internal hook resolving the default [FormPatch] when entering creation mode
   /// without an explicit [FormPatch] (e.g., from [BlockControlBar]).
-  FormPatch? _internalBuildDefaultCreationFormPatch(
-    ExecutionTrace executionTrace,
-  ) {
+  FormPatch? _internalBuildDefaultCreationFormPatch({
+    required ExecutionTrace executionTrace,
+    required ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
+  }) {
     return null;
   }
 
@@ -356,13 +357,6 @@ abstract class BaseFormModel<
           error: null,
         );
 
-        if (currentFormMode == InternalFormMode.creation &&
-            effectiveFormPatch == null) {
-          effectiveFormPatch = _internalBuildDefaultCreationFormPatch(
-            executionTrace,
-          );
-        }
-
         executionTrace.addNonControllableCall(
           codeId: "#006200",
           caller: this,
@@ -376,6 +370,49 @@ abstract class BaseFormModel<
           return false;
         }
         _additionalFormRelatedData = additionalFormRelatedData;
+
+        if (currentFormMode == InternalFormMode.creation &&
+            effectiveFormPatch == null) {
+          try {
+            effectiveFormPatch = _internalBuildDefaultCreationFormPatch(
+              executionTrace: executionTrace,
+              additionalFormRelatedData: additionalFormRelatedData,
+            );
+          } catch (e, stackTrace) {
+            final formErrorInfo = FormErrorInfo(
+              activityType: activityType,
+              propName: null,
+              formErrorMethod: FormErrorMethod.unknown,
+              error: e,
+              errorStackTrace: stackTrace,
+            );
+            _formModelStructure._setFormError(formErrorInfo);
+
+            final ErrorInfo errorInfo = _handleError(
+              module: relatedModule,
+              methodName: 'buildDefaultCreationFormPatch',
+              error: e,
+              stackTrace: stackTrace,
+              showSnackBar: true,
+              tipDocument: null,
+            );
+
+            final fatalErrorState =
+                FormDataStateFatalError(errorInfo: errorInfo);
+            __endFormActivityWithDataState(
+              formDataState: fatalErrorState,
+              error: e,
+              activityType: activityType,
+            );
+            executionTrace.addInfo(
+              codeId: "#006250",
+              shortDesc:
+                  "The ${debugObjHtml(this)}.buildDefaultCreationFormPatch() method encountered an error!",
+              errorInfo: errorInfo,
+            );
+            return false;
+          }
+        }
         break;
 
       case FormActivityType.updateFromFormView:
