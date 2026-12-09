@@ -7,8 +7,6 @@ part 'default_stage.dart';
 
 part 'empty_additional_form_related_data.dart';
 
-part 'empty_creation_preset.dart';
-
 part 'empty_filter_criteria.dart';
 
 part 'empty_filter_patch.dart';

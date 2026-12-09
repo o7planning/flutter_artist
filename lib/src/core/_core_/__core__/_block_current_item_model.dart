@@ -1306,7 +1306,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         },
       );
 
-      // Delegate form initialization directly to the form model (creationPreset is resolved polymorphically)
+      // Delegate form initialization directly to the form model.
       success = await formModel!._startNewFormActivity(
         executionTrace: executionTrace,
         formPatch: executionIntent.formPatch,

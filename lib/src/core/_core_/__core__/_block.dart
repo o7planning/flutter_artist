@@ -5,8 +5,7 @@ part of '../core.dart';
 /// ```dart
 /// class EmployeeBlock
 ///       extends Block<int, EmployeeInfo, EmployeeData,
-///                     EmptyFilterPatch, EmptyFilterCriteria,
-///                     EmptyCreationPreset, EmptyFormPatch> {
+///                      EmptyFilterCriteria> {
 ///
 /// }
 /// ```
