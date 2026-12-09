@@ -1,3 +1,4 @@
+//*** /__filter_readme.dart  ***//
 // =============================================================================
 // FILTER MODEL ARCHITECTURE & CRITERION TAXONOMY (DESIGN SPECIFICATION)
 // =============================================================================
@@ -5,8 +6,9 @@
 // NOTE: This documentation-only file captures the unified architectural design
 // for FilterModel criterion definitions, tilde-suffixed condition schemas,
 // data loading, parent-child cascading, Draft vs. Committed snapshot realms,
-// FilterPatch querying, and UI widget contracts across Plain criteria,
-// Managed-Option criteria, and Lookup-Option criteria (LOV & Autocomplete).
+// FilterPatch initialization/querying, and UI widget contracts across Plain
+// criteria, Managed-Option criteria, and Lookup-Option criteria (LOV &
+// Autocomplete).
 //
 // =============================================================================
 // 1. CORE ARCHITECTURAL PRINCIPLE: THE TWO-BRANCH TAXONOMY
@@ -33,14 +35,15 @@
 //   1. No option dataset (`XData` does NOT exist).
 //   2. Flat structure: No `parent`, no `children`, no cascade reset when other
 //      criteria change.
-//   3. Batch default specification on initial load via `Map<String, dynamic>`,
-//      and per-criterion patch resolution via `extractPatchValueForPlainTildeCriterion`.
+//   3. Initial defaults and programmatic overrides are both expressed via
+//      [FilterPatch] (`buildDefaultFilterPatch()` & `query(filterPatch: ...)`),
+//      resolved per criterion via `extractPatchValueForPlainTildeCriterion`.
 //   4. Simple equality check: Dirty state is determined via standard value
 //      equality (`ComparisonUtils`).
 //
 // Corresponding FilterModel Methods:
-//   - `specifyDefaultValuesForPlainTildeCriteria()` -> `Map<String, dynamic>?`
-//   - `extractPatchValueForPlainTildeCriterion(...)` -> `PlainValueWrap`
+//   - `buildDefaultFilterPatch()` -> `FilterPatch?`
+//   - `extractPatchValueForPlainTildeCriterion(...)` -> `Future<PlainValueWrap>`
 //
 // -----------------------------------------------------------------------------
 // BRANCH 2: OPTION-BACKED CRITERIA (OptFilterCriterionDef)
@@ -53,9 +56,9 @@
 //   1. Sequential dependency: A child criterion (e.g., `department~`) cannot
 //      resolve or load its options until its parent criterion (e.g., `company~`)
 //      has been resolved first.
-//   2. Dataset-assisted transformation: Extracting a default or patched value
-//      may require inspecting the loaded dataset (e.g., mapping a raw ID/code
-//      or flat info object into a `ListXData` or `TreeXData` item).
+//   2. Dataset-assisted transformation & remote lookup: Extracting a default or
+//      patched value may require inspecting the loaded `XData` (for ManagedOpt)
+//      or calling a REST API by code/ID (for LookupOpt).
 //
 // Sub-classifications within `OptFilterCriterionDef`:
 //
@@ -90,11 +93,11 @@
 // Corresponding FilterModel Methods (Per-Criterion / Top-Down Cascade):
 //   - Dataset Loading (Called ONLY for `ManagedOptFilterCriterionDef`):
 //       * `performLoadManagedOptTildeCriterionXData(...)` -> `Future<XData?>`
-//   - Default & Patch Extraction (Called for ALL `OptFilterCriterionDef`: ManagedOpt & LookupOpt):
+//   - Default & Patch Resolution (Called for ALL `OptFilterCriterionDef`: ManagedOpt & LookupOpt):
 //     Note: `optTildeCriterionXData` is non-null for `ManagedOptFilterCriterionDef`
 //           and `null` for `LookupOptFilterCriterionDef`.
-//       * `specifyDefaultValueForOptTildeCriterion(...)` -> `OptValueWrap?`
-//       * `extractPatchValueForOptTildeCriterion(...)`   -> `OptValueWrap?`
+//       * `buildDefaultFilterPatch()` -> `FilterPatch?`
+//       * `extractPatchValueForOptTildeCriterion(...)` -> `Future<OptValueWrap>`
 //
 // =============================================================================
 // 2. TILDE CRITERION SCHEMA (`~` SUFFIX) & CONDITION TREE
@@ -152,11 +155,15 @@
 //       * `forceCommitDraft`: Mirror Draft -> Committed unconditionally.
 //       * `commitDraftIfValid`: Commit Draft only when `draftDataState.isLoaded`.
 //       * `discardDraftToCommitted`: Revert Draft and UI controls back to Committed.
-//   - Programmatic `FilterPatch` (`MapFilterPatch` or custom `FilterPatch` subclass):
-//       * Passing a non-null `filterPatch` to `filterModel.query()`,
-//         `filterModel.queryAll()`, `block.query()`, `scalar.query()`, or
-//         `lovModel.query()` takes strict precedence over `FilterSyncDirective`,
-//         applies the patch values, and auto-commits to the Committed realm.
+//   - Default & Programmatic `FilterPatch` (`MapFilterPatch` or custom `FilterPatch` subclass):
+//       * On first initialization, `buildDefaultFilterPatch()` establishes the
+//         baseline default values; any explicit `filterPatch` passed to
+//         `filterModel.query()`, `filterModel.queryAll()`, `block.query()`,
+//         `scalar.query()`, or `lovModel.query()` overrides only the criteria it
+//         specifies and auto-commits to the Committed realm.
+//       * Both `PlainValueWrap` and `OptValueWrap` are non-null tri-state wrappers
+//         supporting set (`of` / `single` / `multi`), conditional set (`useIfNotNull`),
+//         and explicit ignore (`ignore()`).
 //
 // Criteria Output & Equality (`FilterCriteria`):
 //   - `createNewFilterCriteria(tildeCriteriaMap: ...)` builds the strongly-typed
@@ -256,8 +263,8 @@
 // |                       |                         | TreeDropdown, RadioGroup  | Autocomplete              |
 // | XData Backing         | None                    | Real XData (List/Tree)    | None (ID-based check)     |
 // | Parent/Child Cascade  | No                      | Yes                       | Yes                       |
-// | Default Extraction    | Batch Map (all plain)   | Per-prop (`OptValueWrap`) | Per-prop (`OptValueWrap`) |
-// | Patch Extraction      | Per-prop (`PlainWrap`)  | Per-prop (`OptValueWrap`) | Per-prop (`OptValueWrap`) |
+// | Default & Patch Input | FilterPatch             | FilterPatch               | FilterPatch               |
+// | Value Resolution      | `Future<PlainValueWrap>`| `Future<OptValueWrap>`    | `Future<OptValueWrap>`    |
 // | Loads XData in Filter?| No                      | Yes                       | No (delegated to UI/LOV)  |
 // | Orphan Item Policy    | N/A                     | Pruned (`addOrphan: false`)| N/A (on-demand lookup)   |
 // +-----------------------+-------------------------+---------------------------+---------------------------+

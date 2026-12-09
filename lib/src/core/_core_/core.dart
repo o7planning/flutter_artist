@@ -662,6 +662,8 @@ part '_filter_/_model_/_calculated_tilde_filter_criterion_model.dart';
 
 part '_debug_info_/_filter_model_debug_info.dart';
 
+part '_filter_/_filter_patch_source.dart';
+
 part '_filter_/_filter_model_structure.dart';
 
 part '_filter_/_filter_condition_structure.dart';

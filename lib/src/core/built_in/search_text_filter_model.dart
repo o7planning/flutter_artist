@@ -38,7 +38,18 @@ class SearchTextFilterModel extends FilterModel<SearchTextFilterCriteria> {
   }
 
   @override
+  FilterPatch? buildDefaultFilterPatch() {
+    if (_searchText == null) {
+      return null;
+    }
+    return MapFilterPatch.fromValues({
+      "searchText$tildeSymbol": _searchText,
+    });
+  }
+
+  @override
   Future<OptValueWrap> extractPatchValueForOptTildeCriterion({
+    required FilterPatchSource patchSource,
     required String optTildeCriterionName,
     required String optCriterionBaseName,
     required String patchTildeCriterionName,
@@ -52,30 +63,13 @@ class SearchTextFilterModel extends FilterModel<SearchTextFilterCriteria> {
 
   @override
   Future<PlainValueWrap> extractPatchValueForPlainTildeCriterion({
+    required FilterPatchSource patchSource,
     required String tildeCriterionName,
     required String criterionBaseName,
     required String patchTildeCriterionName,
     required Object? patchValue,
   }) async {
     return PlainValueWrap.of(patchValue as String?);
-  }
-
-  @override
-  OptValueWrap specifyDefaultValueForOptTildeCriterion({
-    required String optTildeCriterionName,
-    required String optCriterionBaseName,
-    required Object? parentOptTildeCriterionValue,
-    required XData? optTildeCriterionXData,
-    required OptSelectionMode optSelectionMode,
-  }) {
-    return OptValueWrap.ignore();
-  }
-
-  @override
-  Map<String, dynamic>? specifyDefaultValuesForPlainTildeCriteria() {
-    return {
-      "searchText$tildeSymbol": _searchText,
-    };
   }
 
   @override

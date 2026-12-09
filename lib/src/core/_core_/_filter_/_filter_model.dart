@@ -194,33 +194,16 @@ abstract class FilterModel<
   });
 
   // ***************************************************************************
-  // ABSTRACT METHOD:
+  // DEFAULT & PATCH EXTRACTION HOOKS
   // ***************************************************************************
 
-  /// Specifies default selection value for an [OptFilterCriterionDef]
-  /// ([ManagedOptFilterCriterionDef] or [LookupOptFilterCriterionDef]).
-  /// [optTildeCriterionXData] is non-null for [ManagedOptFilterCriterionDef]
-  /// and `null` for [LookupOptFilterCriterionDef].
-  @AbstractMethodAnnotation()
-  OptValueWrap specifyDefaultValueForOptTildeCriterion({
-    required String optTildeCriterionName,
-    required String optCriterionBaseName,
-    required Object? parentOptTildeCriterionValue,
-    required XData? optTildeCriterionXData,
-    required OptSelectionMode optSelectionMode,
-  });
-
-  // ***************************************************************************
-  // ABSTRACT METHOD:
-  // ***************************************************************************
-
-  // SAME-AS: #0011 (form - specifyDefaultValuesForPlainProps)
-  @AbstractMethodAnnotation()
-  Map<String, dynamic>? specifyDefaultValuesForPlainTildeCriteria();
-
-  // ***************************************************************************
-  // PATCH EXTRACTION HOOKS
-  // ***************************************************************************
+  /// Builds a default [FilterPatch] when this filter initializes for the first
+  /// time without overriding values.
+  ///
+  /// Synchronous and in-memory execution. Returns `null` by default.
+  FilterPatch? buildDefaultFilterPatch() {
+    return null;
+  }
 
   /// Resolves or validates a patch value for a plain tilde criterion.
   ///
@@ -228,6 +211,7 @@ abstract class FilterModel<
   /// or [PlainValueWrap.ignore] to ignore this patch entry.
   @AbstractMethodAnnotation()
   Future<PlainValueWrap> extractPatchValueForPlainTildeCriterion({
+    required FilterPatchSource patchSource,
     required String tildeCriterionName,
     required String criterionBaseName,
     required String patchTildeCriterionName,
@@ -242,6 +226,7 @@ abstract class FilterModel<
   /// Return [OptValueWrap.ignore] to ignore this patch entry and preserve the current selection.
   @AbstractMethodAnnotation()
   Future<OptValueWrap> extractPatchValueForOptTildeCriterion({
+    required FilterPatchSource patchSource,
     required String optTildeCriterionName,
     required String optCriterionBaseName,
     required String patchTildeCriterionName,
@@ -800,7 +785,53 @@ abstract class FilterModel<
       debug._loadCount++;
     }
 
+    FilterPatch? defaultFilterPatch;
+    if (!__initiatedAtLeastOnce) {
+      try {
+        if (this is! _DefaultFilterModel) {
+          executionTrace.addControllableCall(
+            codeId: "#031010",
+            caller: this,
+            methodName: "buildDefaultFilterPatch",
+            suffixShortDesc: "",
+          );
+        }
+        defaultFilterPatch = buildDefaultFilterPatch();
+      } catch (e, stackTrace) {
+        final ErrorInfo errorInfo = _handleError(
+          module: shelf,
+          methodName: "buildDefaultFilterPatch",
+          error: e,
+          stackTrace: stackTrace,
+          showSnackBar: true,
+          tipDocument: null,
+        );
+        executionTrace.addInfo(
+          codeId: "#031015",
+          shortDesc:
+              "The ${debugObjHtml(this)}.buildDefaultFilterPatch() method encountered an error!",
+          errorInfo: errorInfo,
+        );
+        final dataStateError = FilterDataStateError(errorInfo: errorInfo);
+        _filterModelStructure._setDraftFilterDataState(dataStateError);
+        _draftFilterCriteriaSnapshot =
+            FilterCriteriaSnapshotError<FILTER_CRITERIA>(
+          errorInfo: errorInfo,
+        );
+        return _draftFilterCriteriaSnapshot;
+      }
+    }
+
+    final Map<String, XVal<Object?>>? defaultPatchData =
+        defaultFilterPatch?.toPatchData();
+    final FilterPatchSource defaultPatchSource =
+        defaultFilterPatch?.source ?? FilterPatchSource.unspecified;
+    final bool hasEffectiveDefaultPatch =
+        defaultPatchData != null && defaultPatchData.isNotEmpty;
+
     final Map<String, XVal<Object?>>? patchData = filterPatch?.toPatchData();
+    final FilterPatchSource patchSource =
+        filterPatch?.source ?? FilterPatchSource.unspecified;
     final bool hasEffectivePatch = patchData != null && patchData.isNotEmpty;
 
     final Map<String, dynamic> formKeyInstantValues =
@@ -816,13 +847,16 @@ abstract class FilterModel<
       );
     }
     try {
+      if (hasEffectiveDefaultPatch) {
+        _filterModelStructure
+            ._validatePatchTildeCriterionNames(defaultPatchData.keys);
+      }
       if (hasEffectivePatch) {
         _filterModelStructure._validatePatchTildeCriterionNames(patchData.keys);
       }
       _filterModelStructure._setupTemporaryStateForNewActivity(
         activityType: activityType,
         formKeyInstantValues: formKeyInstantValues,
-        filterPatch: filterPatch,
       );
     } catch (e, stackTrace) {
       dynamic error = e;
@@ -861,6 +895,51 @@ abstract class FilterModel<
       return _draftFilterCriteriaSnapshot;
     }
     //
+    // Apply plain criteria patches (default baseline first, then explicit override):
+    //
+    if (hasEffectiveDefaultPatch || hasEffectivePatch) {
+      try {
+        if (hasEffectiveDefaultPatch) {
+          await _applyPatchDataForPlainTildeCriteria(
+            executionTrace: executionTrace,
+            patchSource: defaultPatchSource,
+            patchData: defaultPatchData,
+          );
+        }
+        if (hasEffectivePatch) {
+          await _applyPatchDataForPlainTildeCriteria(
+            executionTrace: executionTrace,
+            patchSource: patchSource,
+            patchData: patchData,
+          );
+        }
+      } catch (e, stackTrace) {
+        final ErrorInfo errorInfo = _handleError(
+          module: shelf,
+          methodName: "extractPatchValueForPlainTildeCriterion",
+          error: e,
+          stackTrace: stackTrace,
+          showSnackBar: true,
+          tipDocument: null,
+        );
+        //
+        executionTrace.addInfo(
+          codeId: "#031200",
+          shortDesc:
+              "The ${debugObjHtml(this)}.extractPatchValueForPlainTildeCriterion() method was called with an error.",
+          errorInfo: errorInfo,
+        );
+        //
+        final dataStateError = FilterDataStateError(errorInfo: errorInfo);
+        _filterModelStructure._setDraftFilterDataState(dataStateError);
+        _draftFilterCriteriaSnapshot =
+            FilterCriteriaSnapshotError<FILTER_CRITERIA>(
+          errorInfo: errorInfo,
+        );
+        return _draftFilterCriteriaSnapshot;
+      }
+    }
+    //
     // Load OptCriterion Data (ManagedOpt & LookupOpt):
     //
     try {
@@ -874,6 +953,7 @@ abstract class FilterModel<
               "To load data for ${debugObjHtml(optCriterion)} and its descendants.",
           parameters: {
             "activityType": activityType,
+            "defaultPatchData": defaultPatchData,
             "patchData": patchData,
             "parentOptTildeCriterionValue": null,
             "optCriterion": optCriterion,
@@ -886,6 +966,9 @@ abstract class FilterModel<
         //
         await _loadOptCriterionDataCascade(
           executionTrace: executionTrace,
+          defaultPatchSource: defaultPatchSource,
+          defaultPatchData: hasEffectiveDefaultPatch ? defaultPatchData : null,
+          patchSource: patchSource,
           patchData: hasEffectivePatch ? patchData : null,
           parentOptTildeCriterionValue: null,
           optCriterion: optCriterion,
@@ -946,95 +1029,6 @@ abstract class FilterModel<
         errorInfo: errorInfo,
       );
       return _draftFilterCriteriaSnapshot;
-    }
-    //
-    if (hasEffectivePatch) {
-      try {
-        await _applyPatchDataForPlainTildeCriteria(
-          executionTrace: executionTrace,
-          patchData: patchData,
-        );
-      } catch (e, stackTrace) {
-        final ErrorInfo errorInfo = _handleError(
-          module: shelf,
-          methodName: "extractPatchValueForPlainTildeCriterion",
-          error: e,
-          stackTrace: stackTrace,
-          showSnackBar: true,
-          tipDocument: null,
-        );
-        //
-        executionTrace.addInfo(
-          codeId: "#031200",
-          shortDesc:
-              "The ${debugObjHtml(this)}.extractPatchValueForPlainTildeCriterion() method was called with an error.",
-          errorInfo: errorInfo,
-        );
-        //
-        final dataStateError = FilterDataStateError(errorInfo: errorInfo);
-        _filterModelStructure._setDraftFilterDataState(dataStateError);
-        _draftFilterCriteriaSnapshot =
-            FilterCriteriaSnapshotError<FILTER_CRITERIA>(
-          errorInfo: errorInfo,
-        );
-        return _draftFilterCriteriaSnapshot;
-      }
-    }
-    // No effective filterPatch
-    else {
-      try {
-        if (!__initiatedAtLeastOnce) {
-          if (this is! _DefaultFilterModel) {
-            executionTrace.addControllableCall(
-              codeId: "#031300",
-              caller: this,
-              methodName: "specifyDefaultValuesForPlainTildeCriteria",
-              suffixShortDesc:
-                  "To get default values for <b>plain criteria</b>.",
-            );
-          }
-          final Map<String, dynamic> defaultPlainCriterionValues =
-              specifyDefaultValuesForPlainTildeCriteria() ?? {};
-
-          for (String tildeCriterionName in defaultPlainCriterionValues.keys) {
-            // Check and throw error if 'tildeCriterionName' is not a PlainFilterCriterion:
-            __throwErrorIfNotAPlainCriterionName(
-              tildeCriterionName: tildeCriterionName,
-              filterErrorMethod:
-                  FilterErrorMethod.specifyDefaultValuesForPlainTildeCriteria,
-            );
-            //
-            dynamic value = defaultPlainCriterionValues[tildeCriterionName];
-            _filterModelStructure._setTempPlainCriterionValue(
-              tildeCriterionName: tildeCriterionName,
-              value: value,
-            );
-          }
-        }
-      } catch (e, stackTrace) {
-        final ErrorInfo errorInfo = _handleError(
-          module: shelf,
-          methodName: "specifyDefaultValuesForPlainTildeCriteria",
-          error: e,
-          stackTrace: stackTrace,
-          showSnackBar: true,
-          tipDocument: null,
-        );
-        executionTrace.addInfo(
-          codeId: "#031380",
-          shortDesc:
-              "The ${debugObjHtml(this)}.specifyDefaultValuesForPlainTildeCriteria() method was called with an error.",
-          errorInfo: errorInfo,
-        );
-        //
-        final dataStateError = FilterDataStateError(errorInfo: errorInfo);
-        _filterModelStructure._setDraftFilterDataState(dataStateError);
-        _draftFilterCriteriaSnapshot =
-            FilterCriteriaSnapshotError<FILTER_CRITERIA>(
-          errorInfo: errorInfo,
-        );
-        return _draftFilterCriteriaSnapshot;
-      }
     }
     //
     try {
@@ -1132,6 +1126,7 @@ abstract class FilterModel<
   /// Applies [patchData] entries targeting [PlainTildeFilterCriterionModel] criteria.
   Future<void> _applyPatchDataForPlainTildeCriteria({
     required ExecutionTrace executionTrace,
+    required FilterPatchSource patchSource,
     required Map<String, XVal<Object?>> patchData,
   }) async {
     for (final MapEntry<String, XVal<Object?>> entry in patchData.entries) {
@@ -1162,6 +1157,7 @@ abstract class FilterModel<
         suffixShortDesc:
             "To resolve patch value for plain criterion '${criterionModel.tildeCriterionName}'.",
         parameters: {
+          "patchSource": patchSource,
           "tildeCriterionName": criterionModel.tildeCriterionName,
           "criterionBaseName": criterionModel.criterionName,
           "patchTildeCriterionName": patchTildeCriterionName,
@@ -1171,6 +1167,7 @@ abstract class FilterModel<
 
       final PlainValueWrap valueWrap =
           await extractPatchValueForPlainTildeCriterion(
+        patchSource: patchSource,
         tildeCriterionName: criterionModel.tildeCriterionName,
         criterionBaseName: criterionModel.criterionName,
         patchTildeCriterionName: patchTildeCriterionName,
@@ -1191,6 +1188,9 @@ abstract class FilterModel<
 
   Future<void> _loadOptCriterionDataCascade({
     required ExecutionTrace executionTrace,
+    required FilterPatchSource defaultPatchSource,
+    required Map<String, XVal<Object?>>? defaultPatchData,
+    required FilterPatchSource patchSource,
     required Map<String, XVal<Object?>>? patchData,
     required Object? parentOptTildeCriterionValue,
     required OptTildeFilterCriterionModel optCriterion,
@@ -1202,6 +1202,8 @@ abstract class FilterModel<
     final String optCriterionBaseName = optCriterion.criterionName;
     final OptSelectionMode criterionOptSelectionMode =
         optCriterion.selectionMode;
+    final XVal<Object?>? defaultPatchXVal =
+        defaultPatchData?[patchTildeCriterionName];
     final XVal<Object?>? patchXVal = patchData?[patchTildeCriterionName];
 
     executionTrace.addInfo(
@@ -1209,6 +1211,7 @@ abstract class FilterModel<
       shortDesc:
           "Begin of ${debugObjHtml(this)}._loadOptCriterionDataCascade() method.",
       parameters: {
+        "defaultPatchData": defaultPatchData,
         "patchData": patchData,
         "parentOptTildeCriterionValue": parentOptTildeCriterionValue,
         "optCriterion": optCriterion,
@@ -1246,29 +1249,38 @@ abstract class FilterModel<
       }
 
       OptValueWrap? inputValueWrap;
-      if (patchData != null) {
-        if (patchXVal != null && patchXVal.use) {
-          inputValueWrap = await __extractPatchValueForOptTildeCriterion(
-            parentOptTildeCriterionValue: parentOptTildeCriterionValue,
-            optTildeCriterionXData: null,
-            optCriterionBaseName: optCriterionBaseName,
-            optTildeCriterionName: optTildeCriterionName,
-            patchTildeCriterionName: patchTildeCriterionName,
-            optSelectionMode: criterionOptSelectionMode,
-            patchValue: patchXVal.value,
-          );
-        }
-      } else {
-        final defaultSettingPolicy = optCriterion.defaultSettingPolicy;
-        if (!__initiatedAtLeastOnce &&
-            defaultSettingPolicy == DefaultSettingPolicy.onInitialOnly) {
-          inputValueWrap = __specifyDefaultValueForOptTildeCriterion(
-            optCriterionBaseName: optCriterionBaseName,
-            optTildeCriterionName: optTildeCriterionName,
-            parentOptTildeCriterionValue: parentOptTildeCriterionValue,
-            optTildeCriterionXData: null,
-            optSelectionMode: criterionOptSelectionMode,
-          );
+      final defaultSettingPolicy = optCriterion.defaultSettingPolicy;
+      if (!__initiatedAtLeastOnce &&
+          defaultSettingPolicy == DefaultSettingPolicy.onInitialOnly &&
+          defaultPatchXVal != null &&
+          defaultPatchXVal.use) {
+        inputValueWrap = await __extractPatchValueForOptTildeCriterion(
+          executionTrace: executionTrace,
+          patchSource: defaultPatchSource,
+          parentOptTildeCriterionValue: parentOptTildeCriterionValue,
+          optTildeCriterionXData: null,
+          optCriterionBaseName: optCriterionBaseName,
+          optTildeCriterionName: optTildeCriterionName,
+          patchTildeCriterionName: patchTildeCriterionName,
+          optSelectionMode: criterionOptSelectionMode,
+          patchValue: defaultPatchXVal.value,
+        );
+      }
+      if (patchXVal != null && patchXVal.use) {
+        final OptValueWrap? patchedWrap =
+            await __extractPatchValueForOptTildeCriterion(
+          executionTrace: executionTrace,
+          patchSource: patchSource,
+          parentOptTildeCriterionValue: parentOptTildeCriterionValue,
+          optTildeCriterionXData: null,
+          optCriterionBaseName: optCriterionBaseName,
+          optTildeCriterionName: optTildeCriterionName,
+          patchTildeCriterionName: patchTildeCriterionName,
+          optSelectionMode: criterionOptSelectionMode,
+          patchValue: patchXVal.value,
+        );
+        if (patchedWrap != null) {
+          inputValueWrap = patchedWrap;
         }
       }
 
@@ -1319,6 +1331,9 @@ abstract class FilterModel<
         for (OptTildeFilterCriterionModel child in optCriterion.children) {
           await _loadOptCriterionDataCascade(
             executionTrace: executionTrace,
+            defaultPatchSource: defaultPatchSource,
+            defaultPatchData: defaultPatchData,
+            patchSource: patchSource,
             patchData: patchData,
             parentOptTildeCriterionValue: tempSelectedCriterionValue,
             optCriterion: child,
@@ -1486,51 +1501,41 @@ abstract class FilterModel<
     List? candidateSelectedItems;
     if (tempManagedOptCriterionXData != null) {
       OptValueWrap? inputValueWrap;
-      if (patchData != null) {
-        if (patchXVal != null && patchXVal.use) {
+      final defaultSettingPolicy = managedOptCriterion.defaultSettingPolicy;
+      if ((!__initiatedAtLeastOnce &&
+              defaultSettingPolicy == DefaultSettingPolicy.onInitialOnly) ||
+          (newLoaded &&
+              managedOptCriterion._tempCurrentValue == null &&
+              defaultSettingPolicy == DefaultSettingPolicy.onEveryLoad)) {
+        if (defaultPatchXVal != null && defaultPatchXVal.use) {
           inputValueWrap = await __extractPatchValueForOptTildeCriterion(
+            executionTrace: executionTrace,
+            patchSource: defaultPatchSource,
             parentOptTildeCriterionValue: parentOptTildeCriterionValue,
             optTildeCriterionXData: tempManagedOptCriterionXData,
             optCriterionBaseName: managedOptCriterionBaseName,
             optTildeCriterionName: managedOptTildeCriterionName,
             patchTildeCriterionName: patchTildeCriterionName,
             optSelectionMode: optSelectionMode,
-            patchValue: patchXVal.value,
+            patchValue: defaultPatchXVal.value,
           );
         }
-      } else {
-        final defaultSettingPolicy = managedOptCriterion.defaultSettingPolicy;
-        if ((!__initiatedAtLeastOnce &&
-                defaultSettingPolicy == DefaultSettingPolicy.onInitialOnly) ||
-            (newLoaded &&
-                managedOptCriterion._tempCurrentValue == null &&
-                defaultSettingPolicy == DefaultSettingPolicy.onEveryLoad)) {
-          executionTrace.addNonControllableCall(
-            codeId: "#082460",
-            caller: this,
-            methodName: "__specifyDefaultValueForOptTildeCriterion",
-            suffixShortDesc: "",
-            parameters: {
-              "parentOptTildeCriterionValue": parentOptTildeCriterionValue,
-              "optCriterionBaseName": managedOptCriterionBaseName,
-              "optTildeCriterionName": managedOptTildeCriterionName,
-              "criterionOptSelectionMode": optSelectionMode,
-            },
-          );
-          inputValueWrap = __specifyDefaultValueForOptTildeCriterion(
-            optCriterionBaseName: managedOptCriterionBaseName,
-            optTildeCriterionName: managedOptTildeCriterionName,
-            parentOptTildeCriterionValue: parentOptTildeCriterionValue,
-            optTildeCriterionXData: tempManagedOptCriterionXData,
-            optSelectionMode: optSelectionMode,
-          );
-          executionTrace.addInfo(
-            codeId: "#082470",
-            shortDesc: "Debug",
-            parameters: {
-              "inputValueWrap": inputValueWrap,
-            },
-          );
+      }
+      if (patchXVal != null && patchXVal.use) {
+        final OptValueWrap? patchedWrap =
+            await __extractPatchValueForOptTildeCriterion(
+          executionTrace: executionTrace,
+          patchSource: patchSource,
+          parentOptTildeCriterionValue: parentOptTildeCriterionValue,
+          optTildeCriterionXData: tempManagedOptCriterionXData,
+          optCriterionBaseName: managedOptCriterionBaseName,
+          optTildeCriterionName: managedOptTildeCriterionName,
+          patchTildeCriterionName: patchTildeCriterionName,
+          optSelectionMode: optSelectionMode,
+          patchValue: patchXVal.value,
+        );
+        if (patchedWrap != null) {
+          inputValueWrap = patchedWrap;
         }
       }
       //
@@ -1618,6 +1623,9 @@ abstract class FilterModel<
       for (OptTildeFilterCriterionModel child in managedOptCriterion.children) {
         await _loadOptCriterionDataCascade(
           executionTrace: executionTrace,
+          defaultPatchSource: defaultPatchSource,
+          defaultPatchData: defaultPatchData,
+          patchSource: patchSource,
           patchData: patchData,
           parentOptTildeCriterionValue: tempSelectedCriterionValue,
           optCriterion: child,
@@ -1640,27 +1648,11 @@ abstract class FilterModel<
   // ***************************************************************************
   // ***************************************************************************
 
-  void __throwErrorIfNotAPlainCriterionName({
-    required String tildeCriterionName,
-    required FilterErrorMethod filterErrorMethod,
-  }) {
-    if (_filterModelStructure._isOptFilterCriterion(tildeCriterionName)) {
-      throw DevError(
-        errorMessage:
-            '$tildeCriterionName is not a ${getTypeNameWithoutGenerics(PlainTildeFilterCriterionModel)}',
-        errorDetails: [
-          "See ${getClassNameWithoutGenerics(this)}.${getClassNameWithoutGenerics(filterErrorMethod)}() method."
-        ],
-      );
-    }
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
   /// Extracts and resolves a patch value for an option tilde criterion.
   /// Returns `null` when [extractPatchValueForOptTildeCriterion] returns [OptValueWrap.ignore].
   Future<OptValueWrap?> __extractPatchValueForOptTildeCriterion({
+    required ExecutionTrace executionTrace,
+    required FilterPatchSource patchSource,
     required String optTildeCriterionName,
     required String optCriterionBaseName,
     required String patchTildeCriterionName,
@@ -1669,7 +1661,24 @@ abstract class FilterModel<
     required XData? optTildeCriterionXData,
     required Object? patchValue,
   }) async {
+    executionTrace.addControllableCall(
+      codeId: "#082480",
+      caller: this,
+      methodName: "extractPatchValueForOptTildeCriterion",
+      suffixShortDesc: "",
+      parameters: {
+        "patchSource": patchSource,
+        "optTildeCriterionName": optTildeCriterionName,
+        "optCriterionBaseName": optCriterionBaseName,
+        "patchTildeCriterionName": patchTildeCriterionName,
+        "optSelectionMode": optSelectionMode,
+        "optTildeCriterionXData": optTildeCriterionXData,
+        "parentOptTildeCriterionValue": parentOptTildeCriterionValue,
+        "patchValue": patchValue,
+      },
+    );
     final OptValueWrap valueWrap = await extractPatchValueForOptTildeCriterion(
+      patchSource: patchSource,
       parentOptTildeCriterionValue: parentOptTildeCriterionValue,
       optTildeCriterionXData: optTildeCriterionXData,
       optCriterionBaseName: optCriterionBaseName,
@@ -1677,36 +1686,6 @@ abstract class FilterModel<
       patchTildeCriterionName: patchTildeCriterionName,
       optSelectionMode: optSelectionMode,
       patchValue: patchValue,
-    );
-    if (!valueWrap.use) {
-      return null;
-    }
-    final List value = valueWrap.values;
-    if (optTildeCriterionXData != null) {
-      return OptValueWrap.multi(
-        optTildeCriterionXData._resolveItemsFromRawData(
-          dynamicValues: value,
-          addOrphan: false,
-          clearOrphanItems: true,
-        ),
-      );
-    }
-    return OptValueWrap.multi(value);
-  }
-
-  OptValueWrap? __specifyDefaultValueForOptTildeCriterion({
-    required String optTildeCriterionName,
-    required String optCriterionBaseName,
-    required Object? parentOptTildeCriterionValue,
-    required OptSelectionMode optSelectionMode,
-    required XData? optTildeCriterionXData,
-  }) {
-    final OptValueWrap valueWrap = specifyDefaultValueForOptTildeCriterion(
-      optCriterionBaseName: optCriterionBaseName,
-      optTildeCriterionName: optTildeCriterionName,
-      parentOptTildeCriterionValue: parentOptTildeCriterionValue,
-      optTildeCriterionXData: optTildeCriterionXData,
-      optSelectionMode: optSelectionMode,
     );
     if (!valueWrap.use) {
       return null;

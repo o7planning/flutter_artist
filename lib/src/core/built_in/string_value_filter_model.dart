@@ -38,7 +38,18 @@ class StringValueFilterModel extends FilterModel<StringValueFilterCriteria> {
   }
 
   @override
+  FilterPatch? buildDefaultFilterPatch() {
+    if (_stringValue == null) {
+      return null;
+    }
+    return MapFilterPatch.fromValues({
+      "string$tildeSymbol": _stringValue,
+    });
+  }
+
+  @override
   Future<OptValueWrap> extractPatchValueForOptTildeCriterion({
+    required FilterPatchSource patchSource,
     required String optTildeCriterionName,
     required String optCriterionBaseName,
     required String patchTildeCriterionName,
@@ -52,30 +63,13 @@ class StringValueFilterModel extends FilterModel<StringValueFilterCriteria> {
 
   @override
   Future<PlainValueWrap> extractPatchValueForPlainTildeCriterion({
+    required FilterPatchSource patchSource,
     required String tildeCriterionName,
     required String criterionBaseName,
     required String patchTildeCriterionName,
     required Object? patchValue,
   }) async {
     return PlainValueWrap.of(patchValue as String?);
-  }
-
-  @override
-  OptValueWrap specifyDefaultValueForOptTildeCriterion({
-    required String optTildeCriterionName,
-    required String optCriterionBaseName,
-    required Object? parentOptTildeCriterionValue,
-    required XData? optTildeCriterionXData,
-    required OptSelectionMode optSelectionMode,
-  }) {
-    return OptValueWrap.ignore();
-  }
-
-  @override
-  Map<String, dynamic>? specifyDefaultValuesForPlainTildeCriteria() {
-    return {
-      "string$tildeSymbol": _stringValue,
-    };
   }
 
   @override

@@ -560,41 +560,24 @@ class FilterModelStructure {
   void _setupTemporaryStateForNewActivity({
     required FilterActivityType activityType,
     required Map<String, dynamic> formKeyInstantValues,
-    required FilterPatch? filterPatch,
   }) {
     __addCriteriaIfNeed(
       tildeCriterionNames: formKeyInstantValues.keys.toList(),
     );
     //
     for (TildeFilterCriterionModel criterion in _allCriterionModelMapX.values) {
-      switch (activityType) {
-        case FilterActivityType.newFilt:
-          criterion._tempCurrentValue = criterion._currentValue;
-          criterion._tempCurrentXData = criterion._currentXData;
-          criterion._tempInitialValue = criterion._initialValue;
-          criterion._tempInitialXData = criterion._initialXData;
-          //
-          if (filterPatch == null || filterPatch.isEmpty) {
-            if (formKeyInstantValues
-                .containsKey(criterion.tildeCriterionName)) {
-              if (criterion is PlainTildeFilterCriterionModel) {
-                criterion._tempCurrentValue =
-                    formKeyInstantValues[criterion.tildeCriterionName];
-              }
-            }
+      criterion._tempCurrentValue = criterion._currentValue;
+      criterion._tempCurrentXData = criterion._currentXData;
+      criterion._tempInitialValue = criterion._initialValue;
+      criterion._tempInitialXData = criterion._initialXData;
+      //
+      if (activityType == FilterActivityType.updateFromFilterPanel) {
+        if (formKeyInstantValues.containsKey(criterion.tildeCriterionName)) {
+          if (criterion is PlainTildeFilterCriterionModel) {
+            criterion._tempCurrentValue =
+                formKeyInstantValues[criterion.tildeCriterionName];
           }
-        case FilterActivityType.updateFromFilterPanel:
-          criterion._tempCurrentValue = criterion._currentValue;
-          criterion._tempCurrentXData = criterion._currentXData;
-          criterion._tempInitialValue = criterion._initialValue;
-          criterion._tempInitialXData = criterion._initialXData;
-          //
-          if (formKeyInstantValues.containsKey(criterion.tildeCriterionName)) {
-            if (criterion is PlainTildeFilterCriterionModel) {
-              criterion._tempCurrentValue =
-                  formKeyInstantValues[criterion.tildeCriterionName];
-            }
-          }
+        }
       }
     }
   }

@@ -35,7 +35,13 @@ class _DefaultFilterModel extends FilterModel<EmptyFilterCriteria> {
   }
 
   @override
+  FilterPatch? buildDefaultFilterPatch() {
+    return null;
+  }
+
+  @override
   Future<OptValueWrap> extractPatchValueForOptTildeCriterion({
+    required FilterPatchSource patchSource,
     required String optTildeCriterionName,
     required String optCriterionBaseName,
     required String patchTildeCriterionName,
@@ -49,28 +55,13 @@ class _DefaultFilterModel extends FilterModel<EmptyFilterCriteria> {
 
   @override
   Future<PlainValueWrap> extractPatchValueForPlainTildeCriterion({
+    required FilterPatchSource patchSource,
     required String tildeCriterionName,
     required String criterionBaseName,
     required String patchTildeCriterionName,
     required Object? patchValue,
   }) async {
     return PlainValueWrap.ignore();
-  }
-
-  @override
-  OptValueWrap specifyDefaultValueForOptTildeCriterion({
-    required String optTildeCriterionName,
-    required String optCriterionBaseName,
-    required Object? parentOptTildeCriterionValue,
-    required XData? optTildeCriterionXData,
-    required OptSelectionMode optSelectionMode,
-  }) {
-    return OptValueWrap.ignore();
-  }
-
-  @override
-  Map<String, dynamic>? specifyDefaultValuesForPlainTildeCriteria() {
-    return null;
   }
 
   @override

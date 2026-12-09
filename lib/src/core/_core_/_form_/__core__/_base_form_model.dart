@@ -45,17 +45,6 @@ abstract class BaseFormModel<
   InternalFormMode get _internalFormMode =>
       _formModelStructure._internalFormMode;
 
-  /// Flags tracking whether default plain and managed-option values have been initiated.
-  bool _defaultPlainValuesInitiated = false;
-  bool _defaultManagedOptValuesInitiated = false;
-
-  /// Returns whether default plain values have been initiated.
-  bool get defaultPlainValuesInitiated => _defaultPlainValuesInitiated;
-
-  /// Returns whether default managed-option values have been initiated.
-  bool get defaultManagedOptValuesInitiated =>
-      _defaultManagedOptValuesInitiated;
-
   /// Additional data required related to form operations.
   ADDITIONAL_FORM_RELATED_DATA? _additionalFormRelatedData;
 
@@ -324,12 +313,7 @@ abstract class BaseFormModel<
       },
     );
 
-    if (activityType == FormActivityType.startCreatingOrEditing) {
-      debug._loadCount++;
-      _autovalidateMode = config.autovalidateMode;
-    } else {
-      _autovalidateMode = config.autovalidateMode;
-    }
+    _autovalidateMode = config.autovalidateMode;
 
     final Object? domainData = rawDomainData;
     final InternalFormMode currentFormMode;
@@ -337,6 +321,7 @@ abstract class BaseFormModel<
 
     switch (activityType) {
       case FormActivityType.startCreatingOrEditing:
+        debug._loadCount++;
         if (relatedModule is Shelf) {
           // BlockFormModel branch: distinguish creation vs edit
           currentFormMode = domainData == null
@@ -447,15 +432,6 @@ abstract class BaseFormModel<
     }
 
     _formModelStructure._setInternalFormMode(currentFormMode);
-    final bool isNoneMode = currentFormMode == InternalFormMode.none;
-    final bool isCreationMode = currentFormMode == InternalFormMode.creation;
-
-    if (activityType == FormActivityType.startCreatingOrEditing) {
-      if (isNoneMode || isCreationMode) {
-        _defaultPlainValuesInitiated = false;
-        _defaultManagedOptValuesInitiated = false;
-      }
-    }
 
     // Export and validate FormPatch payload if present
     final Map<String, XVal<Object?>>? patchData =
@@ -558,7 +534,7 @@ abstract class BaseFormModel<
           final formErrorInfo = FormErrorInfo(
             activityType: activityType,
             propName: null,
-            formErrorMethod: FormErrorMethod.extractPatchValuesForPlainProps,
+            formErrorMethod: FormErrorMethod.extractPatchValueForPlainProp,
             error: e,
             errorStackTrace: stackTrace,
           );
@@ -599,7 +575,7 @@ abstract class BaseFormModel<
           final formErrorInfo = FormErrorInfo(
             activityType: activityType,
             propName: null,
-            formErrorMethod: FormErrorMethod.extractPatchValuesForPlainProps,
+            formErrorMethod: FormErrorMethod.extractPatchValueForPlainProp,
             error: e,
             errorStackTrace: stackTrace,
           );
@@ -1294,7 +1270,7 @@ abstract class BaseFormModel<
     } catch (e, stackTrace) {
       throw FormMethodError(
         propName: optPropName,
-        formErrorMethod: FormErrorMethod.extractPatchValueForManagedOptProp,
+        formErrorMethod: FormErrorMethod.extractPatchValueForOptProp,
         error: e,
         stackTrace: stackTrace,
       );
