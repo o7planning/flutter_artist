@@ -39,14 +39,6 @@ part of '../core.dart';
 /// }
 /// ```
 ///
-/// [FILTER_PATCH]: Additional data to create or modify [FilterModel].
-/// ```dart
-/// class EmployeeFilterPatch extends FilterPatch {
-///    String? searchText,
-///    int? departmentId;
-/// }
-/// ```
-///
 /// [FILTER_CRITERIA]: These are the criteria for filtering the this.data.
 ///
 /// When the [Block.query] or [Scalar.query] method is called,
@@ -57,14 +49,6 @@ part of '../core.dart';
 /// class EmployeeFilterCriteria extends FilterCriteria {
 ///    String? searchText,
 ///    DepartmentInfo? department;
-/// }
-/// ```
-///
-/// [FORM_PATCH]: Form data are used to create or patch a record in the Form.
-/// For example: Create an employee with the specified name,...
-/// ```dart
-/// class EmployeeFormPatch extends FormPatch {
-///    ...
 /// }
 /// ```
 ///
@@ -110,12 +94,10 @@ abstract class Block<
 
   bool __isSaving = false;
 
-  @override
   bool get isSaving => __isSaving;
 
   bool __isDeleting = false;
 
-  @override
   bool get isDeleting => __isDeleting;
 
   late final _BlockDebugInfo<ID> debug = _BlockDebugInfo<ID>(block: this);
