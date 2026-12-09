@@ -1,14 +1,18 @@
 part of '../core.dart';
 
 abstract class FilterModel<
-FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
-> extends _Core
+        FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
+        > extends _Core
     implements PrimaryFeatureModel, MnemonicScope, ClassDefViewable {
   @override
   Map<String, Type> getGenericsInfoMap() {
     return {
       "FILTER_CRITERIA": FILTER_CRITERIA,
     };
+  }
+
+  Type getFilterCriteriaType() {
+    return FILTER_CRITERIA;
   }
 
   bool _filterCriteriaPrechecked = false;
@@ -56,7 +60,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
   /// Diagnostic access to the draft criteria and map value wrapper.
   FilterCriteriaSnapshot<FILTER_CRITERIA>?
-  get debugDraftFilterCriteriaSnapshot => _draftFilterCriteriaSnapshot;
+      get debugDraftFilterCriteriaSnapshot => _draftFilterCriteriaSnapshot;
 
   /// The active data state of the draft workspace (Pending, Loaded, or Error during cascade loading).
   FilterDataState get draftDataState =>
@@ -75,8 +79,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
   /// Diagnostic access to the committed criteria wrapper object.
   FilterCriteriaSnapshot<FILTER_CRITERIA>?
-  get debugAppliedFilterCriteriaSnapshot =>
-      _committedFilterCriteriaSnapshot;
+      get debugAppliedFilterCriteriaSnapshot =>
+          _committedFilterCriteriaSnapshot;
 
   /// The committed data state snapshot reflecting the readiness of the committed criteria.
   FilterDataState _committedDataState = FilterDataStatePending();
@@ -154,8 +158,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
   FilterModel({
     FilterModelConfig config = const FilterModelConfig(),
-  })
-      : config = config.copy(),
+  })  : config = config.copy(),
         effectiveConfig = FilterModelEffectiveConfig._fromConfig(config) {
     __defineFilterModelStructure();
   }
@@ -216,13 +219,14 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   Map<String, dynamic>? specifyDefaultValuesForPlainTildeCriteria();
 
   // ***************************************************************************
-  // PATCH EXTRACTION HOOKS (Default implementations; override when needed)
+  // PATCH EXTRACTION HOOKS
   // ***************************************************************************
 
   /// Resolves or validates a patch value for a plain tilde criterion.
   ///
-  /// Defaults to passing [patchValue] through directly (`use: true`).
-  /// Override this method to validate, transform, or ignore specific criteria.
+  /// Return [PlainValueWrap] with `use: true` to apply the resolved value,
+  /// or `use: false` to ignore this patch entry.
+  @AbstractMethodAnnotation()
   PlainValueWrap extractPatchValueForPlainTildeCriterion({
     required String tildeCriterionName,
     required String criterionBaseName,
@@ -230,19 +234,13 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     required Object? patchValue,
   });
 
-  // {
-  //   return PlainValueWrap(
-  //     use: true,
-  //     value: patchValue,
-  //   );
-  // }
-
   /// Resolves or transforms a patch value for an option tilde criterion
   /// (managed or lookup).
   ///
   /// Note: [optTildeCriterionXData] is non-null for [ManagedOptFilterCriterionDef]
   /// and `null` for [LookupOptFilterCriterionDef].
   /// Returns `null` to ignore this patch entry and preserve the current selection.
+  @AbstractMethodAnnotation()
   OptValueWrap? extractPatchValueForOptTildeCriterion({
     required String optTildeCriterionName,
     required String optCriterionBaseName,
@@ -252,21 +250,6 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     required XData? optTildeCriterionXData,
     required Object? patchValue,
   });
-
-  // {
-  //   if (patchValue == null) {
-  //     return optSelectionMode == OptSelectionMode.single
-  //         ? OptValueWrap.single(null)
-  //         : OptValueWrap.multi([null]);
-  //   }
-  //   if (optSelectionMode == OptSelectionMode.single) {
-  //     return OptValueWrap.single(patchValue);
-  //   }
-  //   if (patchValue is List) {
-  //     return OptValueWrap.multi(patchValue);
-  //   }
-  //   return null;
-  // }
 
   // ***************************************************************************
   // ***************************************************************************
@@ -307,7 +290,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       return;
     }
 
-    // 2. Error Recovery Van: If committed is broken but draft has been fixed,
+    // 2. Error Recovery: If committed is broken but draft has been fixed,
     // auto-commit the valid draft to escape the error trap.
     if (committedDataState.isError && draftDataState.isLoaded) {
       _commitDraftSnapshotToCommitted();
@@ -317,23 +300,23 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     // 3. Interactive Workspace Reconciliation:
     switch (filterSyncDirective) {
       case FilterSyncDirective.useCommitted:
-      // Preserve committed realm; do not modify draft workspace.
+        // Preserve committed realm; do not modify draft workspace.
         break;
 
       case FilterSyncDirective.forceCommitDraft:
-      // Unconditionally mirror draft workspace snapshot to committed realm.
+        // Unconditionally mirror draft workspace snapshot to committed realm.
         _commitDraftSnapshotToCommitted();
         break;
 
       case FilterSyncDirective.commitDraftIfValid:
-      // Commit draft workspace snapshot only if free of validation or cascade errors.
+        // Commit draft workspace snapshot only if free of validation or cascade errors.
         if (draftDataState.isLoaded) {
           _commitDraftSnapshotToCommitted();
         }
         break;
 
       case FilterSyncDirective.discardDraftToCommitted:
-      // Roll back draft workspace and UI controls back to committed snapshot.
+        // Roll back draft workspace and UI controls back to committed snapshot.
         discardDraftToCommitted();
         break;
     }
@@ -351,7 +334,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     //
     _committedFilterCriteriaSnapshot = _draftFilterCriteriaSnapshot;
     _committedDataState = draftDataState;
-    // Notify..
+    // Notify bound Blocks and Scalars of state invalidation.
     if (anyChanged) {
       for (Block block in _blocks) {
         final BlockDataState blockDataState = block.dataState;
@@ -419,7 +402,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
     switch (_committedFilterCriteriaSnapshot) {
       case FilterCriteriaSnapshotSuccess(:final filterCriteriaMap):
-      // 1. Update values into temporary workspace with cascade awareness
+        // 1. Update values into temporary workspace with cascade awareness
         _filterModelStructure._updateCriteriaTempValues(filterCriteriaMap);
 
         // 2. Commit temporary values to real current values
@@ -433,8 +416,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
       case FilterCriteriaSnapshotError():
       case null:
-      // Committed realm is either uninitialized or in an error state.
-      // No valid form map exists to patch into UI controls.
+        // Committed realm is either uninitialized or in an error state.
+        // No valid form map exists to patch into UI controls.
         break;
     }
   }
@@ -540,9 +523,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           shortDesc: "Debug:",
           parameters: {
             "committedFilterCriteriaSnapshot.isError":
-            _committedFilterCriteriaSnapshot?.isError,
+                _committedFilterCriteriaSnapshot?.isError,
             "draftFilterCriteriaSnapshot.isError":
-            _draftFilterCriteriaSnapshot?.isError,
+                _draftFilterCriteriaSnapshot?.isError,
           },
         );
         //
@@ -589,8 +572,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     executionTrace.addInfo(
       codeId: "#030000",
       shortDesc:
-      "${debugObjHtml(this)} -> Begin ${executionUnitType
-          .asDebugExecutionUnit()}.",
+          "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()}.",
     );
     final executionResult = executionIntent.resultWrapper._setResult(
       EmptyExecutionUnitResult(),
@@ -600,7 +582,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     //
     try {
       FilterCriteriaSnapshot<FILTER_CRITERIA>? xFilterCriteria =
-      await _startNewFilterActivity(
+          await _startNewFilterActivity(
         executionTrace: executionTrace,
         activityType: FilterActivityType.updateFromFilterPanel,
         filterPatch: null,
@@ -628,116 +610,94 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     // criterionBaseName is not valid:
     on FilterCriterionInvalidBaseNameError catch (e) {
       String message = "Invalid criterionBaseName '${e.criterionBaseName}'.\n"
-          "@see the '${getClassNameWithoutGenerics(
-          this)}.defineFilterModelStructure()' method for details.";
+          "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
     // fieldName is not valid:
     on FilterCriterionFieldNameInvalidError catch (e) {
       String message = "Invalid fieldName '${e.fieldName}'.\n"
-          "@see the '${getClassNameWithoutGenerics(
-          this)}.defineFilterModelStructure()' method for details.";
+          "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
     // No Field Converter:
     on FilterCriterionNoFieldValueConverterError catch (e) {
       String message =
-          "Data type of '${e.criterionBaseName}' is '${e
-          .dataType}' (Not simple data type).\n"
+          "Data type of '${e.criterionBaseName}' is '${e.dataType}' (Not simple data type).\n"
           "So you need to provide toFieldValue() function.\n"
-          "@see the '${getClassNameWithoutGenerics(
-          this)}.defineFilterModelStructure()' method for details.";
+          "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
     // tildeCriterionName is not valid:
     on TildeFilterCriterionNameInvalidError catch (e) {
       String message = "Invalid tildeCriterionName '${e.tildeCriterionName}'.\n"
-          "@see the '${getClassNameWithoutGenerics(
-          this)}.defineFilterModelStructure()' method for details.";
+          "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
     // parentMatchSuffix is not valid:
     on TildeFilterCriterionSuffixInvalidError catch (e) {
       String message =
-          "Invalid parentMatchSuffix '${e
-          .tildeSuffix}' (The correct examples: '~', '~1', '~min').\n"
-          "@see the '${getClassNameWithoutGenerics(
-          this)}.defineFilterModelStructure()' method for details.";
+          "Invalid parentMatchSuffix '${e.tildeSuffix}' (The correct examples: '~', '~1', '~min').\n"
+          "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
     // criterionBaseName not found:
     on TildeFilterCriterionBaseCriterionNotFoundError catch (e) {
       String message =
-          "There is no criterionBaseName '${e
-          .criterionBaseName}' corresponding to tildeCriterionName '${e
-          .tildeCriterionName}'.\n"
-          "@see the '${getClassNameWithoutGenerics(
-          this)}.defineFilterModelStructure()' method for details.";
+          "There is no criterionBaseName '${e.criterionBaseName}' corresponding to tildeCriterionName '${e.tildeCriterionName}'.\n"
+          "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
     // Duplicate criterionBaseName
     on FilterCriterionDuplicateNameError catch (e) {
       String message = "Duplicate criterionBaseName '${e.criterionBaseName}'.\n"
-          "@see the '${getClassNameWithoutGenerics(
-          this)}.defineFilterModelStructure()' method for details.";
+          "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
     // Duplicate fieldName
     on FilterCriterionDuplicateFieldNameError catch (e) {
       String message =
-          "Duplicate fieldName '${e.fieldName}' (criterionBaseName: ${e
-          .criterionBaseName}).\n"
-          "@see the '${getClassNameWithoutGenerics(
-          this)}.defineFilterModelStructure()' method for details.";
+          "Duplicate fieldName '${e.fieldName}' (criterionBaseName: ${e.criterionBaseName}).\n"
+          "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
     // TildeCriterionConfig - Invalid Suffix.
     on TildeCriterionConfigInvalidSuffixError catch (e) {
       String message =
-          "Invalid TildeCriterionConfig(suffix: '${e
-          .tildeSuffix}') (criterionBaseName: ${e.criterionBaseName}).\n"
+          "Invalid TildeCriterionConfig(suffix: '${e.tildeSuffix}') (criterionBaseName: ${e.criterionBaseName}).\n"
           "The correct examples: '~', '~1', '~min'.\n"
-          "@see the '${getClassNameWithoutGenerics(
-          this)}.defineFilterModelStructure()' method for details.";
+          "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
     // TildeCriterionConfig - Duplicate Suffix.
     on TildeCriterionConfigDuplicationSuffixError catch (e) {
       String message =
-          "Duplicate TildeCriterionConfig(suffix: '${e
-          .tildeSuffix}') (criterionBaseName: ${e.criterionBaseName}).\n"
-          "@see the '${getClassNameWithoutGenerics(
-          this)}.defineFilterModelStructure()' method for details.";
+          "Duplicate TildeCriterionConfig(suffix: '${e.tildeSuffix}') (criterionBaseName: ${e.criterionBaseName}).\n"
+          "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
     // Duplicate tildeCriterionName in a Group:
     on FilterConditionGroupDuplicateTildeError catch (e) {
       String message =
-          "Duplicate tildeCriterionName '${e.tildeCriterionName}' in '${e
-          .groupName}' group.\n"
-          "@see the '${getClassNameWithoutGenerics(
-          this)}.defineFilterModelStructure()' method for details.";
+          "Duplicate tildeCriterionName '${e.tildeCriterionName}' in '${e.groupName}' group.\n"
+          "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
     // Duplicate groupName:
     on FilterConditionGroupDuplicateNameError catch (e) {
       String message = "Duplicate groupName '${e.groupName}'.\n"
-          "@see the '${getClassNameWithoutGenerics(
-          this)}.defineFilterModelStructure()' method for details.";
+          "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
     // FilterCriteria class: Duplicate criterionName.
     on FilterCriteriaDuplicateCriterionError catch (e) {
       String message = "Duplicate criterionBaseName '${e.criterionBaseName}'.\n"
-          "@see the '${e
-          .filterCriteriaClassName}.registerSupportedCriteria()' method for details.";
+          "@see the '${e.filterCriteriaClassName}.registerSupportedCriteria()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
     // FilterCriteria class: Duplicate Field.
     on FilterCriteriaDuplicateFieldError catch (e) {
       String message = "Duplicate field '${e.field}'.\n"
-          "@see the '${e
-          .filterCriteriaClassName}.registerSupportedCriteria()' method for details.";
+          "@see the '${e.filterCriteriaClassName}.registerSupportedCriteria()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
     // Other Error:
@@ -841,9 +801,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     }
 
     final Map<String, XVal<Object?>>? patchData = filterPatch?.toPatchData();
-    final bool hasEffectivePatch = patchData != null &&
-        patchData.isNotEmpty &&
-        filterPatch is! EmptyFilterPatch;
+    final bool hasEffectivePatch = patchData != null && patchData.isNotEmpty;
 
     final Map<String, dynamic> formKeyInstantValues =
         formKeyInstantValuesInUI ??
@@ -890,8 +848,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#031030",
         shortDesc:
-        "The ${debugObjHtml(
-            this)}._loadOptCriterionDataCascade() was called with an error.",
+            "The ${debugObjHtml(this)}._setupTemporaryStateForNewActivity() was called with an error.",
         errorInfo: errorInfo,
       );
       //
@@ -899,8 +856,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       _filterModelStructure._setDraftFilterDataState(dataStateError);
       _draftFilterCriteriaSnapshot =
           FilterCriteriaSnapshotError<FILTER_CRITERIA>(
-            errorInfo: errorInfo,
-          );
+        errorInfo: errorInfo,
+      );
       return _draftFilterCriteriaSnapshot;
     }
     //
@@ -908,13 +865,13 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     //
     try {
       for (OptTildeFilterCriterionModel optCriterion
-      in _filterModelStructure._rootOptCriterionModels) {
+          in _filterModelStructure._rootOptCriterionModels) {
         executionTrace.addNonControllableCall(
           codeId: "#031040",
           caller: this,
           methodName: "_loadOptCriterionDataCascade",
           suffixShortDesc:
-          "To load data for ${debugObjHtml(optCriterion)} and its descendants.",
+              "To load data for ${debugObjHtml(optCriterion)} and its descendants.",
           parameters: {
             "activityType": activityType,
             "patchData": patchData,
@@ -978,8 +935,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#031080",
         shortDesc:
-        "The ${debugObjHtml(
-            this)}._loadOptCriterionDataCascade() was called with an error.",
+            "The ${debugObjHtml(this)}._loadOptCriterionDataCascade() was called with an error.",
         errorInfo: errorInfo,
       );
       //
@@ -987,8 +943,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       _filterModelStructure._setDraftFilterDataState(dataStateError);
       _draftFilterCriteriaSnapshot =
           FilterCriteriaSnapshotError<FILTER_CRITERIA>(
-            errorInfo: errorInfo,
-          );
+        errorInfo: errorInfo,
+      );
       return _draftFilterCriteriaSnapshot;
     }
     //
@@ -1011,8 +967,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#031200",
           shortDesc:
-          "The ${debugObjHtml(
-              this)}.extractPatchValueForPlainTildeCriterion() method was called with an error.",
+              "The ${debugObjHtml(this)}.extractPatchValueForPlainTildeCriterion() method was called with an error.",
           errorInfo: errorInfo,
         );
         //
@@ -1020,8 +975,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         _filterModelStructure._setDraftFilterDataState(dataStateError);
         _draftFilterCriteriaSnapshot =
             FilterCriteriaSnapshotError<FILTER_CRITERIA>(
-              errorInfo: errorInfo,
-            );
+          errorInfo: errorInfo,
+        );
         return _draftFilterCriteriaSnapshot;
       }
     }
@@ -1035,7 +990,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
               caller: this,
               methodName: "specifyDefaultValuesForPlainTildeCriteria",
               suffixShortDesc:
-              "To get default values for <b>plain criteria</b>.",
+                  "To get default values for <b>plain criteria</b>.",
             );
           }
           final Map<String, dynamic> defaultPlainCriterionValues =
@@ -1046,7 +1001,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
             __throwErrorIfNotAPlainCriterionName(
               tildeCriterionName: tildeCriterionName,
               filterErrorMethod:
-              FilterErrorMethod.specifyDefaultValuesForPlainTildeCriteria,
+                  FilterErrorMethod.specifyDefaultValuesForPlainTildeCriteria,
             );
             //
             dynamic value = defaultPlainCriterionValues[tildeCriterionName];
@@ -1068,8 +1023,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#031380",
           shortDesc:
-          "The ${debugObjHtml(
-              this)}.specifyDefaultValuesForPlainTildeCriteria() method was called with an error.",
+              "The ${debugObjHtml(this)}.specifyDefaultValuesForPlainTildeCriteria() method was called with an error.",
           errorInfo: errorInfo,
         );
         //
@@ -1077,8 +1031,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         _filterModelStructure._setDraftFilterDataState(dataStateError);
         _draftFilterCriteriaSnapshot =
             FilterCriteriaSnapshotError<FILTER_CRITERIA>(
-              errorInfo: errorInfo,
-            );
+          errorInfo: errorInfo,
+        );
         return _draftFilterCriteriaSnapshot;
       }
     }
@@ -1090,7 +1044,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           caller: this,
           methodName: "createNewFilterCriteria",
           suffixShortDesc:
-          "To convert criteria in type of Map to a Dart object.",
+              "To convert criteria in type of Map to a Dart object.",
           parameters: {
             "dataMap": _filterModelStructure._tempCriteriaValues,
           },
@@ -1118,7 +1072,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
       // Convert Map Data to FilterCriteria Object.
       final FilterCriteriaSnapshot<FILTER_CRITERIA> newFilterCriteriaSnapshot =
-      __createFilterCriteriaSnapshot(
+          __createFilterCriteriaSnapshot(
         tildeCriteriaMap: newTildeCriteriaMap,
         baseCriteria: baseCriteria,
         isPrecheck: false,
@@ -1128,8 +1082,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#031460",
           shortDesc:
-          "Got an instance of ${debugObjHtml(
-              newFilterCriteriaSnapshot)} (Dart object).\n"
+              "Got an instance of ${debugObjHtml(newFilterCriteriaSnapshot)} (Dart object).\n"
               "This object will be passed to the <b>@filterCriteria</b> parameter "
               "of the <b>Block.query()</b> or <b>Scalar.query()</b> method.",
           tipDocument: TipDocument.filterCriteria,
@@ -1164,13 +1117,12 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       //
       _draftFilterCriteriaSnapshot =
           FilterCriteriaSnapshotError<FILTER_CRITERIA>(
-            errorInfo: errorInfo,
-          );
+        errorInfo: errorInfo,
+      );
       executionTrace.addInfo(
         codeId: "#031500",
         shortDesc:
-        "The ${debugObjHtml(
-            this)}.createNewFilterCriteria() method was called with an error!",
+            "The ${debugObjHtml(this)}.createNewFilterCriteria() method was called with an error!",
         errorInfo: errorInfo,
       );
       return _draftFilterCriteriaSnapshot;
@@ -1199,9 +1151,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       if (criterionModel is! PlainTildeFilterCriterionModel) {
         throw DevError(
           errorMessage:
-          "Criterion '${criterionModel
-              .tildeCriterionName}' (patchTildeCriterionName: '$patchTildeCriterionName') is not a ${getTypeNameWithoutGenerics(
-              PlainTildeFilterCriterionModel)} and cannot be patched.",
+              "Criterion '${criterionModel.tildeCriterionName}' (patchTildeCriterionName: '$patchTildeCriterionName') is not a ${getTypeNameWithoutGenerics(PlainTildeFilterCriterionModel)} and cannot be patched.",
         );
       }
 
@@ -1210,8 +1160,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         caller: this,
         methodName: "extractPatchValueForPlainTildeCriterion",
         suffixShortDesc:
-        "To resolve patch value for plain criterion '${criterionModel
-            .tildeCriterionName}'.",
+            "To resolve patch value for plain criterion '${criterionModel.tildeCriterionName}'.",
         parameters: {
           "tildeCriterionName": criterionModel.tildeCriterionName,
           "criterionBaseName": criterionModel.criterionName,
@@ -1257,7 +1206,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     executionTrace.addInfo(
       codeId: "#082000",
       shortDesc:
-      "Begin of ${debugObjHtml(this)}._loadOptCriterionDataCascade() method.",
+          "Begin of ${debugObjHtml(this)}._loadOptCriterionDataCascade() method.",
       parameters: {
         "patchData": patchData,
         "parentOptTildeCriterionValue": parentOptTildeCriterionValue,
@@ -1271,7 +1220,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     // -------------------------------------------------------------------------
     if (optCriterion is LookupOptTildeFilterCriterionModel) {
       final dynamic tempCurrentLookupValue =
-      _filterModelStructure._getTempCurrentCriterionValue(
+          _filterModelStructure._getTempCurrentCriterionValue(
         tildeCriterionName: optTildeCriterionName,
       );
 
@@ -1324,13 +1273,13 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
       List? currentSelectedItems;
       final dynamic tempCurrentValue =
-      _filterModelStructure._getTempCurrentCriterionValue(
+          _filterModelStructure._getTempCurrentCriterionValue(
         tildeCriterionName: optTildeCriterionName,
       );
       if (tempCurrentValue != null) {
         if (tempCurrentValue is List) {
           currentSelectedItems =
-          tempCurrentValue.isEmpty ? null : tempCurrentValue;
+              tempCurrentValue.isEmpty ? null : tempCurrentValue;
         } else {
           currentSelectedItems = [tempCurrentValue];
         }
@@ -1361,7 +1310,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       }
 
       Object? tempSelectedCriterionValue =
-      _filterModelStructure._getTempCurrentCriterionValue(
+          _filterModelStructure._getTempCurrentCriterionValue(
         tildeCriterionName: optTildeCriterionName,
       );
 
@@ -1384,7 +1333,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     // BRANCH B: ManagedOptTildeFilterCriterionModel (Real XData)
     // -------------------------------------------------------------------------
     final ManagedOptTildeFilterCriterionModel managedOptCriterion =
-    optCriterion as ManagedOptTildeFilterCriterionModel;
+        optCriterion as ManagedOptTildeFilterCriterionModel;
     final String managedOptTildeCriterionName =
         managedOptCriterion.tildeCriterionName;
     final String managedOptCriterionBaseName =
@@ -1395,15 +1344,15 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         managedOptCriterion.parent;
     // Get current OptCriterion data:
     XData? tempManagedOptCriterionXData =
-    _filterModelStructure._getTempManagedOptCriterionXData(
+        _filterModelStructure._getTempManagedOptCriterionXData(
       managedOptTildeCriterionName,
     );
     final dynamic tempCurrentManagedOptValue =
-    _filterModelStructure._getTempCurrentCriterionValue(
-        tildeCriterionName: managedOptTildeCriterionName);
+        _filterModelStructure._getTempCurrentCriterionValue(
+            tildeCriterionName: managedOptTildeCriterionName);
     //
     dynamic newSelectedValue =
-    _filterModelStructure._getTempCurrentCriterionValue(
+        _filterModelStructure._getTempCurrentCriterionValue(
       tildeCriterionName: managedOptTildeCriterionName,
     );
     if (activityType == FilterActivityType.updateFromFilterPanel) {
@@ -1441,7 +1390,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     //
     if (managedOptCriterionParent != null) {
       Object? parentOptCriterionValueOLD =
-      _filterModelStructure._getCurrentCriterionValue(
+          _filterModelStructure._getCurrentCriterionValue(
         tildeCriterionName: managedOptCriterionParent.tildeCriterionName,
       );
       if (managedOptCriterionParent is LookupOptTildeFilterCriterionModel) {
@@ -1454,7 +1403,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         }
       } else {
         XData? tempManagedOptXDataParent =
-        _filterModelStructure._getTempManagedOptCriterionXData(
+            _filterModelStructure._getTempManagedOptCriterionXData(
           managedOptCriterionParent.tildeCriterionName,
         );
         if (tempManagedOptXDataParent != null) {
@@ -1493,8 +1442,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#082300",
           shortDesc:
-          "Calling ${debugObjHtml(
-              this)}.performLoadManagedOptTildeCriterionXData():",
+              "Calling ${debugObjHtml(this)}.performLoadManagedOptTildeCriterionXData():",
           parameters: {
             "patchData": patchData,
             "parentOptTildeCriterionValue": parentOptTildeCriterionValue,
@@ -1505,7 +1453,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         );
         // Load OptCriterion data from Rest API. May throw ApiError.
         tempManagedOptCriterionXData =
-        await performLoadManagedOptTildeCriterionXData(
+            await performLoadManagedOptTildeCriterionXData(
           parentOptTildeCriterionValue: parentOptTildeCriterionValue,
           managedOptCriterionBaseName: managedOptCriterionBaseName,
           managedOptTildeCriterionName: managedOptTildeCriterionName,
@@ -1522,7 +1470,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         throw FilterMethodError(
           tildeCriterionName: managedOptTildeCriterionName,
           filterErrorMethod:
-          FilterErrorMethod.performLoadManagedOptTildeCriterionXData,
+              FilterErrorMethod.performLoadManagedOptTildeCriterionXData,
           error: e,
           errorStackTrace: stackTrace,
         );
@@ -1552,7 +1500,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       } else {
         final defaultSettingPolicy = managedOptCriterion.defaultSettingPolicy;
         if ((!__initiatedAtLeastOnce &&
-            defaultSettingPolicy == DefaultSettingPolicy.onInitialOnly) ||
+                defaultSettingPolicy == DefaultSettingPolicy.onInitialOnly) ||
             (newLoaded &&
                 managedOptCriterion._tempCurrentValue == null &&
                 defaultSettingPolicy == DefaultSettingPolicy.onEveryLoad)) {
@@ -1589,14 +1537,14 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       // It can be a single value or a List.
       //
       final dynamic tempCurrentValue =
-      _filterModelStructure._getTempCurrentCriterionValue(
+          _filterModelStructure._getTempCurrentCriterionValue(
         tildeCriterionName: managedOptTildeCriterionName,
       );
       //
       if (tempCurrentValue != null) {
         if (tempCurrentValue is List) {
           currentSelectedItems =
-          tempCurrentValue.isEmpty ? null : tempCurrentValue;
+              tempCurrentValue.isEmpty ? null : tempCurrentValue;
         } else {
           currentSelectedItems = [tempCurrentValue];
         }
@@ -1604,10 +1552,10 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       if (currentSelectedItems != null) {
         currentSelectedItems =
             tempManagedOptCriterionXData._resolveItemsFromRawData(
-              dynamicValues: currentSelectedItems,
-              clearOrphanItems: true,
-              addOrphan: false,
-            );
+          dynamicValues: currentSelectedItems,
+          clearOrphanItems: true,
+          addOrphan: false,
+        );
       }
       // Candidate Selected Items:
       if (inputValueWrap != null) {
@@ -1653,7 +1601,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     }
     //
     Object? tempSelectedCriterionValue =
-    _filterModelStructure._getTempCurrentCriterionValue(
+        _filterModelStructure._getTempCurrentCriterionValue(
       tildeCriterionName: managedOptTildeCriterionName,
     );
     executionTrace.addInfo(
@@ -1679,8 +1627,10 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     }
   }
 
-  void _formModelOrCriteriaUpdateSingle(String tildeCriterionName,
-      Object? singleValue,) {
+  void _formModelOrCriteriaUpdateSingle(
+    String tildeCriterionName,
+    Object? singleValue,
+  ) {
     _filterModelStructure._updateCriteriaTempValues({
       tildeCriterionName: singleValue,
     });
@@ -1694,21 +1644,20 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     required String optTildeCriterionName,
   }) {
     OptTildeFilterCriterionModel? optCriterion =
-    _filterModelStructure._getOptFilterCriterion(optTildeCriterionName);
+        _filterModelStructure._getOptFilterCriterion(optTildeCriterionName);
     if (optCriterion == null) {
       throw "The '$optTildeCriterionName' is not $OptTildeFilterCriterionModel";
     }
     String message =
-        "The ${getClassName(
-        this)}.$methodName() method must return a non-null $OptValueWrap for the optTildeCriterionName '$optTildeCriterionName'. ";
+        "The ${getClassName(this)}.$methodName() method must return a non-null $OptValueWrap for the optTildeCriterionName '$optTildeCriterionName'. ";
     if (optCriterion.selectionMode == OptSelectionMode.single) {
       message += "$OptValueWrap.single(null) or $OptValueWrap.single(value). ";
     } else {
       message +=
-      "$OptValueWrap.multi([null]) or $OptValueWrap.multi([value]). ";
+          "$OptValueWrap.multi([null]) or $OptValueWrap.multi([value]). ";
     }
     message +=
-    "And return null for not $OptTildeFilterCriterionModel. See the specification of this method for more information.";
+        "And return null for not $OptTildeFilterCriterionModel. See the specification of this method for more information.";
   }
 
   // ***************************************************************************
@@ -1721,12 +1670,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     if (_filterModelStructure._isOptFilterCriterion(tildeCriterionName)) {
       throw DevError(
         errorMessage:
-        '$tildeCriterionName is not a ${getTypeNameWithoutGenerics(
-            PlainTildeFilterCriterionModel)}',
+            '$tildeCriterionName is not a ${getTypeNameWithoutGenerics(PlainTildeFilterCriterionModel)}',
         errorDetails: [
-          "See ${getClassNameWithoutGenerics(
-              this)}.${getClassNameWithoutGenerics(
-              filterErrorMethod)}() method."
+          "See ${getClassNameWithoutGenerics(this)}.${getClassNameWithoutGenerics(filterErrorMethod)}() method."
         ],
       );
     }
@@ -1816,7 +1762,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   // ***************************************************************************
   // ***************************************************************************
 
-  // Change Event from GUI.
+  /// Triggered when the user makes a change on the FilterPanel.
   @_ImportantMethodAnnotation(
       "Called when the user makes a change on the FilterPanel")
   @_FilterPanelChangeAnnotation()
@@ -1824,9 +1770,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     required Map<String, dynamic> formKeyInstantValuesInUI,
   }) async {
     final XShelf xShelf = _XShelfFilterPanelChange(filterModel: this);
-    //
     final XFilterModel thisXFilterModel = xShelf.findXFilterModelByName(name)!;
-    // Add
     thisXFilterModel._createAndSetFilterModelExecutionIntentPanelChange(
       formKeyInstantValuesInUI: formKeyInstantValuesInUI,
     );
@@ -1854,10 +1798,6 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @DebugMethodAnnotation()
   String get debugClassDefinition {
     return "${getClassName(this)}${debugClassParametersDefinition()}";
-  }
-
-  Type getFilterCriteriaType() {
-    return FILTER_CRITERIA;
   }
 
   // ***************************************************************************
@@ -1890,9 +1830,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       shortDesc: "Debug",
       parameters: {
         "committedFilterCriteriaSnapshot.isError":
-        _committedFilterCriteriaSnapshot?.isError,
+            _committedFilterCriteriaSnapshot?.isError,
         "draftFilterCriteriaSnapshot.isError":
-        _draftFilterCriteriaSnapshot?.isError,
+            _draftFilterCriteriaSnapshot?.isError,
       },
     );
 
@@ -2006,7 +1946,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   /// Checks whether the full FilterModel debug inspector dialog can be opened.
   @_PrecheckMethod()
   Actionable<ShowFilterModelInspectorPrecheck>
-  checkBeforeShowFilterModelInspector() {
+      checkBeforeShowFilterModelInspector() {
     return ShowFilterModelInspectorPrecheckUtils
         .checkBeforeShowFilterModelInspector(
       hasFilterModel: this is! _DefaultFilterModel,
@@ -2020,12 +1960,12 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   /// if the precheck fails and [showErrorSnackBar] is `true`.
   @_RootMethodAnnotation()
   Future<Actionable<ShowFilterModelInspectorPrecheck>>
-  showDebugFilterModelInspector({
+      showDebugFilterModelInspector({
     String locationInfo = '',
     bool showErrorSnackBar = true,
   }) async {
     final Actionable<ShowFilterModelInspectorPrecheck> actionable =
-    checkBeforeShowFilterModelInspector();
+        checkBeforeShowFilterModelInspector();
 
     if (!actionable.yes) {
       if (showErrorSnackBar) {
@@ -2053,7 +1993,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   /// Checks whether the debug filter criteria / filter model inspector dialog can be opened.
   @_PrecheckMethod()
   Actionable<ShowFilterCriteriaInspectorPrecheck>
-  checkBeforeShowFilterCriteriaInspector() {
+      checkBeforeShowFilterCriteriaInspector() {
     return ShowFilterCriteriaInspectorPrecheckUtils
         .checkBeforeShowFilterCriteriaInspector(
       hasFilterModel: this is! _DefaultFilterModel,
@@ -2067,12 +2007,12 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   /// if the precheck fails and [showErrorSnackBar] is `true`.
   @_RootMethodAnnotation()
   Future<Actionable<ShowFilterCriteriaInspectorPrecheck>>
-  showDebugFilterCriteriaInspector({
+      showDebugFilterCriteriaInspector({
     String locationInfo = '',
     bool showErrorSnackBar = true,
   }) async {
     final Actionable<ShowFilterCriteriaInspectorPrecheck> actionable =
-    checkBeforeShowFilterCriteriaInspector();
+        checkBeforeShowFilterCriteriaInspector();
 
     if (!actionable.yes) {
       if (showErrorSnackBar) {

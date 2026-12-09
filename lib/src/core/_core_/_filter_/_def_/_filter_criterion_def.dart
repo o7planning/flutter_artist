@@ -25,8 +25,7 @@ abstract class FilterCriterionDef<V extends Object> {
     required this.description,
     required String? fieldName,
     required SimpleValConverter<V>? toFieldValue,
-  })
-      : fieldName = fieldName ?? criterionBaseName,
+  })  : fieldName = fieldName ?? criterionBaseName,
         __toFieldValue = toFieldValue {
     // Validate criterion base name syntax:
     FilterCriterionNameObj.parse(criterionBaseName: criterionBaseName);
@@ -64,14 +63,9 @@ abstract class FilterCriterionDef<V extends Object> {
       return null;
     }
     if (baseValue is List) {
-      return baseValue.map((e) =>
-      __toFieldValue
-          .call(e)
-          .value).toList();
+      return baseValue.map((e) => __toFieldValue.call(e).value).toList();
     }
-    return __toFieldValue
-        .call(baseValue)
-        .value;
+    return __toFieldValue.call(baseValue).value;
   }
 
   void _printDebugTildeSuffixes() {
@@ -81,8 +75,8 @@ abstract class FilterCriterionDef<V extends Object> {
   void _printDebugTildeSuffixesCascade() {
     _printDebugTildeSuffixes();
     if (this is OptFilterCriterionDef) {
-      OptFilterCriterionDef _this = this as OptFilterCriterionDef;
-      for (FilterCriterionDef childDef in _this._children) {
+      final OptFilterCriterionDef optSelf = this as OptFilterCriterionDef;
+      for (FilterCriterionDef childDef in optSelf._children) {
         childDef._printDebugTildeSuffixesCascade();
       }
     }
@@ -154,8 +148,7 @@ abstract class OptFilterCriterionDef<V extends Object>
     required this.tildeCriterionConfigs,
     required List<OptFilterCriterionDef> children,
     required this.selectionMode,
-  })
-      : _children = [...children],
+  })  : _children = [...children],
         super._() {
     for (TildeCriterionConfig config in tildeCriterionConfigs) {
       bool value1 = NameUtils.isValidTildeSuffix(config.suffix);
@@ -270,23 +263,23 @@ class ManagedOptFilterCriterionDef<V extends Object>
         tildeCriterionName;
     return selectionMode == OptSelectionMode.single
         ? ManagedOptSsTildeFilterCriterionModel<V>(
-      tildeCriterionName: tildeCriterionName,
-      patchTildeCriterionName: effectivePatchName,
-      criterionName: criterionName,
-      tildeSuffix: tildeSuffix,
-      defaultSettingPolicy: defaultSettingPolicy,
-      parentMatchSuffix: parentMatchSuffix,
-      parent: parent,
-    )
+            tildeCriterionName: tildeCriterionName,
+            patchTildeCriterionName: effectivePatchName,
+            criterionName: criterionName,
+            tildeSuffix: tildeSuffix,
+            defaultSettingPolicy: defaultSettingPolicy,
+            parentMatchSuffix: parentMatchSuffix,
+            parent: parent,
+          )
         : ManagedOptMsTildeFilterCriterionModel<V>(
-      tildeCriterionName: tildeCriterionName,
-      patchTildeCriterionName: effectivePatchName,
-      criterionName: criterionName,
-      tildeSuffix: tildeSuffix,
-      defaultSettingPolicy: defaultSettingPolicy,
-      parentMatchSuffix: parentMatchSuffix,
-      parent: parent,
-    );
+            tildeCriterionName: tildeCriterionName,
+            patchTildeCriterionName: effectivePatchName,
+            criterionName: criterionName,
+            tildeSuffix: tildeSuffix,
+            defaultSettingPolicy: defaultSettingPolicy,
+            parentMatchSuffix: parentMatchSuffix,
+            parent: parent,
+          );
   }
 }
 
@@ -364,28 +357,29 @@ class LookupOptFilterCriterionDef<V extends Object>
         tildeCriterionName;
     return selectionMode == OptSelectionMode.single
         ? LookupOptSsTildeFilterCriterionModel<V>(
-      tildeCriterionName: tildeCriterionName,
-      patchTildeCriterionName: effectivePatchName,
-      criterionName: criterionName,
-      tildeSuffix: tildeSuffix,
-      defaultSettingPolicy: defaultSettingPolicy,
-      parentMatchSuffix: parentMatchSuffix,
-      parent: parent,
-    )
+            tildeCriterionName: tildeCriterionName,
+            patchTildeCriterionName: effectivePatchName,
+            criterionName: criterionName,
+            tildeSuffix: tildeSuffix,
+            defaultSettingPolicy: defaultSettingPolicy,
+            parentMatchSuffix: parentMatchSuffix,
+            parent: parent,
+          )
         : LookupOptMsTildeFilterCriterionModel<V>(
-      tildeCriterionName: tildeCriterionName,
-      patchTildeCriterionName: effectivePatchName,
-      criterionName: criterionName,
-      tildeSuffix: tildeSuffix,
-      defaultSettingPolicy: defaultSettingPolicy,
-      parentMatchSuffix: parentMatchSuffix,
-      parent: parent,
-    );
+            tildeCriterionName: tildeCriterionName,
+            patchTildeCriterionName: effectivePatchName,
+            criterionName: criterionName,
+            tildeSuffix: tildeSuffix,
+            defaultSettingPolicy: defaultSettingPolicy,
+            parentMatchSuffix: parentMatchSuffix,
+            parent: parent,
+          );
   }
 }
 
 // *****************************************************************************
 
+/// Computed filter criterion definition whose value is derived dynamically.
 class CalculatedCriterionDef<V extends Object> extends FilterCriterionDef<V> {
   final V Function() calculate;
 
