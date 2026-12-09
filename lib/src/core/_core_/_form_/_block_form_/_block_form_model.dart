@@ -3,8 +3,6 @@ part of '../../core.dart';
 abstract class BlockFormModel<
         ID extends Comparable,
         ITEM_DETAIL extends Identifiable<ID>,
-        CREATION_PRESET extends CreationPreset,
-        FORM_PATCH extends FormPatch,
         FORM_OUTPUT extends FormOutput,
         ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     extends BaseFormModel<

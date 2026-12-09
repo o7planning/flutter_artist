@@ -3,7 +3,6 @@ part of '../../core.dart';
 /// Base abstract class representing a form model in the FlutterArtist framework,
 /// managing form state, structure, validation, and data lifecycle.
 abstract class BaseFormModel<
-        FORM_PATCH extends FormPatch, //
         FORM_OUTPUT extends FormOutput, //
         ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     extends _Core implements FeatureModel, MnemonicScope, ClassDefViewable {

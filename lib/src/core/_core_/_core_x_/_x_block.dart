@@ -3,8 +3,7 @@ part of '../core.dart';
 class XBlock<
     ID extends Comparable, //
     ITEM extends Identifiable<ID>,
-    ITEM_DETAIL extends Identifiable<ID>,
-    FORM_PATCH extends FormPatch> {
+    ITEM_DETAIL extends Identifiable<ID>> {
   XShelf get xShelf => xFilterModel.xShelf;
 
   int get xModuleId => xShelf.xModuleId;
@@ -29,10 +28,7 @@ class XBlock<
       ID, //
       ITEM,
       ITEM_DETAIL,
-      FilterPatch,
-      FilterCriteria,
-      CreationPreset,
-      FORM_PATCH> block;
+      FilterCriteria > block;
 
   XBlock get rootXBlock {
     if (parentXBlock == null) {
@@ -50,8 +46,7 @@ class XBlock<
   final XBlockCurrentItemModel<
       ID, //
       ITEM,
-      ITEM_DETAIL,
-      FORM_PATCH> xBlockCurrentItemModel;
+      ITEM_DETAIL> xBlockCurrentItemModel;
 
   List<XBlock> getDescendantXBlocks({required bool sameFilterOnly}) {
     final List<XBlock> ret = [];

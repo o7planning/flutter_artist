@@ -5,8 +5,7 @@ part of '../../core.dart';
 class _BlockCurrentItemModelClearCurrentExecutionUnit<
     ID extends Comparable, //
     ITEM extends Identifiable<ID>,
-    ITEM_DETAIL extends Identifiable<ID>,
-    FORM_PATCH extends FormPatch> extends _ShelfMemberExecutionUnit {
+    ITEM_DETAIL extends Identifiable<ID> > extends _ShelfMemberExecutionUnit {
   final XBlockCurrentItemModel xBlockCurrentItemModel;
 
   @override

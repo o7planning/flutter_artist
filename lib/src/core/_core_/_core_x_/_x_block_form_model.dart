@@ -2,25 +2,21 @@ part of '../core.dart';
 
 class XBlockFormModel<
     ID extends Comparable, //
-    ITEM_DETAIL extends Identifiable<ID>,
-    FORM_PATCH extends FormPatch> {
+    ITEM_DETAIL extends Identifiable<ID>> {
   XShelf get xShelf => xBlockCurrentItemModel.xBlock.xShelf;
 
   final BlockFormModel<
       ID, //
       ITEM_DETAIL,
-      CreationPreset,
-      FORM_PATCH,
       FormOutput,
       AdditionalFormRelatedData> formModel;
 
   late final XBlockCurrentItemModel<
       ID, //
       Identifiable<ID>,
-      ITEM_DETAIL,
-      FORM_PATCH> xBlockCurrentItemModel;
+      ITEM_DETAIL> xBlockCurrentItemModel;
 
-  final FORM_PATCH? formPatch;
+  final FormPatch? formPatch;
 
   bool focusFlag = false;
 
@@ -91,12 +87,12 @@ class XBlockFormModel<
 
   // ***************************************************************************
 
-  FormModelPatchFormFieldsIntent<FORM_PATCH>
+  FormModelPatchFormFieldsIntent
       _createAndSetFormModelExecutionIntentPatchFormFields({
-    required FORM_PATCH formPatch,
+    required FormPatch formPatch,
   }) {
     final executionIntent =
-        FormModelPatchFormFieldsIntent<FORM_PATCH>(formPatch: formPatch);
+        FormModelPatchFormFieldsIntent(formPatch: formPatch);
     _executionIntent = executionIntent;
     return executionIntent;
   }
@@ -178,8 +174,7 @@ class XBlockFormModel<
           debug: debug,
           executionUnit: _BlockFormModelPatchFormFieldsExecutionUnit(
             xBlockFormModel: this,
-            executionIntent:
-                _executionIntent as FormModelPatchFormFieldsIntent<FORM_PATCH>,
+            executionIntent: _executionIntent as FormModelPatchFormFieldsIntent,
           ),
           info: finalDebugInfo,
         );

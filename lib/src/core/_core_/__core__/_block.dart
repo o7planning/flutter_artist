@@ -72,10 +72,7 @@ abstract class Block<
         ID extends Comparable,
         ITEM extends Identifiable<ID>,
         ITEM_DETAIL extends Identifiable<ID>,
-        FILTER_PATCH extends FilterPatch, // EmptyFilterPatch
-        FILTER_CRITERIA extends FilterCriteria, // EmptyFilterCriteria
-        CREATION_PRESET extends CreationPreset, // EmptyCreationPreset
-        FORM_PATCH extends FormPatch // EmptyFormPatch
+        FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         > extends _Core
     implements
         DatasetModel<ID, ITEM>,
@@ -89,10 +86,7 @@ abstract class Block<
       "ID": ID,
       "ITEM": ITEM,
       "ITEM_DETAIL": ITEM_DETAIL,
-      "FILTER_PATCH": FILTER_PATCH,
       "FILTER_CRITERIA": FILTER_CRITERIA,
-      "CREATION_PRESET": CREATION_PRESET,
-      "FORM_PATCH": FORM_PATCH
     };
   }
 
@@ -107,10 +101,7 @@ abstract class Block<
       ID, //
       ITEM,
       ITEM_DETAIL,
-      FILTER_PATCH,
-      FILTER_CRITERIA,
-      CREATION_PRESET,
-      FORM_PATCH> get primaryModel => this;
+      FILTER_CRITERIA > get primaryModel => this;
 
   bool __isQuerying = false;
 
@@ -164,14 +155,14 @@ abstract class Block<
   /// This field is not null.
   /// If this block does not declare a [FilterModel], it will have the default [FilterModel].
   ///
-  late final FilterModel<FILTER_PATCH, FILTER_CRITERIA>
+  late final FilterModel< FILTER_CRITERIA>
       _registeredOrDefaultFilterModel;
 
   ///
   /// This field is not null.
   /// If this block does not declare a [FilterModel], it will have the default [FilterModel].
   ///
-  FilterModel<FILTER_PATCH, FILTER_CRITERIA>
+  FilterModel<  FILTER_CRITERIA>
       get registeredOrDefaultFilterModel => _registeredOrDefaultFilterModel;
 
   ///
@@ -856,7 +847,7 @@ abstract class Block<
   // ***************************************************************************
 
   void __clearWithDataStateAndChildrenToNonCascade({
-    required XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> thisXBlock,
+    required XBlock<ID, ITEM, ITEM_DETAIL > thisXBlock,
     required BlockDataState blkDataState,
     required bool currentHasPendingInvalidation,
     required FormDataState frmDataState,

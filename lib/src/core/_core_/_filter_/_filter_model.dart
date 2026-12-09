@@ -1,14 +1,12 @@
 part of '../core.dart';
 
 abstract class FilterModel<
-        FILTER_PATCH extends FilterPatch, // EmptyFilterPatch
         FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         > extends _Core
     implements PrimaryFeatureModel, MnemonicScope, ClassDefViewable {
   @override
   Map<String, Type> getGenericsInfoMap() {
     return {
-      "FILTER_PATCH": FILTER_PATCH,
       "FILTER_CRITERIA": FILTER_CRITERIA,
     };
   }

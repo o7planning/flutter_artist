@@ -4,10 +4,7 @@ class BlockCurrentItemModel<
     ID extends Comparable,
     ITEM extends Identifiable<ID>,
     ITEM_DETAIL extends Identifiable<ID>,
-    FILTER_PATCH extends FilterPatch, // EmptyFilterPatch
-    FILTER_CRITERIA extends FilterCriteria, // EmptyFilterCriteria
-    CREATION_PRESET extends CreationPreset, // EmptyCreationPreset
-    FORM_PATCH extends FormPatch // EmptyFormPatch
+    FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     > extends _Core {
   String get name => block.name;
 
@@ -49,16 +46,11 @@ class BlockCurrentItemModel<
       ID, //
       ITEM,
       ITEM_DETAIL,
-      FILTER_PATCH,
-      FILTER_CRITERIA,
-      CREATION_PRESET,
-      FORM_PATCH> block;
+      FILTER_CRITERIA> block;
 
   final BlockFormModel<
       ID, //
       ITEM_DETAIL,
-      CREATION_PRESET,
-      FORM_PATCH,
       FormOutput,
       AdditionalFormRelatedData>? formModel;
 
@@ -73,13 +65,12 @@ class BlockCurrentItemModel<
   // ***************************************************************************
 
   XBlockCurrentItemModel _createXBlockCurrentItemModel({
-    required XBlockFormModel<ID, ITEM_DETAIL, FORM_PATCH>? xBlockFormModel,
+    required XBlockFormModel<ID, ITEM_DETAIL>? xBlockFormModel,
   }) {
     return XBlockCurrentItemModel<
         ID, //
         ITEM,
-        ITEM_DETAIL,
-        FORM_PATCH>(
+        ITEM_DETAIL>(
       blockCurrentItemModel: this,
       xBlockFormModel: xBlockFormModel,
     );
@@ -382,14 +373,14 @@ class BlockCurrentItemModel<
     final XShelf xShelf = _XShelfBlockSetItemAsCurrent(block: block);
     final thisXBlockCurrentItemModel =
         xShelf.findXBlockCurrentItemModelByName(name)
-            as XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL, FORM_PATCH>;
-    final XBlockFormModel<ID, ITEM_DETAIL, FORM_PATCH> xBlockFormModel =
+            as XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>;
+    final XBlockFormModel<ID, ITEM_DETAIL> xBlockFormModel =
         thisXBlockCurrentItemModel.xBlockFormModel!;
 
     xBlockFormModel.focusFlag = true;
 
-    BlockCurrentItemModelSetCurrentItemIntent<ID, ITEM, ITEM_DETAIL,
-        FORM_PATCH>? setItemIntent;
+    BlockCurrentItemModelSetCurrentItemIntent<ID, ITEM, ITEM_DETAIL>?
+        setItemIntent;
 
     if (needRefreshItem) {
       // Step 1 (Refresh ItemDetail) -> Step 2 (Load FormModel via directive)
@@ -462,10 +453,10 @@ class BlockCurrentItemModel<
   Future<void> _unitSetItemAsCurrent({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL, FORM_PATCH>
+    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>
         thisXBlockCurrentItemModel,
     required final BlockCurrentItemModelSetCurrentItemIntent<ID, ITEM,
-            ITEM_DETAIL, FORM_PATCH>
+            ITEM_DETAIL>
         executionIntent,
   }) async {
     __assertThisXBlockCurrentItemModel(thisXBlockCurrentItemModel);
@@ -1150,13 +1141,12 @@ class BlockCurrentItemModel<
   Future<void> _unitClearCurrentItem({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL, FORM_PATCH>
+    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>
         thisXBlockCurrentItemModel,
     required BlockCurrentItemModelClearCurrentItemIntent<
             ID, //
             ITEM,
-            ITEM_DETAIL,
-            FORM_PATCH>
+            ITEM_DETAIL>
         executionIntent,
   }) async {
     __assertThisXBlockCurrentItemModel(thisXBlockCurrentItemModel);
@@ -1214,10 +1204,10 @@ class BlockCurrentItemModel<
   Future<bool> _unitPrepareFormToCreateItem({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL, FORM_PATCH>
+    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>
         thisXBlockCurrentItemModel,
     required BlockCurrentItemModelPrepareFormToCreateItemIntent<ID, ITEM,
-            ITEM_DETAIL, FORM_PATCH>
+            ITEM_DETAIL>
         executionIntent,
   }) async {
     __assertThisXBlockCurrentItemModel(thisXBlockCurrentItemModel);
@@ -1507,7 +1497,7 @@ class BlockCurrentItemModel<
     final XShelf xShelf = _XShelfBlockSetItemAsCurrent(block: block);
     final thisXBlockCurrentItemModel =
         xShelf.findXBlockCurrentItemModelByName(name)
-            as XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL, FORM_PATCH>;
+            as XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>;
 
     final executionIntent = thisXBlockCurrentItemModel
         ._createAndSetBlockCurrentItemModelExecutionIntentSetCurrentItem(
