@@ -1,6 +1,6 @@
 part of '../../../core.dart';
 
-class CalculatedFormPropModel<V> extends FormPropModel {
+class CalculatedFormPropModel<V> extends FormPropModel<V> {
   final V Function() calculate;
 
   CalculatedFormPropModel({

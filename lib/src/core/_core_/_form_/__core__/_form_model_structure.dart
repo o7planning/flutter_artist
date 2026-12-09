@@ -94,7 +94,6 @@ class FormModelStructure {
   /// Public getter for the current form data state.
   FormDataState get formDataState => _formDataState;
 
-  // TODO: Delete???
   /// Stores global error information for the form if any.
   FormErrorInfo? __formErrorInfo;
 
@@ -109,8 +108,7 @@ class FormModelStructure {
   FormModelStructure({
     required List<PlainFormPropDef> plainPropDefs,
     List<OptFormPropDef> optPropDefs = const [],
-  })
-      : __plainPropDefs = [...plainPropDefs],
+  })  : __plainPropDefs = [...plainPropDefs],
         __rootOptPropDefs = [...optPropDefs] {
     // Initialize plain property definitions
     for (PlainFormPropDef plainPropDef in plainPropDefs) {
@@ -263,8 +261,7 @@ class FormModelStructure {
         final String validKeys = _allPropModelByPatchNameMap.keys.join(', ');
         throw DevError(
           errorMessage:
-          "Unknown patchPropName '$patchPropName' in ${getClassNameWithoutGenerics(
-              formModel)}. "
+              "Unknown patchPropName '$patchPropName' in ${getClassNameWithoutGenerics(formModel)}. "
               "Valid patch property names are: [$validKeys].",
         );
       }
@@ -411,11 +408,10 @@ class FormModelStructure {
   // ***************************************************************************
   // ***************************************************************************
 
+  /// For the first load of an item, updates "Initial Form Data".
   ///
-  /// For the first load of an Item, update "Initial Form Data".
   /// IMPORTANT:
-  /// - Other Initial [ManagedOptFormPropModel] data will be update later...
-  ///
+  /// - Other initial [ManagedOptFormPropModel] data will be updated later.
   void _setInitialFormDataForItemFirstLoad() {
     for (FormPropModel prop in _allPropModelMapX.values) {
       prop._initialValue = prop._currentValue;
@@ -423,9 +419,7 @@ class FormModelStructure {
     }
   }
 
-  ///
-  /// After save successful, update "Initial Form Data".
-  ///
+  /// After save succeeds, updates "Initial Form Data".
   void _updateInitialFormDataAfterSaveSuccess() {
     for (FormPropModel prop in _allPropModelMapX.values) {
       prop._initialValue = prop._currentValue;
@@ -441,9 +435,7 @@ class FormModelStructure {
     }
   }
 
-  ///
-  /// Reset Form Data:
-  /// Resets all property current values back to their initial values and clears manual dirty flag.
+  /// Resets all property current values back to their initial values and clears the manual dirty flag.
   void _resetFormData() {
     __manualDirty = false;
     for (FormPropModel prop in _allPropModelMapX.values) {
@@ -496,12 +488,6 @@ class FormModelStructure {
 
   // ***************************************************************************
   // ***************************************************************************
-
-  // TODO: DELETE?
-  /// Returns initial form data map (placeholder/legacy).
-  Map<String, dynamic> get initial0FormData {
-    return {};
-  }
 
   /// Returns a map of all property names mapped to their initial values.
   Map<String, dynamic> get _initialFormData {
@@ -687,7 +673,7 @@ class FormModelStructure {
   /// Retrieves the raw data inside the extra data (`XData`) of a managed-option property.
   dynamic _getCurrentManagedOptPropData({required String propName}) {
     XData? managedOptPropXData =
-    _getCurrentManagedOptPropXData(propName: propName);
+        _getCurrentManagedOptPropXData(propName: propName);
     return managedOptPropXData?.data;
   }
 
@@ -763,9 +749,8 @@ class FormModelStructure {
     final candidateUpdateValues = {...propValues};
     //
     // IMPORTANT:
-    // Update data for FormPropsStructure. From ROOTs to LEAVES.
-    // (***):
-    // And Update children-OptProp data to null if parent-Value is null or not selected.
+    // Update data for FormModelStructure from ROOTs to LEAVES,
+    // and reset child option values to null if the parent value is null or unselected.
     //
     for (FormPropModel prop in _allPropModelMapX.values) {
       prop._candidateUpdateValue = null;
@@ -808,8 +793,7 @@ class FormModelStructure {
       if (prop == null) {
         print("""\n
             ****************************************************************************************************
-            *** WARNING ***: You should declare prop '$propName' explicitly in ${getClassName(
-            formModel)}.
+            *** WARNING ***: You should declare prop '$propName' explicitly in ${getClassName(formModel)}.
             ****************************************************************************************************
             """);
         //
@@ -886,7 +870,7 @@ class FormModelStructure {
     } else {
       throw AppError(
         errorMessage:
-        'Invalid Prop "$managedOptPropName", it must be $ManagedOptFormPropModel',
+            'Invalid Prop "$managedOptPropName", it must be $ManagedOptFormPropModel',
       );
     }
   }
@@ -944,14 +928,11 @@ class FormModelStructure {
 
   /// Prints temporary debugging information for the form structure.
   void _printTemporaryInfo(String prefix) {
-    if (true) {
-      print(
-          "\n\n--------------------------------------------------------------");
-      print(" ---> $prefix");
-      for (OptFormPropModel rootItem in _rootOptPropModels) {
-        rootItem._printTempInfoCascade(indentFactor: 1);
-      }
-      print("--------------------------------------------------------------");
+    print("\n\n--------------------------------------------------------------");
+    print(" ---> $prefix");
+    for (OptFormPropModel rootItem in _rootOptPropModels) {
+      rootItem._printTempInfoCascade(indentFactor: 1);
     }
+    print("--------------------------------------------------------------");
   }
 }

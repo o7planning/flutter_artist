@@ -2,10 +2,10 @@ part of '../../core.dart';
 
 /// Form model specifically bound to a standalone [Task].
 abstract class TaskFormModel<
-INIT_DATA extends TaskInitData,
-RESULT_DATA extends TaskResultData,
-FORM_OUTPUT extends FormOutput,
-ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
+        INIT_DATA extends TaskInitData,
+        RESULT_DATA extends TaskResultData,
+        FORM_OUTPUT extends FormOutput,
+        ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     extends WorkNodeFormModel<
         INIT_DATA, //
         RESULT_DATA,
@@ -59,7 +59,9 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
 
   // ===========================================================================
 
-  void _bindToTask(Task<INIT_DATA, RESULT_DATA, FORM_OUTPUT> parentTask,) {
+  void _bindToTask(
+    Task<INIT_DATA, RESULT_DATA, FORM_OUTPUT> parentTask,
+  ) {
     task = parentTask;
   }
 
@@ -150,12 +152,10 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     final thisFormDataState = dataState;
     final bool forceReloadForm = switch (thisXTaskFormModel.formLoadHint) {
       FormLoadHint.force => true,
-      FormLoadHint.forceIfNeed =>
-      (thisFormDataState.isPending ||
+      FormLoadHint.forceIfNeed => (thisFormDataState.isPending ||
           thisFormDataState.isFatalError ||
           thisFormDataState.isLoadedStale),
-      FormLoadHint.auto =>
-      visibleX &&
+      FormLoadHint.auto => visibleX &&
           (thisFormDataState.isPending ||
               thisFormDataState.isFatalError ||
               thisFormDataState.isLoadedStale),
@@ -168,7 +168,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
       return true;
     }
 
-    final formPatch = thisXTaskFormModel.formPatch as FormPatch?;
+    final FormPatch? formPatch = thisXTaskFormModel.formPatch;
     final bool success = await _startNewFormActivity(
       executionTrace: executionTrace,
       formPatch: formPatch,
@@ -237,7 +237,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     );
 
     final Actionable<FormModelPatchFormFieldsPrecheck> actionable =
-    _checkBeforePatchFormFields(
+        _checkBeforePatchFormFields(
       checkBusy: checkBusyTrue,
     );
     if (!actionable.yes) {
@@ -254,11 +254,11 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     }
 
     final XActivity xActivity =
-    _XActivityFormModelPatchFormFields(formModel: this);
+        _XActivityFormModelPatchFormFields(formModel: this);
     XTask xTask = xActivity.findXTaskByName(task.name)!;
     final executionIntent = xTask.xTaskFormModel!
         ._createAndSetFormModelExecutionIntentPatchFormFields(
-        formPatch: formPatch);
+            formPatch: formPatch);
 
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xActivity);
     await FlutterArtist.executor._executeExecutionUnitQueue();

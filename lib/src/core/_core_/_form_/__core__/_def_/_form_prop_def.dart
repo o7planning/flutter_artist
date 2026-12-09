@@ -67,8 +67,7 @@ abstract class OptFormPropDef<V> extends FormPropDef<V> {
     required super.description,
     required List<OptFormPropDef> children,
     required this.selectionMode,
-  })
-      : _children = [...children],
+  })  : _children = [...children],
         super._();
 
   OptFormPropModel<V> createModel({
@@ -137,17 +136,17 @@ class ManagedOptFormPropDef<V> extends OptFormPropDef<V> {
   }) {
     return selectionMode == OptSelectionMode.single
         ? ManagedOptSsFormPropModel<V>(
-      propName: propName,
-      patchPropName: effectivePatchPropName,
-      parent: parent,
-      reloadCondition: reloadCondition,
-    )
+            propName: propName,
+            patchPropName: effectivePatchPropName,
+            parent: parent,
+            reloadCondition: reloadCondition,
+          )
         : ManagedOptMsFormPropModel<V>(
-      propName: propName,
-      patchPropName: effectivePatchPropName,
-      parent: parent,
-      reloadCondition: reloadCondition,
-    );
+            propName: propName,
+            patchPropName: effectivePatchPropName,
+            parent: parent,
+            reloadCondition: reloadCondition,
+          );
   }
 }
 
@@ -203,20 +202,21 @@ class LookupOptFormPropDef<V> extends OptFormPropDef<V> {
   }) {
     return selectionMode == OptSelectionMode.single
         ? LookupOptSsFormPropModel<V>(
-      propName: propName,
-      patchPropName: effectivePatchPropName,
-      parent: parent,
-    )
+            propName: propName,
+            patchPropName: effectivePatchPropName,
+            parent: parent,
+          )
         : LookupOptMsFormPropModel<V>(
-      propName: propName,
-      patchPropName: effectivePatchPropName,
-      parent: parent,
-    );
+            propName: propName,
+            patchPropName: effectivePatchPropName,
+            parent: parent,
+          );
   }
 }
 
 // *****************************************************************************
 
+/// Computed form property definition whose value is derived dynamically.
 class CalculatedPropDef<V> extends FormPropDef<V> {
   final V Function() calculate;
 
