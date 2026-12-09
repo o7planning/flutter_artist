@@ -18,8 +18,7 @@ class _ScalarDebugInfo {
   }
 
   String get classParametersDefinition {
-    return "<${_scalar.getFilterPatchType()}, ${_scalar
-        .getValueType()}, ${_scalar.getFilterCriteriaType()}>";
+    return "<${_scalar.getIdType()}, ${_scalar.getValueType()}, ${_scalar.getFilterCriteriaType()}>";
   }
 
   _ScalarDebugInfo({required Scalar scalar}) : _scalar = scalar;

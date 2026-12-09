@@ -1,8 +1,7 @@
 part of '__built_in_model.dart';
 
 // Example: [14809].
-class IntIdFilterModel
-    extends FilterModel<IntIdFilterPatch, IntIdFilterCriteria> {
+class IntIdFilterModel extends FilterModel<IntIdFilterCriteria> {
   final int? _idValue;
 
   IntIdFilterModel({int? idValue}) : _idValue = idValue;

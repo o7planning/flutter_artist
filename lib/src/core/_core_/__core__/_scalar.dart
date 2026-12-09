@@ -1093,6 +1093,8 @@ abstract class Scalar<ID extends Comparable, VALUE extends Identifiable<ID>,
   // GENERICS TYPES:
   // ===========================================================================
 
+  Type getIdType() => ID;
+
   Type getValueType() => VALUE;
 
   Type getFilterCriteriaType() => FILTER_CRITERIA;

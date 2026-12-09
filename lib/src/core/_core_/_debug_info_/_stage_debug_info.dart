@@ -16,9 +16,8 @@ class _StageDebugInfo {
   }
 
   String get classParametersDefinition {
-    return "<${_stage.getStageEnumType()}, ${_stage.getInitDataType()}, ${_stage
-        .getResultDataType()}, "
-        "${_stage.getProzessContextDataType()}, ${_stage.getFormPatchType()}>";
+    return "<${_stage.getStageEnumType()}, ${_stage.getInitDataType()}, "
+        "${_stage.getResultDataType()}, ${_stage.getProzessContextDataType()}>";
   }
 
   _StageDebugInfo({required Stage stage}) : _stage = stage;

@@ -1,7 +1,6 @@
 part of '__built_in_model.dart';
 
-class StringValueFilterModel
-    extends FilterModel<StringValueFilterPatch, StringValueFilterCriteria> {
+class StringValueFilterModel extends FilterModel<StringValueFilterCriteria> {
   final String? _stringValue;
 
   StringValueFilterModel({required String? stringValue})
