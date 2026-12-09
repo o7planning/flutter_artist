@@ -230,7 +230,7 @@ class XBlockCurrentItemModel<
       _createAndSetBlockCurrentItemModelExecutionIntentPrepareFormToCreateItem({
     required XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> xBlock,
     required bool initDirty,
-    required FORM_PATCH? formPatch,
+    required FormPatch? formPatch,
   }) {
     final executionIntent = BlockCurrentItemModelPrepareFormToCreateItemIntent<
         ID, ITEM, ITEM_DETAIL, FORM_PATCH>(

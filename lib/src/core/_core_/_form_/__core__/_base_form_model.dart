@@ -60,9 +60,6 @@ abstract class BaseFormModel<
   /// Additional data required related to form operations.
   ADDITIONAL_FORM_RELATED_DATA? _additionalFormRelatedData;
 
-  /// Form Patch used when creating a new record.
-  FormPatch? _creationFormPatch;
-
   /// Autovalidate mode for form fields, defaulting to user interaction.
   AutovalidateMode _autovalidateMode = AutovalidateMode.onUserInteraction;
 
@@ -123,8 +120,16 @@ abstract class BaseFormModel<
   /// Returns the Shelf context if available (Block), otherwise null (Activity).
   FeatureModule get relatedModule;
 
+  /// Internal hook resolving the default [FormPatch] when entering creation mode
+  /// without an explicit [FormPatch] (e.g., from [BlockControlBar]).
+  FormPatch? _internalBuildDefaultCreationFormPatch(
+    ExecutionTrace executionTrace,
+  ) {
+    return null;
+  }
+
   /// Internal hook resolving baseline initial values for plain form properties.
-  /// BlockFormModel delegates to edit/creation methods, while ActivityFormModel delegates to initData.
+  /// BlockFormModel delegates to itemDetail extraction, while WorkNodeFormModel delegates to initData.
   @AbstractMethodAnnotation()
   Map<String, dynamic>? _internalResolveInitialPlainPropValues({
     required ExecutionTrace executionTrace,
@@ -133,7 +138,7 @@ abstract class BaseFormModel<
 
   /// Internal hook resolving baseline initial selection wrapper for an option property
   /// (both [ManagedOptFormPropDef] and [LookupOptFormPropDef]).
-  /// BlockFormModel delegates to edit/creation methods, while ActivityFormModel delegates to initData.
+  /// BlockFormModel delegates to itemDetail extraction, while WorkNodeFormModel delegates to initData.
   @AbstractMethodAnnotation()
   OptValueWrap? _internalResolveInitialOptPropValue({
     required ExecutionTrace executionTrace,
@@ -311,12 +316,14 @@ abstract class BaseFormModel<
   }) async {
     debug._formActivityCount++;
 
+    FormPatch? effectiveFormPatch = formPatch;
+
     executionTrace.addInfo(
       codeId: "#006000",
       shortDesc: "${debugObjHtml(this)} on _startNewFormActivity().",
       parameters: {
         "activityType": activityType,
-        "formPatch": formPatch,
+        "formPatch": effectiveFormPatch,
       },
     );
 
@@ -339,7 +346,7 @@ abstract class BaseFormModel<
               ? InternalFormMode.creation
               : InternalFormMode.edit;
         } else {
-          // ActivityFormModel (Task/Stage) branch: always compose
+          // WorkNodeFormModel (Task/Stage) branch: always compose
           currentFormMode = InternalFormMode.compose;
         }
 
@@ -349,11 +356,13 @@ abstract class BaseFormModel<
           error: null,
         );
 
-        if (currentFormMode == InternalFormMode.creation) {
-          _creationFormPatch = formPatch;
-        } else {
-          _creationFormPatch = null;
+        if (currentFormMode == InternalFormMode.creation &&
+            effectiveFormPatch == null) {
+          effectiveFormPatch = _internalBuildDefaultCreationFormPatch(
+            executionTrace,
+          );
         }
+
         executionTrace.addNonControllableCall(
           codeId: "#006200",
           caller: this,
@@ -371,18 +380,14 @@ abstract class BaseFormModel<
 
       case FormActivityType.updateFromFormView:
         currentFormMode = _internalFormMode;
-        if (formPatch != null) {
+        if (effectiveFormPatch != null) {
           throw DevError(
             errorMessage:
                 "Dev Error. formPatch must be null if FormModel.activityType = updateFromFormView.",
           );
         }
-        if (currentFormMode == InternalFormMode.creation) {
-          formPatch = _creationFormPatch;
-        }
         additionalFormRelatedData = _additionalFormRelatedData;
         if (additionalFormRelatedData == null) {
-          // TODO: Fix Error here.
           throw DevError(
             errorMessage:
                 "Dev Error. _additionalFormRelatedData is null in updateFromFormView.",
@@ -392,7 +397,7 @@ abstract class BaseFormModel<
 
       case FormActivityType.patchFormFields:
         currentFormMode = _internalFormMode;
-        if (formPatch == null) {
+        if (effectiveFormPatch == null) {
           throw DevError(
             errorMessage:
                 "Dev Error. formPatch must be not null if FormModel.activityType = patchFormFields.",
@@ -420,7 +425,10 @@ abstract class BaseFormModel<
     }
 
     // Export and validate FormPatch payload if present
-    final Map<String, XVal<Object?>>? patchData = formPatch?.toPatchData();
+    final Map<String, XVal<Object?>>? patchData =
+        effectiveFormPatch?.toPatchData();
+    final FormPatchSource patchSource =
+        effectiveFormPatch?.source ?? FormPatchSource.unspecified;
     if (patchData != null && patchData.isNotEmpty) {
       _formModelStructure._validatePatchPropNames(patchData.keys);
     }
@@ -509,6 +517,7 @@ abstract class BaseFormModel<
         try {
           _applyPatchDataForPlainProps(
             executionTrace: executionTrace,
+            patchSource: patchSource,
             patchData: patchData,
             setForInitial: true,
           );
@@ -549,6 +558,7 @@ abstract class BaseFormModel<
         try {
           _applyPatchDataForPlainProps(
             executionTrace: executionTrace,
+            patchSource: patchSource,
             patchData: patchData,
             setForInitial: false,
           );
@@ -592,6 +602,7 @@ abstract class BaseFormModel<
         await _loadOptPropDataCascade(
           executionTrace: executionTrace,
           additionalFormRelatedData: additionalFormRelatedData,
+          patchSource: patchSource,
           patchData: patchData,
           parentOptPropValue: null,
           parentValueIsInitialValue: true,
@@ -667,6 +678,7 @@ abstract class BaseFormModel<
   /// Applies [patchData] entries targeting [PlainFormPropModel] properties.
   void _applyPatchDataForPlainProps({
     required ExecutionTrace executionTrace,
+    required FormPatchSource patchSource,
     required Map<String, XVal<Object?>> patchData,
     required bool setForInitial,
   }) {
@@ -696,6 +708,7 @@ abstract class BaseFormModel<
         methodName: "extractPatchValueForPlainProp",
         suffixShortDesc: "",
         parameters: {
+          "patchSource": patchSource,
           "propName": propModel.propName,
           "patchPropName": patchPropName,
           "patchValue": xVal.value,
@@ -703,6 +716,7 @@ abstract class BaseFormModel<
       );
 
       final PlainValueWrap valueWrap = extractPatchValueForPlainProp(
+        patchSource: patchSource,
         propName: propModel.propName,
         patchPropName: patchPropName,
         patchValue: xVal.value,
@@ -728,6 +742,7 @@ abstract class BaseFormModel<
     required final ExecutionTrace executionTrace,
     required final FormActivityType activityType,
     required final ADDITIONAL_FORM_RELATED_DATA additionalFormRelatedData,
+    required final FormPatchSource patchSource,
     required final Map<String, XVal<Object?>>? patchData,
     required final Object? parentOptPropValue,
     required final OptFormPropModel optProp,
@@ -787,6 +802,7 @@ abstract class BaseFormModel<
         if (patchXVal != null && patchXVal.use) {
           final OptValueWrap? patchedWrap = __extractPatchValueForOptProp(
             executionTrace: executionTrace,
+            patchSource: patchSource,
             optPropName: optPropName,
             patchPropName: patchPropName,
             optSelectionMode: selectionMode,
@@ -802,6 +818,7 @@ abstract class BaseFormModel<
         if (patchXVal != null && patchXVal.use) {
           initialValueWrap = __extractPatchValueForOptProp(
             executionTrace: executionTrace,
+            patchSource: patchSource,
             optPropName: optPropName,
             patchPropName: patchPropName,
             optSelectionMode: selectionMode,
@@ -859,6 +876,7 @@ abstract class BaseFormModel<
           await _loadOptPropDataCascade(
             executionTrace: executionTrace,
             additionalFormRelatedData: additionalFormRelatedData,
+            patchSource: patchSource,
             patchData: patchData,
             parentOptPropValue: tempSelectedPropValue,
             parentValueIsInitialValue: lookupValueIsInitialValue,
@@ -953,6 +971,7 @@ abstract class BaseFormModel<
             "parentOptPropValue": parentOptPropValue,
             "optSelectionMode": selectionMode,
             "rawDomainData": rawDomainData,
+            "patchSource": patchSource,
             "patchData": patchData,
             "additionalFormRelatedData": additionalFormRelatedData,
           },
@@ -995,6 +1014,7 @@ abstract class BaseFormModel<
         if (patchXVal != null && patchXVal.use) {
           final OptValueWrap? patchedWrap = __extractPatchValueForOptProp(
             executionTrace: executionTrace,
+            patchSource: patchSource,
             optPropName: managedOptPropName,
             patchPropName: patchPropName,
             optSelectionMode: selectionMode,
@@ -1010,6 +1030,7 @@ abstract class BaseFormModel<
         if (patchXVal != null && patchXVal.use) {
           initialValueWrap = __extractPatchValueForOptProp(
             executionTrace: executionTrace,
+            patchSource: patchSource,
             optPropName: managedOptPropName,
             patchPropName: patchPropName,
             optSelectionMode: selectionMode,
@@ -1107,6 +1128,7 @@ abstract class BaseFormModel<
         await _loadOptPropDataCascade(
           executionTrace: executionTrace,
           additionalFormRelatedData: additionalFormRelatedData,
+          patchSource: patchSource,
           patchData: patchData,
           parentOptPropValue: tempSelectedPropValue,
           parentValueIsInitialValue: managedOptValueIsInitialValue,
@@ -1189,6 +1211,7 @@ abstract class BaseFormModel<
   @_MayThrowFormTempErrorAnnotation()
   OptValueWrap? __extractPatchValueForOptProp({
     required ExecutionTrace executionTrace,
+    required FormPatchSource patchSource,
     required String optPropName,
     required String patchPropName,
     required OptSelectionMode optSelectionMode,
@@ -1203,6 +1226,7 @@ abstract class BaseFormModel<
         methodName: "extractPatchValueForOptProp",
         suffixShortDesc: "",
         parameters: {
+          "patchSource": patchSource,
           "optPropName": optPropName,
           "patchPropName": patchPropName,
           "optPropXData": optPropXData,
@@ -1212,6 +1236,7 @@ abstract class BaseFormModel<
         },
       );
       OptValueWrap? valueWrap = extractPatchValueForOptProp(
+        patchSource: patchSource,
         optPropName: optPropName,
         patchPropName: patchPropName,
         optSelectionMode: optSelectionMode,
@@ -1384,26 +1409,21 @@ abstract class BaseFormModel<
   }
 
   /// Resolves or validates a patch value for a plain property.
-  ///
-  /// Defaults to passing [patchValue] through directly (`use: true`).
-  /// Override this method to validate, transform, or ignore specific properties.
+  @AbstractMethodAnnotation()
   PlainValueWrap extractPatchValueForPlainProp({
+    required FormPatchSource patchSource,
     required String propName,
     required String patchPropName,
     required Object? patchValue,
   });
 
-  // {
-  //   return PlainValueWrap.of(
-  //     patchValue
-  //   );
-  // }
-
   /// Resolves or transforms a patch value for an option property (managed or lookup).
   ///
   /// Note: [optPropXData] is non-null for [ManagedOptFormPropDef] and `null` for [LookupOptFormPropDef].
   /// Returns `null` to ignore this patch entry and preserve the current selection.
+  @AbstractMethodAnnotation()
   OptValueWrap? extractPatchValueForOptProp({
+    required FormPatchSource patchSource,
     required String optPropName,
     required String patchPropName,
     required OptSelectionMode optSelectionMode,
@@ -1411,21 +1431,6 @@ abstract class BaseFormModel<
     required Object? parentOptPropValue,
     required Object? patchValue,
   });
-
-  // {
-  //   if (patchValue == null) {
-  //     return optSelectionMode == OptSelectionMode.single
-  //         ? OptValueWrap.single(null)
-  //         : OptValueWrap.multi([null]);
-  //   }
-  //   if (optSelectionMode == OptSelectionMode.single) {
-  //     return OptValueWrap.single(patchValue);
-  //   }
-  //   if (patchValue is List) {
-  //     return OptValueWrap.multi(patchValue);
-  //   }
-  //   return null;
-  // }
 
   /// Defines the form model structure containing properties, fields, and options.
   @AbstractMethodAnnotation()

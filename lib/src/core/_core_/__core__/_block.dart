@@ -3739,14 +3739,88 @@ abstract class Block<
   // ***************************************************************************
   // ***************************************************************************
 
-  ///
-  /// This method is called before calling a Form to create.
-  ///
-  @AbstractMethodAnnotation()
+  // ***************************************************************************
+  // ***************************************************************************
+
+  @Deprecated(
+    'No longer invoked by the framework. Will be removed in Phase 2.',
+  )
   FORM_PATCH buildFormPatch({
     required Object? parentBlockCurrentItem,
     required FILTER_CRITERIA filterCriteria,
-  });
+  }) {
+    throw UnimplementedError('buildFormPatch is deprecated.');
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  FormPatch? _buildDefaultCreationFormPatch(
+    ExecutionTrace executionTrace,
+  ) {
+    try {
+      final FILTER_CRITERIA? currentFilterCriteria = filterCriteria;
+
+      if (currentFilterCriteria == null) {
+        throw AppError(errorMessage: "FilterCriteria is null");
+      }
+      executionTrace.addControllableCall(
+        codeId: "#005000",
+        caller: this,
+        methodName: "buildDefaultCreationFormPatch",
+        suffixShortDesc: "",
+        parameters: {
+          "filterCriteria": filterCriteria,
+        },
+      );
+      final ancestorContext = BlockAncestorContext(currentBlock: this);
+
+      return buildDefaultCreationFormPatch(
+        ancestorContext: ancestorContext,
+        filterCriteria: currentFilterCriteria,
+      );
+    } catch (e, stackTrace) {
+      final ErrorInfo errorInfo = _handleError(
+        module: shelf,
+        methodName: "buildDefaultCreationFormPatch",
+        error: e,
+        stackTrace: stackTrace,
+        showSnackBar: true,
+        tipDocument: TipDocument.blockCreationPreset,
+      );
+      executionTrace.addInfo(
+        codeId: "#005020",
+        shortDesc:
+            "The ${debugObjHtml(this)}.buildDefaultCreationFormPatch() method was called with an error!",
+        errorInfo: errorInfo,
+      );
+      return null;
+    }
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  /// Builds a default [FormPatch] when [prepareFormToCreateItem] is invoked
+  /// without an explicit [formPatch] (e.g., from [BlockControlBar]).
+  ///
+  /// Synchronous and in-memory execution. Returns `null` by default.
+  FormPatch? buildDefaultCreationFormPatch({
+    required BlockAncestorContext ancestorContext,
+    required FILTER_CRITERIA filterCriteria,
+  }) {
+    return null;
+  }
+
+  @Deprecated(
+    'Use buildDefaultCreationFormPatch() returning FormPatch? instead. Will be removed in Phase 2.',
+  )
+  CREATION_PRESET buildCreationPreset({
+    required BlockAncestorContext ancestorContext,
+    required FILTER_CRITERIA filterCriteria,
+  }) {
+    throw UnimplementedError('buildCreationPreset is deprecated.');
+  }
 
   // ***************************************************************************
   // ***************************************************************************
@@ -3921,17 +3995,6 @@ abstract class Block<
     required FILTER_CRITERIA filterCriteria,
     required SortableCriteria sortableCriteria,
     required List<ID> itemIds,
-  });
-
-  // ***************************************************************************
-  // ***************************************************************************
-
-  /// Builds creation preset values derived from the active filter criteria and ancestor blocks.
-  /// Synchronous and in-memory execution.
-  @AbstractMethodAnnotation()
-  CREATION_PRESET buildCreationPreset({
-    required BlockAncestorContext ancestorContext,
-    required FILTER_CRITERIA filterCriteria,
   });
 
   // ***************************************************************************
@@ -4502,12 +4565,15 @@ abstract class Block<
   ///
   /// Prepare to create an item in a Form.
   ///
+  ///
+  /// Prepare to create an item in a Form.
+  ///
   @_RootMethodAnnotation()
   @_ReturnExecutionUnitResultMethodAnnotation()
   @_BlockPrepareFormToCreateItemAnnotation()
   Future<BlockPrepareItemCreationResult<ID, ITEM, ITEM_DETAIL>>
       prepareFormToCreateItem({
-    FORM_PATCH? formPatch,
+    FormPatch? formPatch,
     bool initDirty = false,
   }) async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
@@ -4537,7 +4603,6 @@ abstract class Block<
       checkAllow: checkAllowTrue,
     );
     if (!actionable.yes) {
-      // _createItemErrorCount++;
       _addErrorLogActionable(
         executionTrace: executionTrace,
         traceStepCodeId: "#077040",

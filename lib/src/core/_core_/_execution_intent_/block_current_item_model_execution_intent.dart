@@ -24,7 +24,7 @@ final class BlockCurrentItemModelPrepareFormToCreateItemIntent<
         BlockItemCreationPrecheck,
         BlockPrepareItemCreationResult<ID, ITEM, ITEM_DETAIL>> {
   final bool initDirty;
-  final FORM_PATCH? formPatch;
+  final FormPatch? formPatch;
 
   BlockCurrentItemModelPrepareFormToCreateItemIntent({
     required this.initDirty,
