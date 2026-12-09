@@ -1,7 +1,6 @@
 part of '__built_in_model.dart';
 
-class SearchTextFilterModel
-    extends FilterModel<SearchTextFilterPatch, SearchTextFilterCriteria> {
+class SearchTextFilterModel extends FilterModel<SearchTextFilterCriteria> {
   final String? _searchText;
 
   SearchTextFilterModel({required String? searchText})

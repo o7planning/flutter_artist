@@ -11,7 +11,6 @@ abstract class SimpleLoginTaskFormModel<
     > extends TaskFormModel<
     EmptyTaskInitData, //
     SimpleLoginTaskResultData<USER>,
-    FORM_PATCH,
     FORM_OUTPUT,
     EmptyAdditionalFormRelatedData> {
   static const String propUserName = "userName";

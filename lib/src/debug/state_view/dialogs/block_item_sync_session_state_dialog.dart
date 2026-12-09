@@ -11,10 +11,7 @@ class DebugBlockItemSyncSessionStateDialog<ID extends Comparable>
       ID, //
       Identifiable<ID>,
       Identifiable<ID>,
-      FilterPatch,
-      FilterCriteria,
-      CreationPreset,
-      FormPatch> block;
+      FilterCriteria> block;
   final DebugBlockItemSyncSessionState<ID>? itemSyncSessionState;
 
   const DebugBlockItemSyncSessionStateDialog({

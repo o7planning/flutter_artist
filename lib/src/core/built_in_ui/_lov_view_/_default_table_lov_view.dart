@@ -7,7 +7,7 @@ part of '../_built_in_ui.dart';
 /// 1. **Inline**: Pass [columns] directly into the constructor.
 /// 2. **Reusable subclass**: Extend [DefaultTableLovView] and override [defineColumns].
 class DefaultTableLovView<ITEM extends Identifiable<Comparable>>
-    extends LovView<LovModel<Comparable, ITEM, FilterPatch, FilterCriteria>> {
+    extends LovView<LovModel<Comparable, ITEM, FilterCriteria>> {
   final List<LovColumn<ITEM>>? columns;
   final double headerHeight;
   final double rowHeight;

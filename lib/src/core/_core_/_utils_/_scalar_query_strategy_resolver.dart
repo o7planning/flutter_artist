@@ -7,11 +7,10 @@ class ScalarQueryStrategyResolver {
   /// Resolves the exact query execution plan for a given [scalar].
   static ScalarQueryPlan<ID> resolveQueryPlan<ID extends Comparable>({
     required Scalar<
-        ID, //
-        Identifiable<ID>,
-        FilterPatch,
-        FilterCriteria>
-    scalar,
+            ID, //
+            Identifiable<ID>,
+            FilterCriteria>
+        scalar,
     required DebugScalarSyncSessionState<ID>? syncSessionState,
     required QueryHint queryHint,
     required bool provideValueContext,

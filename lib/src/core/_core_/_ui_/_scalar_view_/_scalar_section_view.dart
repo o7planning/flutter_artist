@@ -1,11 +1,10 @@
 part of '../../core.dart';
 
 abstract class ScalarSectionView<
-SCALAR extends Scalar<
-    Comparable, //
-    Identifiable<Comparable>,
-    FilterPatch,
-    FilterCriteria>> extends StatelessWidget {
+    SCALAR extends Scalar<
+        Comparable, //
+        Identifiable<Comparable>,
+        FilterCriteria>> extends StatelessWidget {
   final SCALAR scalar;
   final ScalarSectionViewConfig config;
 

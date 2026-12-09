@@ -5,17 +5,14 @@ part of '../core.dart';
 class XTask<
     TASK_INIT_DATA extends TaskInitData, //
     TASK_RESULT_DATA extends TaskResultData,
-    FORM_PATCH extends FormPatch,
     FORM_OUTPUT extends FormOutput> {
   final XActivity xActivity;
 
-  final XTaskFormModel<TASK_INIT_DATA, TASK_RESULT_DATA, FORM_PATCH>?
-      xTaskFormModel;
+  final XTaskFormModel<TASK_INIT_DATA, TASK_RESULT_DATA>? xTaskFormModel;
 
   final Task<
       TASK_INIT_DATA, //
       TASK_RESULT_DATA,
-      FORM_PATCH,
       FORM_OUTPUT> task;
 
   bool _executed = false;
@@ -135,8 +132,8 @@ class XTask<
       case TaskExecutionAction.restart:
         return NxtExecutionUnit.yes(
           debug: debug,
-          executionUnit: _TaskRestartExecutionUnit<TASK_INIT_DATA,
-              TASK_RESULT_DATA, FORM_PATCH>(
+          executionUnit:
+              _TaskRestartExecutionUnit<TASK_INIT_DATA, TASK_RESULT_DATA>(
             xTask: this,
             executionIntent: _executionIntent
                 as TaskRestartIntent<TASK_INIT_DATA, TASK_RESULT_DATA>,
@@ -147,7 +144,7 @@ class XTask<
         return NxtExecutionUnit.yes(
           debug: debug,
           executionUnit: _TaskSubmitExecutionUnit<TASK_INIT_DATA,
-              TASK_RESULT_DATA, FORM_PATCH, FORM_OUTPUT>(
+              TASK_RESULT_DATA, FORM_OUTPUT>(
             xTask: this,
             executionIntent: _executionIntent as TaskSubmitIntent<
                 TASK_INIT_DATA, TASK_RESULT_DATA, FORM_OUTPUT>,

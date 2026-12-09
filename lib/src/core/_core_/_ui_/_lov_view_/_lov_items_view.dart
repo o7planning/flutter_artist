@@ -11,7 +11,6 @@ abstract class LovView<
     LOV_MODEL extends LovModel<
         Comparable, //
         Identifiable<Comparable>,
-        FilterPatch,
         FilterCriteria>> extends StatelessWidget {
   final LOV_MODEL lovModel;
   final LovViewConfig config;

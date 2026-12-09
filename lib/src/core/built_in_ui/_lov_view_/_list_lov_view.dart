@@ -9,7 +9,7 @@ part of '../_built_in_ui.dart';
 /// Extend [ListLovView] and override [buildItemContent] to build rich custom
 /// item layouts without manually wiring `ScrollController` or item keys.
 abstract class ListLovView<ITEM extends Identifiable<Comparable>>
-    extends LovView<LovModel<Comparable, ITEM, FilterPatch, FilterCriteria>> {
+    extends LovView<LovModel<Comparable, ITEM, FilterCriteria>> {
   final EdgeInsetsGeometry? listPadding;
   final EdgeInsetsGeometry itemPadding;
   final bool showDivider;

@@ -6,7 +6,6 @@ STAGE_FORM_MODEL extends StageFormModel<
     StageInitData,
     StageResultData,
     ProzessContextData,
-    FormPatch,
     FormOutput,
     AdditionalFormRelatedData>> extends StatelessWidget {
   final STAGE_FORM_MODEL formModel;

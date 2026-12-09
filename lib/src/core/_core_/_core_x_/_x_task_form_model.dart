@@ -2,19 +2,17 @@ part of '../core.dart';
 
 class XTaskFormModel<
     INIT_DATA extends TaskInitData, //
-    RESULT_DATA extends TaskResultData,
-    FORM_PATCH extends FormPatch> {
+    RESULT_DATA extends TaskResultData> {
   XActivity get xActivity => xTask.xActivity;
 
   final TaskFormModel<
       INIT_DATA, //
       RESULT_DATA,
-      FORM_PATCH,
       FormOutput,
       AdditionalFormRelatedData> formModel;
-  late final XTask<INIT_DATA, RESULT_DATA, FORM_PATCH, FormOutput> xTask;
+  late final XTask<INIT_DATA, RESULT_DATA, FormOutput> xTask;
 
-  final FORM_PATCH? formPatch;
+  final FormPatch? formPatch;
 
   int get xModuleId => xActivity.xModuleId;
 
@@ -71,12 +69,12 @@ class XTaskFormModel<
 
   // ***************************************************************************
 
-  FormModelPatchFormFieldsIntent<FORM_PATCH>
+  FormModelPatchFormFieldsIntent
       _createAndSetFormModelExecutionIntentPatchFormFields({
-    required FORM_PATCH formPatch,
+    required FormPatch formPatch,
   }) {
     final executionIntent =
-        FormModelPatchFormFieldsIntent<FORM_PATCH>(formPatch: formPatch);
+        FormModelPatchFormFieldsIntent(formPatch: formPatch);
     _executionIntent = executionIntent;
     return executionIntent;
   }
@@ -150,8 +148,7 @@ class XTaskFormModel<
           debug: debug,
           executionUnit: _TaskFormModelPatchFormFieldsExecutionUnit(
             xTaskFormModel: this,
-            executionIntent:
-                _executionIntent as FormModelPatchFormFieldsIntent<FORM_PATCH>,
+            executionIntent: _executionIntent as FormModelPatchFormFieldsIntent,
           ),
           info: finalDebugInfo,
         );

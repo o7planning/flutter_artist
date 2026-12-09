@@ -1,7 +1,6 @@
 part of '__built_in_model.dart';
 
-class StringIdFilterModel
-    extends FilterModel<StringIdFilterPatch, StringIdFilterCriteria> {
+class StringIdFilterModel extends FilterModel<StringIdFilterCriteria> {
   final String? _idValue;
 
   StringIdFilterModel({required String? idValue}) : _idValue = idValue;

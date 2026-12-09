@@ -257,6 +257,6 @@ class TestScalarSyncSession<ID extends Comparable>
   });
 
   @override
-  Scalar<Comparable, Identifiable<Comparable>, FilterPatch, FilterCriteria>
-      get scalar => throw UnimplementedError();
+  Scalar<Comparable, Identifiable<Comparable>, FilterCriteria> get scalar =>
+      throw UnimplementedError();
 }

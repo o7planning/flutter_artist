@@ -96,14 +96,6 @@ class BlockOrScalar extends Equatable {
     }
   }
 
-  String getFilterPatchTypeAsString() {
-    if (block != null) {
-      return block!.getFilterPatchType().toString();
-    } else {
-      return scalar!.getFilterPatchType().toString();
-    }
-  }
-
   String getFilterCriteriaTypeAsString() {
     if (block != null) {
       return block!.getFilterCriteriaType().toString();

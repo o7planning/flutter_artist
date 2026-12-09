@@ -3,12 +3,10 @@ part of '../../core.dart';
 class _TaskSubmitExecutionUnit<
 TASK_INIT_DATA extends TaskInitData, //
 TASK_RESULT_DATA extends TaskResultData,
-FORM_PATCH extends FormPatch,
 FORM_OUTPUT extends FormOutput> extends _ActivityMemberExecutionUnit {
   final XTask<
       TASK_INIT_DATA, //
       TASK_RESULT_DATA,
-      FORM_PATCH,
       FORM_OUTPUT> xTask;
 
   @override

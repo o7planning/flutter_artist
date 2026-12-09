@@ -10,10 +10,7 @@ class BlockQueryStrategyResolver {
         ID, //
         Identifiable<ID>,
         Identifiable<ID>,
-        FilterPatch,
-        FilterCriteria,
-        CreationPreset,
-        FormPatch>
+        FilterCriteria >
     block,
     required DebugBlockSyncSessionState<ID>? syncSessionState,
     required QueryHint queryHint,
