@@ -25,10 +25,8 @@ abstract class FormPatch {
   }
 
   /// Registers a raw [XVal] entry for [patchPropName].
-  void setXVal<T>(
-    String patchPropName,
-    XVal<T> xVal,
-  ) {
+  void setXVal<T>(String patchPropName,
+      XVal<T> xVal,) {
     _validatePatchPropName(patchPropName);
     _allXVals[patchPropName] = XVal<Object?>(
       use: xVal.use,
@@ -37,10 +35,8 @@ abstract class FormPatch {
   }
 
   /// Marks [patchPropName] to be patched with [value] (including `null`).
-  void setPropValue<T>(
-    String patchPropName,
-    T? value,
-  ) {
+  void setPropValue<T>(String patchPropName,
+      T? value,) {
     setXVal<T>(patchPropName, XVal<T>.set(value));
   }
 
@@ -103,16 +99,15 @@ class MapFormPatch extends FormPatch {
 
   /// Creates a [MapFormPatch] from plain key-value pairs.
   /// Every entry in [values] will be applied (including `null` values).
-  factory MapFormPatch.fromValues(
-    Map<String, Object?> values, {
+  factory MapFormPatch.fromValues(Map<String, Object?> values, {
     FormPatchSource source = FormPatchSource.unspecified,
   }) {
-    return MapFormPatch(source: source)..setValues(values);
+    return MapFormPatch(source: source)
+      ..setValues(values);
   }
 
   /// Creates a [MapFormPatch] from explicit [XVal] entries.
-  factory MapFormPatch.fromXVals(
-    Map<String, XVal<Object?>> values, {
+  factory MapFormPatch.fromXVals(Map<String, XVal<Object?>> values, {
     FormPatchSource source = FormPatchSource.unspecified,
   }) {
     return MapFormPatch(source: source, patchData: values);

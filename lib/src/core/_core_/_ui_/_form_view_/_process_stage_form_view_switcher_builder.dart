@@ -79,7 +79,6 @@ class _ProzessStageFormViewSwitcherBuilderState
   }
 
 
-
   @override
   Prozess? get featureModel => _targetProzess;
 

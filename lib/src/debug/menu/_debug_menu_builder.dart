@@ -21,15 +21,15 @@ class DebugMenuBuilder {
     final bool showLogViewer = FlutterArtist.canShowDebugLogViewer();
     final bool showAppInspector = FlutterArtist.canShowDebugAppInspector();
     final bool showModuleInspector =
-        FlutterArtist.canShowDebugModuleStructureInspector();
+    FlutterArtist.canShowDebugModuleStructureInspector();
     final bool showUiContextInspector =
-        FlutterArtist.canShowDebugUiContextInspector();
+    FlutterArtist.canShowDebugUiContextInspector();
     final bool showThemeInspector = FlutterArtist.canShowDebugThemeInspector();
     final bool showFaColorsInspector =
-        FlutterArtist.canShowDebugFaColorsInspector();
+    FlutterArtist.canShowDebugFaColorsInspector();
     final bool showFlowInspector = FlutterArtist.canShowDebugFlowInspector();
     final bool showNetworkInspector =
-        FlutterArtist.canShowDebugNetworkInspector();
+    FlutterArtist.canShowDebugNetworkInspector();
 
     final bool hasInspectorSection = showAppInspector ||
         showModuleInspector ||
@@ -45,7 +45,10 @@ class DebugMenuBuilder {
         if (showLogViewer)
           _buildPopupMenuItem(
             iconData: FaIconConstants.errorIconData,
-            iconColor: Theme.of(context).colorScheme.error,
+            iconColor: Theme
+                .of(context)
+                .colorScheme
+                .error,
             title: 'Log Viewer',
             trainingTooltip: null,
             onTap: () {
@@ -153,14 +156,14 @@ class DebugMenuBuilder {
         trailing: trainingIconData == null
             ? null
             : IconButton(
-                icon: Icon(
-                  trainingIconData,
-                  size: menuItemIconSize,
-                  color: trainingIconColor,
-                ),
-                tooltip: trainingTooltip,
-                onPressed: trainingCallback,
-              ),
+          icon: Icon(
+            trainingIconData,
+            size: menuItemIconSize,
+            color: trainingIconColor,
+          ),
+          tooltip: trainingTooltip,
+          onPressed: trainingCallback,
+        ),
         title: SizedBox(
           width: 180,
           child: Text(

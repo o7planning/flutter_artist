@@ -121,9 +121,11 @@ class GraphItemShelfBoxState extends State<GraphItemShelfBox> {
         2 * spacing +
         2 * padding +
         iconSize +
-        TextSizeUtils.calculateTextSize(
+        TextSizeUtils
+            .calculateTextSize(
           text: _getShelfName(),
           style: _getTextStyle(),
-        ).width;
+        )
+            .width;
   }
 }

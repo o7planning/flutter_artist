@@ -85,11 +85,11 @@ abstract class DebugBaseStateView extends StatelessWidget {
       children: children.length <= 1
           ? children
           : (children
-              .expand(
-                (w) => [w, const SizedBox(height: 5)],
-              )
-              .toList()
-            ..removeLast()),
+          .expand(
+            (w) => [w, const SizedBox(height: 5)],
+      )
+          .toList()
+        ..removeLast()),
     );
   }
 
@@ -211,14 +211,14 @@ class _ScrollableStateContainerState extends State<_ScrollableStateContainer> {
 
     if (key == LogicalKeyboardKey.pageDown) {
       final double pageStep =
-          math.max(120.0, position.viewportDimension * 0.85);
+      math.max(120.0, position.viewportDimension * 0.85);
       _scrollBy(pageStep);
       return KeyEventResult.handled;
     }
 
     if (key == LogicalKeyboardKey.pageUp) {
       final double pageStep =
-          math.max(120.0, position.viewportDimension * 0.85);
+      math.max(120.0, position.viewportDimension * 0.85);
       _scrollBy(-pageStep);
       return KeyEventResult.handled;
     }

@@ -42,8 +42,8 @@ class ProzessInitDataInfoWidget extends BaseInfoWidget {
       onPressed: prozess.prozessInitData == null
           ? null
           : (BuildContext context) {
-              prozess.showDebugInitDataInspector();
-            },
+        prozess.showDebugInitDataInspector();
+      },
     );
   }
 }

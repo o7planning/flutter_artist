@@ -51,7 +51,8 @@ class EffectiveAppConfig {
     required FlutterArtistGlobalDataAdapter globalDataAdapter,
     required FlutterArtistAppCatalogAdapter appCatalogAdapter,
     required FlutterArtistUiAdapter? uiAdapter,
-  })  : _updateLocale = updateLocale,
+  })
+      : _updateLocale = updateLocale,
         _registerActivities = registerActivities,
         _registerShelves = registerShelves,
         _showDebugNetworkInspector = showDebugNetworkInspector,
@@ -68,7 +69,7 @@ class EffectiveAppConfig {
       appName: config.appName,
       // Deep copy or freeze the list to prevent external mutations
       authorizedSessionEstablishers:
-          Set.unmodifiable(config.authorizedSessionEstablishers()),
+      Set.unmodifiable(config.authorizedSessionEstablishers()),
       projectionFamilies: List.unmodifiable(config.projectionFamilies()),
       additionalThemes: List.unmodifiable(config.additionalThemes()),
       garbageCollectionInterval: config.garbageCollectionInterval,

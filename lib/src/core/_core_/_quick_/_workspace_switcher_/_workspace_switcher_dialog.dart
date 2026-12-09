@@ -13,7 +13,7 @@ class WorkspaceSwitcherDialog extends StatefulWidget {
   final void Function(CatalogItem item, bool pinned)? onPinToggled;
 
   static const FaDefaultWorkspaceSwitcherUiBlueprint _defaultBlueprint =
-      FaDefaultWorkspaceSwitcherUiBlueprint();
+  FaDefaultWorkspaceSwitcherUiBlueprint();
 
   const WorkspaceSwitcherDialog({
     super.key,
@@ -26,7 +26,7 @@ class WorkspaceSwitcherDialog extends StatefulWidget {
 
   FaWorkspaceSwitcherUiBlueprint get _effectiveBlueprint =>
       FlutterArtist.appConfig.uiAdapter?.workspaceSwitcherUiBlueprint ??
-      _defaultBlueprint;
+          _defaultBlueprint;
 
   /// Displays [WorkspaceSwitcherDialog] centered on screen even when there are
   /// no pinned or recent items yet.
@@ -42,7 +42,9 @@ class WorkspaceSwitcherDialog extends StatefulWidget {
         FlutterArtist.globalsManager.permittedAppCatalog ??
         AppCatalog.empty();
     final UserWorkspaceState ws = workspaceState ?? FlutterArtist.userWorkspace;
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final ColorScheme colorScheme = Theme
+        .of(context)
+        .colorScheme;
 
     return showDialog<CatalogItem>(
       context: context,
@@ -106,8 +108,12 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
   }
 
   static String _normalizePath(String rawPath) {
-    if (rawPath.trim().isEmpty) return '';
-    final String parsed = Uri.tryParse(rawPath)?.path ?? rawPath;
+    if (rawPath
+        .trim()
+        .isEmpty) return '';
+    final String parsed = Uri
+        .tryParse(rawPath)
+        ?.path ?? rawPath;
     if (parsed.length > 1 && parsed.endsWith('/')) {
       return parsed.substring(0, parsed.length - 1);
     }
@@ -158,9 +164,9 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
     _currentRoutePath = _resolveActiveScreenRoutePath();
 
     final List<CatalogItem> resolvedPinned =
-        widget.workspaceState.resolvePinnedItems(widget.catalog);
+    widget.workspaceState.resolvePinnedItems(widget.catalog);
     final List<CatalogItem> resolvedRecent =
-        widget.workspaceState.resolveRecentItems(widget.catalog);
+    widget.workspaceState.resolveRecentItems(widget.catalog);
 
     // Deduplicate by itemKey so an item never appears more than once.
     final Set<String> seenPinned = <String>{};
@@ -213,7 +219,7 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
             return switch (s) {
               _PinnedFolderSlot() => '__pinned_folder__' == previousKey,
               _CatalogItemSlot(:final item) =>
-                'item:${item.itemKey}' == previousKey,
+              'item:${item.itemKey}' == previousKey,
             };
           });
           if (idx >= 0) {
@@ -224,7 +230,7 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
         _selectedIndex = 0;
 
       case _SelectionMode.initialSmart:
-        // 1. Focus current-screen item if visible at root.
+      // 1. Focus current-screen item if visible at root.
         final int currentIdx = _slots.indexWhere((_SwitcherSlot s) {
           return s is _CatalogItemSlot && _isCurrentScreen(s.item);
         });
@@ -234,7 +240,7 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
         }
         // 2. Otherwise focus the Pinned folder if available (index 0).
         final int folderIdx =
-            _slots.indexWhere((_SwitcherSlot s) => s is _PinnedFolderSlot);
+        _slots.indexWhere((_SwitcherSlot s) => s is _PinnedFolderSlot);
         if (folderIdx >= 0) {
           _selectedIndex = folderIdx;
           return;
@@ -250,7 +256,7 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
 
       case _SelectionMode.exitFolder:
         final int folderIdx =
-            _slots.indexWhere((_SwitcherSlot s) => s is _PinnedFolderSlot);
+        _slots.indexWhere((_SwitcherSlot s) => s is _PinnedFolderSlot);
         _selectedIndex = folderIdx >= 0 ? folderIdx : 0;
     }
   }
@@ -344,17 +350,16 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
   }
 
   ({int columns, double tileWidth, double dialogWidth}) _computeLayout(
-    double screenWidth,
-  ) {
+      double screenWidth,) {
     final double outerMargin = screenWidth < 600 ? 16.0 : 24.0;
     final double maxDialogWidth =
-        math.max(220.0, screenWidth - outerMargin * 2);
+    math.max(220.0, screenWidth - outerMargin * 2);
     final double innerMaxWidth =
-        math.max(120.0, maxDialogWidth - _dialogPadding * 2);
+    math.max(120.0, maxDialogWidth - _dialogPadding * 2);
 
     final int maxFitColumns =
-        ((innerMaxWidth + _tileSpacing) / (_minTileWidth + _tileSpacing))
-            .floor();
+    ((innerMaxWidth + _tileSpacing) / (_minTileWidth + _tileSpacing))
+        .floor();
     final int columns = maxFitColumns.clamp(1, _maxColumns);
 
     final double rawTileWidth =
@@ -364,27 +369,29 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
     final double dialogWidth = gridWidth + _dialogPadding * 2;
 
     return (
-      columns: columns,
-      tileWidth: tileWidth,
-      dialogWidth: dialogWidth,
+    columns: columns,
+    tileWidth: tileWidth,
+    dialogWidth: dialogWidth,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final ColorScheme colorScheme = Theme
+        .of(context)
+        .colorScheme;
     final Size screenSize = MediaQuery.sizeOf(context);
     final bool isEmpty = _slots.isEmpty;
 
     final ({int columns, double tileWidth, double dialogWidth}) layout =
-        _computeLayout(screenSize.width);
+    _computeLayout(screenSize.width);
 
     final double emptyBoxWidth = isEmpty
         ? math.min(
-            screenSize.width - 48.0,
-            math.max(
-                320.0, _minTileWidth * 2 + _tileSpacing + _dialogPadding * 2),
-          )
+      screenSize.width - 48.0,
+      math.max(
+          320.0, _minTileWidth * 2 + _tileSpacing + _dialogPadding * 2),
+    )
         : layout.dialogWidth;
 
     return Focus(
@@ -414,48 +421,48 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
               child: isEmpty
                   ? _buildEmptyState(colorScheme)
                   : SingleChildScrollView(
-                      child: SizedBox(
-                        width: layout.dialogWidth - _dialogPadding * 2,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildHeaderRow(colorScheme),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: _tileSpacing,
-                              runSpacing: _tileSpacing,
-                              children: List.generate(_slots.length, (int idx) {
-                                final _SwitcherSlot slot = _slots[idx];
-                                final bool isSelected = idx == _selectedIndex;
+                child: SizedBox(
+                  width: layout.dialogWidth - _dialogPadding * 2,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildHeaderRow(colorScheme),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: _tileSpacing,
+                        runSpacing: _tileSpacing,
+                        children: List.generate(_slots.length, (int idx) {
+                          final _SwitcherSlot slot = _slots[idx];
+                          final bool isSelected = idx == _selectedIndex;
 
-                                final Widget child = switch (slot) {
-                                  _PinnedFolderSlot(:final pinnedCount) =>
-                                    _buildFolderTile(
-                                      context: context,
-                                      index: idx,
-                                      pinnedCount: pinnedCount,
-                                      isSelected: isSelected,
-                                    ),
-                                  _CatalogItemSlot(:final item) =>
-                                    _buildItemTile(
-                                      context: context,
-                                      item: item,
-                                      index: idx,
-                                      isSelected: isSelected,
-                                    ),
-                                };
+                          final Widget child = switch (slot) {
+                            _PinnedFolderSlot(:final pinnedCount) =>
+                                _buildFolderTile(
+                                  context: context,
+                                  index: idx,
+                                  pinnedCount: pinnedCount,
+                                  isSelected: isSelected,
+                                ),
+                            _CatalogItemSlot(:final item) =>
+                                _buildItemTile(
+                                  context: context,
+                                  item: item,
+                                  index: idx,
+                                  isSelected: isSelected,
+                                ),
+                          };
 
-                                return SizedBox(
-                                  width: layout.tileWidth,
-                                  height: _tileHeight,
-                                  child: child,
-                                );
-                              }),
-                            ),
-                          ],
-                        ),
+                          return SizedBox(
+                            width: layout.tileWidth,
+                            height: _tileHeight,
+                            child: child,
+                          );
+                        }),
                       ),
-                    ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -525,11 +532,11 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
     }
 
     return widget._effectiveBlueprint.buildFolderTile(
-          context,
-          pinnedCount: pinnedCount,
-          isSelected: isSelected,
-          onActivate: handleActivate,
-        ) ??
+      context,
+      pinnedCount: pinnedCount,
+      isSelected: isSelected,
+      onActivate: handleActivate,
+    ) ??
         WorkspaceSwitcherDialog._defaultBlueprint.buildFolderTile(
           context,
           pinnedCount: pinnedCount,
@@ -558,16 +565,16 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
     }
 
     return widget._effectiveBlueprint.buildCommonTile(
-          context,
-          item: item,
-          index: index,
-          isSelected: isSelected,
-          isPinned: isPinned,
-          isCurrentScreen: isCurrentScreen,
-          iconResolver: widget.iconResolver,
-          onActivate: handleActivate,
-          onTogglePin: handleTogglePin,
-        ) ??
+      context,
+      item: item,
+      index: index,
+      isSelected: isSelected,
+      isPinned: isPinned,
+      isCurrentScreen: isCurrentScreen,
+      iconResolver: widget.iconResolver,
+      onActivate: handleActivate,
+      onTogglePin: handleTogglePin,
+    ) ??
         WorkspaceSwitcherDialog._defaultBlueprint.buildCommonTile(
           context,
           item: item,

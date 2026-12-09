@@ -7,7 +7,7 @@ typedef FaMnemonicConflictBadges = Map<Object, int>;
 /// and pulse highlight triggers (`Ctrl/Cmd + Shift + ?`).
 class FaMnemonicRegistry {
   final Map<String, List<FaMnemonicEntry>> _entriesByKey =
-      <String, List<FaMnemonicEntry>>{};
+  <String, List<FaMnemonicEntry>>{};
 
   /// Incremented whenever the user presses `Ctrl/Cmd + Shift + ?` to flash a
   /// 1-second highlight across all active [MnemonicControl] widgets.
@@ -16,12 +16,12 @@ class FaMnemonicRegistry {
   /// Notifies [MnemonicControl] widgets of their assigned 1-based choice number
   /// (`1..9`) while [_FaMnemonicConflictDialog] is open.
   final ValueNotifier<FaMnemonicConflictBadges> conflictBadgesNotifier =
-      ValueNotifier<FaMnemonicConflictBadges>(const <Object, int>{});
+  ValueNotifier<FaMnemonicConflictBadges>(const <Object, int>{});
 
   /// Emits the owner of the [MnemonicControl] that was just invoked via
   /// shortcut so it can flash a subtle 1-second dot at its top-right corner.
   final ValueNotifier<({Object owner, int seq})?> invokedPulseNotifier =
-      ValueNotifier<({Object owner, int seq})?>(null);
+  ValueNotifier<({Object owner, int seq})?>(null);
 
   int _invokeSeq = 0;
   bool _isConflictDialogOpen = false;
@@ -75,7 +75,7 @@ class FaMnemonicRegistry {
     }
 
     final List<FaMnemonicEntry> list =
-        _entriesByKey.putIfAbsent(normalized, () => <FaMnemonicEntry>[]);
+    _entriesByKey.putIfAbsent(normalized, () => <FaMnemonicEntry>[]);
     list.removeWhere((FaMnemonicEntry e) => e.owner == entry.owner);
     list.add(entry);
   }
@@ -135,11 +135,9 @@ class FaMnemonicRegistry {
     return true;
   }
 
-  void _openDefaultConflictDialog(
-    BuildContext context,
-    String mnemonicKey,
-    List<FaMnemonicEntry> candidates,
-  ) {
+  void _openDefaultConflictDialog(BuildContext context,
+      String mnemonicKey,
+      List<FaMnemonicEntry> candidates,) {
     if (_isConflictDialogOpen) {
       return;
     }

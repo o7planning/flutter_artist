@@ -12,7 +12,9 @@ class _KeycapBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final ColorScheme colorScheme = Theme
+        .of(context)
+        .colorScheme;
 
     return Container(
       width: 20,
@@ -25,7 +27,7 @@ class _KeycapBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(5),
         border: Border.all(
           color:
-              isHighlighted ? colorScheme.primary : colorScheme.outlineVariant,
+          isHighlighted ? colorScheme.primary : colorScheme.outlineVariant,
           width: 1,
         ),
       ),

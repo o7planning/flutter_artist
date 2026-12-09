@@ -9,10 +9,10 @@ part of '../core.dart';
 /// - Owns its [FilterModel] directly (not shared with other Blocks or Scalars).
 /// - Does not perform CRUD mutations or broadcast domain events.
 abstract class LovModel<
-        ID extends Comparable,
-        ITEM extends Identifiable<ID>,
-        FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
-        > extends _Core
+ID extends Comparable,
+ITEM extends Identifiable<ID>,
+FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
+> extends _Core
     implements DatasetModel<ID, ITEM>, MnemonicScope, ClassDefViewable {
   @override
   Map<String, Type> getGenericsInfoMap() {
@@ -127,7 +127,7 @@ abstract class LovModel<
   /// Indicates whether the LOV's FilterPanel has uncommitted draft changes.
   bool get hasUnappliedFilter =>
       filterModel != null &&
-      filterModel!.committedFilterCriteria != filterCriteria;
+          filterModel!.committedFilterCriteria != filterCriteria;
 
   @override
   bool get hasError => lovErrorInfo != null || filterErrorInfo != null;
@@ -164,9 +164,9 @@ abstract class LovModel<
 
     _serverSideSortModel = sortModelBuilder?.createServerSideSortModel();
     _clientSideSortModel =
-        this.config.clientSideSortStrategy != SortStrategy.modelBased
-            ? null
-            : sortModelBuilder?.createClientSideSortModel();
+    this.config.clientSideSortStrategy != SortStrategy.modelBased
+        ? null
+        : sortModelBuilder?.createClientSideSortModel();
   }
 
   // ***************************************************************************
@@ -454,10 +454,10 @@ abstract class LovModel<
     );
 
     final XLovModel<ID, ITEM> thisXLovModel =
-        xShelf.findXLovModelByName(name) as XLovModel<ID, ITEM>;
+    xShelf.findXLovModelByName(name) as XLovModel<ID, ITEM>;
 
     final LovQueryIntent<ID, ITEM> executionIntent =
-        thisXLovModel._createAndSetLovExecutionIntentQuery(
+    thisXLovModel._createAndSetLovExecutionIntentQuery(
       isQueryMoreFlow: precheckResult.isQueryMoreFlow,
     );
 
@@ -483,11 +483,11 @@ abstract class LovModel<
         filterPatch: filterPatch,
       );
       _filterCriteriaSnapshot = filterModel!._committedFilterCriteriaSnapshot
-          as FilterCriteriaSnapshot<FILTER_CRITERIA>?;
+      as FilterCriteriaSnapshot<FILTER_CRITERIA>?;
     } else {
       _filterCriteriaSnapshot =
-          _registeredOrDefaultFilterModel._committedFilterCriteriaSnapshot
-              as FilterCriteriaSnapshot<FILTER_CRITERIA>?;
+      _registeredOrDefaultFilterModel._committedFilterCriteriaSnapshot
+      as FilterCriteriaSnapshot<FILTER_CRITERIA>?;
     }
     _items.clear();
     _highlightedItem = null;
@@ -536,11 +536,12 @@ abstract class LovModel<
     executionTrace.addInfo(
       codeId: "#152000",
       shortDesc:
-          "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()}.",
+      "${debugObjHtml(this)} -> Begin ${executionUnitType
+          .asDebugExecutionUnit()}.",
     );
 
     final LovQueryResult<ID, ITEM> executionResult =
-        executionIntent.resultWrapper._setResult(
+    executionIntent.resultWrapper._setResult(
       LovQueryResult<ID, ITEM>._(),
       objectCaller: this,
       methodName: '_unitQuery',
@@ -551,15 +552,15 @@ abstract class LovModel<
     //    fallback criteria.
     final FilterModel fm = thisXLovModel.xFilterModel.filterModel;
     final FilterCriteriaSnapshot<FILTER_CRITERIA>?
-        committedFilterCriteriaSnapshot = fm._committedFilterCriteriaSnapshot
-            as FilterCriteriaSnapshot<FILTER_CRITERIA>?;
+    committedFilterCriteriaSnapshot = fm._committedFilterCriteriaSnapshot
+    as FilterCriteriaSnapshot<FILTER_CRITERIA>?;
 
     if (committedFilterCriteriaSnapshot == null ||
         committedFilterCriteriaSnapshot.isError) {
       executionTrace.addInfo(
         codeId: "#152060",
         shortDesc:
-            "Error in FilterModel of ${debugObjHtml(this)}, keep LOV data state.",
+        "Error in FilterModel of ${debugObjHtml(this)}, keep LOV data state.",
       );
       executionResult._setFilterError();
       _lastQueryResultState = ActionResultState.fail;
@@ -567,11 +568,11 @@ abstract class LovModel<
     }
 
     committedFilterCriteriaSnapshot
-        as FilterCriteriaSnapshotSuccess<FILTER_CRITERIA>;
+    as FilterCriteriaSnapshotSuccess<FILTER_CRITERIA>;
 
     final QueryType queryType = thisXLovModel.queryType;
     final Pageable? willBeUsedPageable =
-        thisXLovModel.getWillBeUsedPageable(queryType);
+    thisXLovModel.getWillBeUsedPageable(queryType);
     final ListUpdateStrategy updateStrategy =
         thisXLovModel.listUpdateStrategy ?? ListUpdateStrategy.replace;
 
@@ -812,7 +813,7 @@ abstract class LovModel<
       return -1;
     }
     return _items.indexWhere(
-      (item) => isSame(item1: item, item2: _highlightedItem),
+          (item) => isSame(item1: item, item2: _highlightedItem),
     );
   }
 
@@ -854,7 +855,7 @@ abstract class LovModel<
     }
     final int currentIndex = highlightedItemIndex;
     final int targetIndex =
-        currentIndex < 0 ? 0 : (currentIndex + 1).clamp(0, _items.length - 1);
+    currentIndex < 0 ? 0 : (currentIndex + 1).clamp(0, _items.length - 1);
     setHighlightedItem(_items[targetIndex], refresh: refresh);
     return true;
   }
@@ -1076,14 +1077,14 @@ abstract class LovModel<
 
   @_PrecheckMethod()
   Actionable<ShowFilterModelInspectorPrecheck>
-      checkBeforeShowFilterModelInspector() {
+  checkBeforeShowFilterModelInspector() {
     return ownedOrDefaultFilterModel.checkBeforeShowFilterModelInspector();
   }
 
   @override
   @_RootMethodAnnotation()
   Future<Actionable<ShowFilterModelInspectorPrecheck>>
-      showDebugFilterModelInspector({
+  showDebugFilterModelInspector({
     bool showErrorSnackBar = true,
   }) async {
     return await ownedOrDefaultFilterModel.showDebugFilterModelInspector(
@@ -1094,14 +1095,14 @@ abstract class LovModel<
 
   @_PrecheckMethod()
   Actionable<ShowFilterCriteriaInspectorPrecheck>
-      checkBeforeShowFilterCriteriaInspector() {
+  checkBeforeShowFilterCriteriaInspector() {
     return ownedOrDefaultFilterModel.checkBeforeShowFilterCriteriaInspector();
   }
 
   @override
   @_RootMethodAnnotation()
   Future<Actionable<ShowFilterCriteriaInspectorPrecheck>>
-      showDebugFilterCriteriaInspector({
+  showDebugFilterCriteriaInspector({
     bool showErrorSnackBar = true,
   }) async {
     return await ownedOrDefaultFilterModel.showDebugFilterCriteriaInspector(

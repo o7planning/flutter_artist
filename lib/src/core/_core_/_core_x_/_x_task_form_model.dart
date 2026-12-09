@@ -1,8 +1,8 @@
 part of '../core.dart';
 
 class XTaskFormModel<
-    INIT_DATA extends TaskInitData, //
-    RESULT_DATA extends TaskResultData> {
+INIT_DATA extends TaskInitData, //
+RESULT_DATA extends TaskResultData> {
   XActivity get xActivity => xTask.xActivity;
 
   final TaskFormModel<
@@ -70,11 +70,11 @@ class XTaskFormModel<
   // ***************************************************************************
 
   FormModelPatchFormFieldsIntent
-      _createAndSetFormModelExecutionIntentPatchFormFields({
+  _createAndSetFormModelExecutionIntentPatchFormFields({
     required FormPatch formPatch,
   }) {
     final executionIntent =
-        FormModelPatchFormFieldsIntent(formPatch: formPatch);
+    FormModelPatchFormFieldsIntent(formPatch: formPatch);
     _executionIntent = executionIntent;
     return executionIntent;
   }

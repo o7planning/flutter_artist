@@ -1,10 +1,10 @@
 part of '../core.dart';
 
 class _BlockData<
-    ID extends Comparable,
-    ITEM extends Identifiable<ID>,
-    ITEM_DETAIL extends Identifiable<ID>,
-    FILTER_CRITERIA extends FilterCriteria> {
+ID extends Comparable,
+ITEM extends Identifiable<ID>,
+ITEM_DETAIL extends Identifiable<ID>,
+FILTER_CRITERIA extends FilterCriteria> {
   ///
   /// Owner block
   ///
@@ -98,8 +98,8 @@ class _BlockData<
     List<ITEM> newList = [...itemList];
     final itemCount = newList.length;
     newList.removeWhere(
-      (it) =>
-          block._getItemIdInternal(it) == block._getItemIdInternal(currItem),
+          (it) =>
+      block._getItemIdInternal(it) == block._getItemIdInternal(currItem),
     );
     if (itemCount > newList.length) {
       newList.add(currItem);
@@ -118,7 +118,7 @@ class _BlockData<
     //
     if (currItem != null) {
       List<ITEM> chkItems =
-          _checkedItems.where((it) => it != currItem).toList();
+      _checkedItems.where((it) => it != currItem).toList();
       switch (currentItemInclusion) {
         case CurrentItemInclusion.exclude: // withoutCurrentItem
           break;
@@ -146,7 +146,7 @@ class _BlockData<
     //
     if (currItem != null) {
       List<ITEM> selItems =
-          _selectedItems.where((it) => it != currItem).toList();
+      _selectedItems.where((it) => it != currItem).toList();
       switch (currentItemInclusion) {
         case CurrentItemInclusion.exclude: // withoutCurrentItem
           break;
@@ -198,7 +198,8 @@ class _BlockData<
     required this.block,
     required Pageable? pageable,
     required BlockNativeQueryMode nativeQueryMode,
-  })  : _pageable = pageable,
+  })
+      : _pageable = pageable,
         _nativeQueryMode = nativeQueryMode,
         _initialPageable = pageable,
         _paginationInfo = PaginationInfo.empty() {
@@ -268,7 +269,7 @@ class _BlockData<
     try {
       switch (block.effectiveConfig.clientSideSortStrategy) {
         case SortStrategy.none:
-          // Do nothing
+        // Do nothing
           break;
         case SortStrategy.modelBased:
           SortModel<ITEM>? sortModel = block.clientSideSortModel;
@@ -276,7 +277,7 @@ class _BlockData<
             _items.sort((a, b) => sortModel._compare(a, b));
           }
         case SortStrategy.manual:
-          // TODO
+        // TODO
           break;
       }
     } catch (e, _) {
@@ -341,7 +342,7 @@ class _BlockData<
     required ExecutionTrace executionTrace,
     required ListUpdateStrategy forceListUpdateStrategy,
     required _ProcessedQueryResult<ID, ITEM, FILTER_CRITERIA>
-        processedQueryResult,
+    processedQueryResult,
     required List<ID> removeItemIds,
   }) {
     _lastQueryResultState = processedQueryResult.queryResultState;
@@ -357,16 +358,16 @@ class _BlockData<
     }
     //
     final PageData<ITEM>? lastQueriedPageData =
-        processedQueryResult.queriedItemList == null
-            ? null
-            : PageData<ITEM>(
-                items: processedQueryResult.queriedItemList!,
-                paginationInfo: processedQueryResult.queriedPaginationInfo);
+    processedQueryResult.queriedItemList == null
+        ? null
+        : PageData<ITEM>(
+        items: processedQueryResult.queriedItemList!,
+        paginationInfo: processedQueryResult.queriedPaginationInfo);
 
     final PageData<ITEM> ap = lastQueriedPageData ?? PageData<ITEM>.empty();
     _pageable = processedQueryResult.usedPageable?.copy();
     if (_parentBlockCurrentItemId !=
-            processedQueryResult.parentBlockCurrentItemId ||
+        processedQueryResult.parentBlockCurrentItemId ||
         _filterCriteriaSnapshot != processedQueryResult.usedXFilterCriteria) {
       _paginationInfo = PaginationInfo.copy(ap.paginationInfo);
     } else {
@@ -407,7 +408,7 @@ class _BlockData<
   void __appendQueriedItems({
     required ExecutionTrace executionTrace,
     required _ProcessedQueryResult<ID, ITEM, FILTER_CRITERIA>
-        processedQueryResult,
+    processedQueryResult,
     required List<ID> removeItemIds,
   }) {
     if (processedQueryResult.errorItems.isNotEmpty) {

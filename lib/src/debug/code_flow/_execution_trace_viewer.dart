@@ -40,7 +40,7 @@ class _ExecutionTraceViewerState extends State<ExecutionTraceViewer> {
   Widget build(BuildContext context) {
     List<ExecutionTrace> items = FlutterArtist.codeFlowLogger.executionTraces
         .where((item) =>
-            (executionTraceTypeFilterMap[item.executionTraceType] ?? false))
+    (executionTraceTypeFilterMap[item.executionTraceType] ?? false))
         .toList();
     //
     if (!items.contains(selectedExecutionTrace)) {
@@ -56,36 +56,36 @@ class _ExecutionTraceViewerState extends State<ExecutionTraceViewer> {
         Expanded(
           child: selectedExecutionTrace == null
               ? const CustomAppContainer(
-                  child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.inbox_outlined, size: 48, color: Colors.grey),
-                      SizedBox(height: 8),
-                      Text(
-                        "No execution traces found.",
-                        style: TextStyle(fontSize: 13, color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                ))
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    SizedBox(
-                      width: 280,
-                      child: _buildLeftList(items),
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: ExecutionTraceDetailView(
-                        executionTrace: selectedExecutionTrace!,
-                      ),
+                    Icon(Icons.inbox_outlined, size: 48, color: Colors.grey),
+                    SizedBox(height: 8),
+                    Text(
+                      "No execution traces found.",
+                      style: TextStyle(fontSize: 13, color: Colors.grey),
                     ),
                   ],
                 ),
+              ))
+              : Row(
+            mainAxisAlignment: MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 280,
+                child: _buildLeftList(items),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: ExecutionTraceDetailView(
+                  executionTrace: selectedExecutionTrace!,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -159,7 +159,8 @@ class _ExecutionTraceViewerState extends State<ExecutionTraceViewer> {
       ),
       items: ExecutionTraceType.values
           .map(
-            (executionTraceType) => BreadCrumbItem(
+            (executionTraceType) =>
+            BreadCrumbItem(
               content: Tooltip(
                 message: executionTraceType.desc,
                 child: IconedCheckbox(
@@ -172,7 +173,7 @@ class _ExecutionTraceViewerState extends State<ExecutionTraceViewer> {
                     ),
                   ),
                   value:
-                      executionTraceTypeFilterMap[executionTraceType] ?? true,
+                  executionTraceTypeFilterMap[executionTraceType] ?? true,
                   onChanged: (bool? value) {
                     setState(() {
                       executionTraceTypeFilterMap[executionTraceType] =
@@ -182,7 +183,7 @@ class _ExecutionTraceViewerState extends State<ExecutionTraceViewer> {
                 ),
               ),
             ),
-          )
+      )
           .toList(),
     );
   }
@@ -192,7 +193,8 @@ class _ExecutionTraceViewerState extends State<ExecutionTraceViewer> {
       padding: const EdgeInsets.only(right: 10),
       children: items
           .map(
-            (executionTrace) => ExecutionTraceBox(
+            (executionTrace) =>
+            ExecutionTraceBox(
               key: Key("LogItem-${executionTrace.id}"),
               executionTrace: executionTrace,
               selected: executionTrace == selectedExecutionTrace,
@@ -202,7 +204,7 @@ class _ExecutionTraceViewerState extends State<ExecutionTraceViewer> {
                 });
               },
             ),
-          )
+      )
           .toList(),
     );
   }

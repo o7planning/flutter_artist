@@ -8,8 +8,7 @@ class FormPatchSource extends Equatable {
   final String name;
   final String? description;
 
-  const FormPatchSource(
-    this.name, {
+  const FormPatchSource(this.name, {
     this.description,
   });
 

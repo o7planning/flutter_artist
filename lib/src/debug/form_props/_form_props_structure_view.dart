@@ -45,7 +45,7 @@ class FormPropsStructureView extends StatefulWidget {
 
 class _FormPropsStructureViewState extends State<FormPropsStructureView> {
   final MultiSplitViewController _splitViewController =
-      MultiSplitViewController();
+  MultiSplitViewController();
   TreeViewController<dynamic, TreeNode<dynamic>>? _treeViewController;
   late TreeNode<dynamic> rootTreeNode;
   late TreeNode<dynamic> _currentNode;
@@ -60,7 +60,8 @@ class _FormPropsStructureViewState extends State<FormPropsStructureView> {
       parent: null,
     );
     _currentNode = formModelNode;
-    rootTreeNode = TreeNode.root()..add(formModelNode);
+    rootTreeNode = TreeNode.root()
+      ..add(formModelNode);
     //
     FormModelStructure structure = widget.formModel.formModelStructure;
 
@@ -141,7 +142,9 @@ class _FormPropsStructureViewState extends State<FormPropsStructureView> {
         expansionIndicatorBuilder: (context, node) {
           return ChevronIndicator.upDown(
             tree: node,
-            color: Theme.of(context).hintColor,
+            color: Theme
+                .of(context)
+                .hintColor,
             alignment: Alignment.centerLeft,
             padding: const EdgeInsets.fromLTRB(0, 8, 20, 8),
             icon: Icons.keyboard_arrow_down_outlined,
@@ -153,8 +156,7 @@ class _FormPropsStructureViewState extends State<FormPropsStructureView> {
           width: 10,
         ),
         onTreeReady: (
-          TreeViewController<dynamic, TreeNode<dynamic>> controller,
-        ) {
+            TreeViewController<dynamic, TreeNode<dynamic>> controller,) {
           _treeViewController = controller;
           controller.expandAllChildren(rootTreeNode);
         },
@@ -177,7 +179,8 @@ class _FormPropsStructureViewState extends State<FormPropsStructureView> {
           } else if (data is PlainFormPropModel) {
             title = data.propName;
             tooltip =
-                "${getClassNameWithoutGenerics(data)}<${data.dataType.toString()}> ${data.propName}";
+            "${getClassNameWithoutGenerics(data)}<${data.dataType
+                .toString()}> ${data.propName}";
             prefixIconData = FaIconConstants.plainPropOrCriterionIconData;
             //
             isOpt = false;
@@ -187,7 +190,8 @@ class _FormPropsStructureViewState extends State<FormPropsStructureView> {
           } else if (data is OptFormPropModel) {
             title = data.propName;
             tooltip =
-                "${getClassNameWithoutGenerics(data)}<${data.dataType.toString()}> ${data.propName}";
+            "${getClassNameWithoutGenerics(data)}<${data.dataType
+                .toString()}> ${data.propName}";
             prefixIconData = data is ManagedOptFormPropModel
                 ? FaIconConstants.managedPropOrCriterionIconData
                 : Icons.manage_search;
@@ -221,7 +225,10 @@ class _FormPropsStructureViewState extends State<FormPropsStructureView> {
                       size: 16,
                       color: isError
                           ? Colors.red
-                          : Theme.of(context).iconTheme.color,
+                          : Theme
+                          .of(context)
+                          .iconTheme
+                          .color,
                     ),
                   ),
                   const SizedBox(width: 5),
@@ -275,12 +282,10 @@ class _FormPropsStructureViewState extends State<FormPropsStructureView> {
   }
 
   /// Recursively adds an option property node (ManagedOpt or LookupOpt) and its children.
-  void _addOptPropCascade(
-    TreeNode currentNode,
-    OptFormPropModel optProp,
-  ) {
+  void _addOptPropCascade(TreeNode currentNode,
+      OptFormPropModel optProp,) {
     final String keyPrefix =
-        optProp is ManagedOptFormPropModel ? "ManagedOptProp" : "LookupOptProp";
+    optProp is ManagedOptFormPropModel ? "ManagedOptProp" : "LookupOptProp";
     TreeNode childNode = TreeNode(
       key: "$keyPrefix-${optProp.propName}",
       data: optProp,

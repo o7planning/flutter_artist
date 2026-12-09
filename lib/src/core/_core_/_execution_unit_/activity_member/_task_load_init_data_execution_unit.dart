@@ -1,9 +1,8 @@
 part of '../../core.dart';
 
 class _TaskRestartExecutionUnit<
-        TASK_INIT_DATA extends TaskInitData, //
-        TASK_RESULT_DATA extends TaskResultData>
-    extends _ActivityMemberExecutionUnit {
+TASK_INIT_DATA extends TaskInitData, //
+TASK_RESULT_DATA extends TaskResultData> extends _ActivityMemberExecutionUnit {
   final XTask xTask;
 
   @override
@@ -15,9 +14,9 @@ class _TaskRestartExecutionUnit<
     required this.xTask,
     required this.executionIntent,
   }) : super(
-          executionUnitType: ExecutionUnitType.task,
-          executionIntent: executionIntent,
-        );
+    executionUnitType: ExecutionUnitType.task,
+    executionIntent: executionIntent,
+  );
 
   @override
   Activity get activity => xTask.task.activity;

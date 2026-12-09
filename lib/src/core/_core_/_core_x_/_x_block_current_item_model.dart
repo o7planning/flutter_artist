@@ -1,9 +1,9 @@
 part of '../core.dart';
 
 class XBlockCurrentItemModel<
-    ID extends Comparable, //
-    ITEM extends Identifiable<ID>,
-    ITEM_DETAIL extends Identifiable<ID>> {
+ID extends Comparable, //
+ITEM extends Identifiable<ID>,
+ITEM_DETAIL extends Identifiable<ID>> {
   String get name => blockCurrentItemModel.name;
 
   late final XBlock<
@@ -112,9 +112,9 @@ class XBlockCurrentItemModel<
     // due to it being stale or requiring a forced reload)
     if (output.missingIntent == MissingIntentType.setItemAsCurrent) {
       final intentToUse =
-          _createAndSetBlockCurrentItemModelExecutionIntentSetCurrentItem(
+      _createAndSetBlockCurrentItemModelExecutionIntentSetCurrentItem(
         setCurrentItemDirective:
-            BlockSetCurrentItemDirective.setAnItemAsCurrent,
+        BlockSetCurrentItemDirective.setAnItemAsCurrent,
         newQueriedList: const [],
         inputCandidateCurrItem: blockCurrentItemModel.currentItem,
         forceReloadItem: true,
@@ -138,11 +138,13 @@ class XBlockCurrentItemModel<
         return NxtExecutionUnit.yes(
           debug: debug,
           executionUnit: _BlockCurrentItemModelSetItemAsCurrentExecutionUnit<ID,
-              ITEM, ITEM_DETAIL>(
+              ITEM,
+              ITEM_DETAIL>(
             xBlockCurrentItemModel: this,
             executionIntent: _executionIntent
-                as BlockCurrentItemModelSetCurrentItemIntent<ID, ITEM,
-                    ITEM_DETAIL>,
+            as BlockCurrentItemModelSetCurrentItemIntent<ID,
+                ITEM,
+                ITEM_DETAIL>,
           ),
           info: finalDebugInfo,
         );
@@ -150,11 +152,13 @@ class XBlockCurrentItemModel<
         return NxtExecutionUnit.yes(
           debug: debug,
           executionUnit: _BlockCurrentItemModelClearCurrentExecutionUnit<ID,
-              ITEM, ITEM_DETAIL >(
+              ITEM,
+              ITEM_DETAIL>(
             xBlockCurrentItemModel: this,
             executionIntent: _executionIntent
-                as BlockCurrentItemModelClearCurrentItemIntent<ID, ITEM,
-                    ITEM_DETAIL >,
+            as BlockCurrentItemModelClearCurrentItemIntent<ID,
+                ITEM,
+                ITEM_DETAIL>,
           ),
           info: finalDebugInfo,
         );
@@ -162,12 +166,14 @@ class XBlockCurrentItemModel<
         return NxtExecutionUnit.yes(
           debug: debug,
           executionUnit:
-              _BlockCurrentItemModelPrepareFormToCreateItemExecutionUnit<ID,
-                  ITEM, ITEM_DETAIL >(
+          _BlockCurrentItemModelPrepareFormToCreateItemExecutionUnit<ID,
+              ITEM,
+              ITEM_DETAIL>(
             xBlockCurrentItemModel: this,
             executionIntent: _executionIntent
-                as BlockCurrentItemModelPrepareFormToCreateItemIntent<ID, ITEM,
-                    ITEM_DETAIL >,
+            as BlockCurrentItemModelPrepareFormToCreateItemIntent<ID,
+                ITEM,
+                ITEM_DETAIL>,
           ),
           info: finalDebugInfo,
         );
@@ -183,21 +189,22 @@ class XBlockCurrentItemModel<
     required String lastIntentInfo,
   }) {
     _executionIntent =
-        BlockCurrentItemModelDoneIntent<ID, ITEM, ITEM_DETAIL >(
-      lastIntentInfo: lastIntentInfo,
-    );
+        BlockCurrentItemModelDoneIntent<ID, ITEM, ITEM_DETAIL>(
+          lastIntentInfo: lastIntentInfo,
+        );
   }
 
-  BlockCurrentItemModelSetCurrentItemIntent<ID, ITEM, ITEM_DETAIL >
-      _createAndSetBlockCurrentItemModelExecutionIntentSetCurrentItem({
+  BlockCurrentItemModelSetCurrentItemIntent<ID, ITEM, ITEM_DETAIL>
+  _createAndSetBlockCurrentItemModelExecutionIntentSetCurrentItem({
     required BlockSetCurrentItemDirective setCurrentItemDirective,
     required List<ITEM> newQueriedList,
     required ITEM? inputCandidateCurrItem,
     required bool forceReloadItem,
     required FormLoadHint? formLoadHint,
   }) {
-    final executionIntent = BlockCurrentItemModelSetCurrentItemIntent<ID, ITEM,
-        ITEM_DETAIL >(
+    final executionIntent = BlockCurrentItemModelSetCurrentItemIntent<ID,
+        ITEM,
+        ITEM_DETAIL>(
       setCurrentItemDirective: setCurrentItemDirective,
       newQueriedList: newQueriedList,
       inputCandidateCurrItem: inputCandidateCurrItem,
@@ -209,22 +216,25 @@ class XBlockCurrentItemModel<
     return executionIntent;
   }
 
-  BlockCurrentItemModelClearCurrentItemIntent<ID, ITEM, ITEM_DETAIL >
-      _createAndSetBlockCurrentItemModelExecutionIntentClearCurrentItem() {
+  BlockCurrentItemModelClearCurrentItemIntent<ID, ITEM, ITEM_DETAIL>
+  _createAndSetBlockCurrentItemModelExecutionIntentClearCurrentItem() {
     final executionIntent = BlockCurrentItemModelClearCurrentItemIntent<ID,
-        ITEM, ITEM_DETAIL >();
+        ITEM,
+        ITEM_DETAIL>();
     _executionIntent = executionIntent;
     return executionIntent;
   }
 
-  BlockCurrentItemModelPrepareFormToCreateItemIntent<ID, ITEM, ITEM_DETAIL >
-      _createAndSetBlockCurrentItemModelExecutionIntentPrepareFormToCreateItem({
-    required XBlock<ID, ITEM, ITEM_DETAIL > xBlock,
+  BlockCurrentItemModelPrepareFormToCreateItemIntent<ID, ITEM, ITEM_DETAIL>
+  _createAndSetBlockCurrentItemModelExecutionIntentPrepareFormToCreateItem({
+    required XBlock<ID, ITEM, ITEM_DETAIL> xBlock,
     required bool initDirty,
     required FormPatch? formPatch,
   }) {
     final executionIntent = BlockCurrentItemModelPrepareFormToCreateItemIntent<
-        ID, ITEM, ITEM_DETAIL >(
+        ID,
+        ITEM,
+        ITEM_DETAIL>(
       initDirty: initDirty,
       formPatch: formPatch,
     );

@@ -6,7 +6,7 @@ class ShowTaskInitDataInspectorPrecheckUtils {
   /// Evaluates whether the current session and [hasInitData] permit opening
   /// the TaskInitData debug inspector dialog.
   static Actionable<ShowTaskInitDataInspectorPrecheck>
-      checkBeforeShowInitDataInspector({
+  checkBeforeShowInitDataInspector({
     required bool hasInitData,
     required ILoggedInUser? loggedInUser,
   }) {

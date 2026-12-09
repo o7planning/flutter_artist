@@ -36,12 +36,12 @@ abstract class LookupOptFormPropModel<V> extends OptFormPropModel<V> {
 
     for (final item1 in list1) {
       final bool existsIn2 =
-          list2.any((item2) => _isSameSingleItem(item1, item2));
+      list2.any((item2) => _isSameSingleItem(item1, item2));
       if (!existsIn2) return false;
     }
     for (final item2 in list2) {
       final bool existsIn1 =
-          list1.any((item1) => _isSameSingleItem(item1, item2));
+      list1.any((item1) => _isSameSingleItem(item1, item2));
       if (!existsIn1) return false;
     }
     return true;

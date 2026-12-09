@@ -6,7 +6,7 @@ class ShowFormModelInspectorPrecheckUtils {
   /// Evaluates whether the current session and [hasForm] permit opening
   /// the FormModel debug inspector dialog.
   static Actionable<ShowFormModelInspectorPrecheck>
-      checkBeforeShowFormModelInspector({
+  checkBeforeShowFormModelInspector({
     required bool hasForm,
     required ILoggedInUser? loggedInUser,
   }) {

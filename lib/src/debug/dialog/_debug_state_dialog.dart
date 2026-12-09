@@ -32,7 +32,9 @@ class DebugStateDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCompact = MediaQuery.sizeOf(context).width < 680;
+    final bool isCompact = MediaQuery
+        .sizeOf(context)
+        .width < 680;
     final bool resolvedVertical = vertical ?? isCompact;
 
     return FaDialog(

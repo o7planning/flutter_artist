@@ -12,7 +12,7 @@ class LaunchpadDialog extends StatefulWidget {
   final void Function(CatalogItem item, bool pinned)? onPinToggled;
 
   static const FaDefaultLaunchpadUiBlueprint _defaultBlueprint =
-      FaDefaultLaunchpadUiBlueprint();
+  FaDefaultLaunchpadUiBlueprint();
 
   const LaunchpadDialog({
     super.key,
@@ -26,7 +26,7 @@ class LaunchpadDialog extends StatefulWidget {
 
   FaLaunchpadUiBlueprint get _effectiveBlueprint =>
       FlutterArtist.appConfig.uiAdapter?.launchpadUiBlueprint ??
-      _defaultBlueprint;
+          _defaultBlueprint;
 
   /// Displays the full-screen Launchpad overlay dialog.
   static Future<CatalogItem?> show({
@@ -53,11 +53,9 @@ class LaunchpadDialog extends StatefulWidget {
       barrierLabel: 'Close Launchpad',
       barrierColor: Colors.black.withValues(alpha: 0.45),
       transitionDuration: const Duration(milliseconds: 180),
-      pageBuilder: (
-        BuildContext dialogContext,
-        Animation<double> animation,
-        Animation<double> secondaryAnimation,
-      ) {
+      pageBuilder: (BuildContext dialogContext,
+          Animation<double> animation,
+          Animation<double> secondaryAnimation,) {
         return LaunchpadDialog(
           controller: resolvedController,
           iconResolver: iconResolver,
@@ -67,12 +65,10 @@ class LaunchpadDialog extends StatefulWidget {
           onPinToggled: onPinToggled,
         );
       },
-      transitionBuilder: (
-        BuildContext context,
-        Animation<double> animation,
-        Animation<double> secondaryAnimation,
-        Widget child,
-      ) {
+      transitionBuilder: (BuildContext context,
+          Animation<double> animation,
+          Animation<double> secondaryAnimation,
+          Widget child,) {
         final CurvedAnimation curved = CurvedAnimation(
           parent: animation,
           curve: Curves.easeOutCubic,
@@ -186,7 +182,7 @@ class _LaunchpadDialogState extends State<LaunchpadDialog> {
 
   void _goToPage(int page, {bool animate = true}) {
     final int totalPages =
-        _computeTotalPages(_controller.currentNodes.length, _lastItemsPerPage);
+    _computeTotalPages(_controller.currentNodes.length, _lastItemsPerPage);
     final int clamped = page.clamp(0, totalPages - 1);
     if (clamped == _currentPage) return;
     setState(() {
@@ -351,7 +347,7 @@ class _LaunchpadDialogState extends State<LaunchpadDialog> {
     if (key == LogicalKeyboardKey.arrowUp) {
       final List<CatalogNode> nodes = _controller.currentNodes;
       final int currentIndex = nodes.indexWhere(
-        (n) => n.nodeId == _controller.focusedNodeId,
+            (n) => n.nodeId == _controller.focusedNodeId,
       );
       if (currentIndex < _lastCrossAxisCount) {
         _focusSearch();
@@ -389,7 +385,9 @@ class _LaunchpadDialogState extends State<LaunchpadDialog> {
     final String? char = event.character;
     if (char != null &&
         char.isNotEmpty &&
-        char.trim().isNotEmpty &&
+        char
+            .trim()
+            .isNotEmpty &&
         !HardwareKeyboard.instance.isControlPressed &&
         !HardwareKeyboard.instance.isMetaPressed &&
         !HardwareKeyboard.instance.isAltPressed) {
@@ -490,20 +488,20 @@ class _LaunchpadDialogState extends State<LaunchpadDialog> {
                           ),
                           suffixIcon: _controller.isSearching
                               ? ExcludeFocus(
-                                  child: IconButton(
-                                    icon: Icon(
-                                      Icons.close_rounded,
-                                      size: 16,
-                                      color:
-                                          Colors.white.withValues(alpha: 0.75),
-                                    ),
-                                    onPressed: () {
-                                      _controller.clearSearch();
-                                      _goToPage(0, animate: false);
-                                      _focusSearch();
-                                    },
-                                  ),
-                                )
+                            child: IconButton(
+                              icon: Icon(
+                                Icons.close_rounded,
+                                size: 16,
+                                color:
+                                Colors.white.withValues(alpha: 0.75),
+                              ),
+                              onPressed: () {
+                                _controller.clearSearch();
+                                _goToPage(0, animate: false);
+                                _focusSearch();
+                              },
+                            ),
+                          )
                               : null,
                           filled: true,
                           fillColor: Colors.white.withValues(alpha: 0.14),
@@ -603,10 +601,10 @@ class _LaunchpadDialogState extends State<LaunchpadDialog> {
               onTap: i == stack.length - 1
                   ? null
                   : () {
-                      _controller.navigateToBreadcrumb(stack[i]);
-                      _goToPage(0, animate: false);
-                      _focusGrid();
-                    },
+                _controller.navigateToBreadcrumb(stack[i]);
+                _goToPage(0, animate: false);
+                _focusGrid();
+              },
               borderRadius: BorderRadius.circular(12),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -614,7 +612,7 @@ class _LaunchpadDialogState extends State<LaunchpadDialog> {
                   stack[i].title,
                   style: TextStyle(
                     color:
-                        i == stack.length - 1 ? Colors.white : Colors.white70,
+                    i == stack.length - 1 ? Colors.white : Colors.white70,
                     fontWeight: i == stack.length - 1
                         ? FontWeight.bold
                         : FontWeight.normal,
@@ -634,25 +632,24 @@ class _LaunchpadDialogState extends State<LaunchpadDialog> {
     _focusGrid();
   }
 
-  Widget _buildTileForNode(
-    BuildContext context,
-    CatalogNode node,
-    bool isSelected,
-  ) {
+  Widget _buildTileForNode(BuildContext context,
+      CatalogNode node,
+      bool isSelected,) {
     final FaLaunchpadUiBlueprint blueprint = widget._effectiveBlueprint;
 
     return switch (node) {
-      CatalogGroupNode(:final group) => blueprint.buildFolderTile(
-            context,
-            catalog: _controller.catalog,
-            group: group,
-            isSelected: isSelected,
-            iconResolver: widget.iconResolver,
-            onActivate: () {
-              _selectAndFocusNode(node);
-              _activateNode(node);
-            },
-          ) ??
+      CatalogGroupNode(:final group) =>
+      blueprint.buildFolderTile(
+        context,
+        catalog: _controller.catalog,
+        group: group,
+        isSelected: isSelected,
+        iconResolver: widget.iconResolver,
+        onActivate: () {
+          _selectAndFocusNode(node);
+          _activateNode(node);
+        },
+      ) ??
           LaunchpadDialog._defaultBlueprint.buildFolderTile(
             context,
             catalog: _controller.catalog,
@@ -664,22 +661,23 @@ class _LaunchpadDialogState extends State<LaunchpadDialog> {
               _activateNode(node);
             },
           ),
-      CatalogItemNode(:final item) => blueprint.buildCommonTile(
-            context,
-            catalog: _controller.catalog,
-            item: item,
-            isSelected: isSelected,
-            isPinned: _controller.isPinned(item.itemKey),
-            iconResolver: widget.iconResolver,
-            onActivate: () {
-              _selectAndFocusNode(node);
-              _activateNode(node);
-            },
-            onTogglePin: () {
-              _selectAndFocusNode(node);
-              _togglePinForItem(item);
-            },
-          ) ??
+      CatalogItemNode(:final item) =>
+      blueprint.buildCommonTile(
+        context,
+        catalog: _controller.catalog,
+        item: item,
+        isSelected: isSelected,
+        isPinned: _controller.isPinned(item.itemKey),
+        iconResolver: widget.iconResolver,
+        onActivate: () {
+          _selectAndFocusNode(node);
+          _activateNode(node);
+        },
+        onTogglePin: () {
+          _selectAndFocusNode(node);
+          _togglePinForItem(item);
+        },
+      ) ??
           LaunchpadDialog._defaultBlueprint.buildCommonTile(
             context,
             catalog: _controller.catalog,
@@ -707,13 +705,13 @@ class _LaunchpadDialogState extends State<LaunchpadDialog> {
 
         const double spacing = 16.0;
         final int crossAxisCount =
-            ((maxWidth + spacing) / (widget.minColumnWidth + spacing))
-                .floor()
-                .clamp(1, 12);
+        ((maxWidth + spacing) / (widget.minColumnWidth + spacing))
+            .floor()
+            .clamp(1, 12);
         final int rowCount =
-            ((maxHeight + spacing) / (widget.minRowHeight + spacing))
-                .floor()
-                .clamp(1, 8);
+        ((maxHeight + spacing) / (widget.minRowHeight + spacing))
+            .floor()
+            .clamp(1, 8);
         final int itemsPerPage = math.max(1, crossAxisCount * rowCount);
 
         _lastCrossAxisCount = crossAxisCount;

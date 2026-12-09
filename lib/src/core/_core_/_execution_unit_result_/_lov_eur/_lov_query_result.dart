@@ -2,9 +2,8 @@ part of '../../core.dart';
 
 /// Execution unit result representing the outcome of a [LovModel] query operation.
 class LovQueryResult<
-        ID extends Comparable, //
-        ITEM extends Identifiable<ID>>
-    extends ExecutionUnitResult<LovQueryPrecheck> {
+ID extends Comparable, //
+ITEM extends Identifiable<ID>> extends ExecutionUnitResult<LovQueryPrecheck> {
   bool _isFilterError = false;
 
   /// Indicates whether the query failed due to a [FilterModel] error.

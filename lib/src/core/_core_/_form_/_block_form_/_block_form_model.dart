@@ -1,10 +1,10 @@
 part of '../../core.dart';
 
 abstract class BlockFormModel<
-        ID extends Comparable,
-        ITEM_DETAIL extends Identifiable<ID>,
-        FORM_OUTPUT extends FormOutput,
-        ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
+ID extends Comparable,
+ITEM_DETAIL extends Identifiable<ID>,
+FORM_OUTPUT extends FormOutput,
+ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     extends BaseFormModel<FORM_OUTPUT, ADDITIONAL_FORM_RELATED_DATA> {
   @override
   Map<String, Type> getGenericsInfoMap() {
@@ -196,7 +196,7 @@ abstract class BlockFormModel<
 
   @override
   Future<ADDITIONAL_FORM_RELATED_DATA>
-      _internalPerformLoadAdditionalFormRelatedData({
+  _internalPerformLoadAdditionalFormRelatedData({
     required Object? rawDomainData,
   }) {
     return performLoadAdditionalFormRelatedData(
@@ -296,7 +296,8 @@ abstract class BlockFormModel<
     executionTrace.addInfo(
       codeId: "#036000",
       shortDesc:
-          "Begin ${debugObjHtml(this)} -> ${executionUnitType.asDebugExecutionUnit()}.",
+      "Begin ${debugObjHtml(this)} -> ${executionUnitType
+          .asDebugExecutionUnit()}.",
     );
     final executionResult = executionIntent.resultWrapper._setResult(
       FormModelViewChangedResult(),
@@ -327,7 +328,8 @@ abstract class BlockFormModel<
     executionTrace.addInfo(
       codeId: "#037000",
       shortDesc:
-          "Begin ${debugObjHtml(this)} -> ${executionUnitType.asDebugExecutionUnit()}.",
+      "Begin ${debugObjHtml(this)} -> ${executionUnitType
+          .asDebugExecutionUnit()}.",
     );
 
     final executionResult = executionIntent.resultWrapper._setResult(
@@ -340,11 +342,13 @@ abstract class BlockFormModel<
     final thisFormDataState = dataState;
     final bool forceReloadForm = switch (thisXBlockFormModel.formLoadHint) {
       FormLoadHint.force => true,
-      FormLoadHint.forceIfNeed => (thisFormDataState.isNone ||
+      FormLoadHint.forceIfNeed =>
+      (thisFormDataState.isNone ||
           thisFormDataState.isPending ||
           thisFormDataState.isFatalError ||
           thisFormDataState.isLoadedStale),
-      FormLoadHint.auto => visibleX &&
+      FormLoadHint.auto =>
+      visibleX &&
           (thisFormDataState.isPending ||
               thisFormDataState.isFatalError ||
               thisFormDataState.isLoadedStale),
@@ -448,7 +452,7 @@ abstract class BlockFormModel<
     }
 
     String calledMethodName =
-        _formModelStructure.isNew ? 'performCreateItem' : 'performUpdateItem';
+    _formModelStructure.isNew ? 'performCreateItem' : 'performUpdateItem';
     ApiResult<ITEM_DETAIL> result;
     final bool isNew = _formModelStructure.isNew;
 
@@ -514,7 +518,10 @@ abstract class BlockFormModel<
       FlutterArtist.storage._lazyUiComponentTriggerQueue.addShelf(shelf);
 
   @override
-  bool _checkBeforeResetForm() => block.checkBeforeResetForm().yes;
+  bool _checkBeforeResetForm() =>
+      block
+          .checkBeforeResetForm()
+          .yes;
 
   @override
   void _refreshAllViews() => shelf.ui.refreshAllViews();
@@ -560,7 +567,7 @@ abstract class BlockFormModel<
     );
 
     final Actionable<FormModelPatchFormFieldsPrecheck> actionable =
-        _checkBeforePatchFormFields(
+    _checkBeforePatchFormFields(
       checkBusy: checkBusyTrue,
     );
     if (!actionable.yes) {
@@ -580,7 +587,7 @@ abstract class BlockFormModel<
     XBlock xBlock = xShelf.findXBlockByName(block.name)!;
     final executionIntent = xBlock.xBlockCurrentItemModel.xBlockFormModel!
         ._createAndSetFormModelExecutionIntentPatchFormFields(
-            formPatch: formPatch);
+        formPatch: formPatch);
 
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
     await FlutterArtist.executor._executeExecutionUnitQueue();
@@ -609,7 +616,7 @@ abstract class BlockFormModel<
       },
     );
     Actionable<BlockFormSavePrecheck> actionable =
-        blockCurrentItemModel._checkBeforeSaveForm(
+    blockCurrentItemModel._checkBeforeSaveForm(
       checkBusy: checkBusyTrue,
       checkValidate: checkValidateTrue,
     );

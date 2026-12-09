@@ -6,7 +6,7 @@ class ShowProzessInitDataInspectorPrecheckUtils {
   /// Evaluates whether the current session and [hasInitData] permit opening
   /// the ProzessInitData debug inspector dialog.
   static Actionable<ShowProzessInitDataInspectorPrecheck>
-      checkBeforeShowInitDataInspector({
+  checkBeforeShowInitDataInspector({
     required bool hasInitData,
     required ILoggedInUser? loggedInUser,
   }) {

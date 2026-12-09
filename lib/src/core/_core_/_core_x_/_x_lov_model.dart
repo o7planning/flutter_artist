@@ -5,8 +5,8 @@ part of '../core.dart';
 /// Coordinates the LOV's directly owned [XFilterModel] and its own query/clear
 /// lifecycle without coupling to [Block] hierarchies or [FormModel]s.
 class XLovModel<
-    ID extends Comparable, //
-    ITEM extends Identifiable<ID>> {
+ID extends Comparable, //
+ITEM extends Identifiable<ID>> {
   XShelf get xShelf => xFilterModel.xShelf;
 
   int get xModuleId => xShelf.xModuleId;
@@ -258,7 +258,7 @@ class XLovModel<
     final bool hasActiveUI = lovModel.ui.hasLovContext();
     print(
       "${getClassName(this)}(${getClassName(lovModel)}"
-      " - hasLovContext: $hasActiveUI - queryHint: $__queryHint)",
+          " - hasLovContext: $hasActiveUI - queryHint: $__queryHint)",
     );
   }
 

@@ -3,9 +3,9 @@ part of '../../core.dart';
 /// Base abstract class representing a form model in the FlutterArtist framework,
 /// managing form state, structure, validation, and data lifecycle.
 abstract class BaseFormModel<
-        FORM_OUTPUT extends FormOutput, //
-        ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
-    extends _Core implements FeatureModel, MnemonicScope, ClassDefViewable {
+FORM_OUTPUT extends FormOutput, //
+ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData> extends _Core
+    implements FeatureModel, MnemonicScope, ClassDefViewable {
   String get name;
 
   bool get hasError => dataState.isFatalError;
@@ -96,7 +96,8 @@ abstract class BaseFormModel<
   /// Constructor initializes configuration and builds the form model structure.
   BaseFormModel({
     FormModelConfig config = const FormModelConfig(),
-  })  : config = config.copy(),
+  })
+      : config = config.copy(),
         _autovalidateMode = config.autovalidateMode {
     __defineFormModelStructure();
   }
@@ -159,7 +160,7 @@ abstract class BaseFormModel<
   /// Asynchronously fetches auxiliary metadata specifically required for form display.
   @AbstractMethodAnnotation()
   Future<ADDITIONAL_FORM_RELATED_DATA>
-      _internalPerformLoadAdditionalFormRelatedData({
+  _internalPerformLoadAdditionalFormRelatedData({
     required Object? rawDomainData,
   });
 
@@ -188,11 +189,13 @@ abstract class BaseFormModel<
       _formModelStructure.formModel = this;
     } on FormPropInvalidNameError catch (e) {
       String message = "Invalid Form propName '${e.propName}'.\n"
-          "@see the '${getClassNameWithoutGenerics(this)}.defineFormModelStructure()' method for details.";
+          "@see the '${getClassNameWithoutGenerics(
+          this)}.defineFormModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     } on FormPropDuplicateNameError catch (e) {
       String message = "Duplicate Form propName '${e.propName}'.\n"
-          "@see the '${getClassNameWithoutGenerics(this)}.defineFormModelStructure()' method for details.";
+          "@see the '${getClassNameWithoutGenerics(
+          this)}.defineFormModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     } catch (e, stackTrace) {
       print(stackTrace);
@@ -361,7 +364,7 @@ abstract class BaseFormModel<
           suffixShortDesc: 'To get additionalFormRelatedData.',
         );
         additionalFormRelatedData =
-            await _performLoadAdditionalFormRelatedData(executionTrace);
+        await _performLoadAdditionalFormRelatedData(executionTrace);
         // Null is error.
         if (additionalFormRelatedData == null) {
           return false;
@@ -395,7 +398,7 @@ abstract class BaseFormModel<
             );
 
             final fatalErrorState =
-                FormDataStateFatalError(errorInfo: errorInfo);
+            FormDataStateFatalError(errorInfo: errorInfo);
             __endFormActivityWithDataState(
               formDataState: fatalErrorState,
               error: e,
@@ -404,7 +407,8 @@ abstract class BaseFormModel<
             executionTrace.addInfo(
               codeId: "#006250",
               shortDesc:
-                  "The ${debugObjHtml(this)}.buildDefaultCreationFormPatch() method encountered an error!",
+              "The ${debugObjHtml(
+                  this)}.buildDefaultCreationFormPatch() method encountered an error!",
               errorInfo: errorInfo,
             );
             return false;
@@ -417,14 +421,14 @@ abstract class BaseFormModel<
         if (effectiveFormPatch != null) {
           throw DevError(
             errorMessage:
-                "Dev Error. formPatch must be null if FormModel.activityType = updateFromFormView.",
+            "Dev Error. formPatch must be null if FormModel.activityType = updateFromFormView.",
           );
         }
         additionalFormRelatedData = _additionalFormRelatedData;
         if (additionalFormRelatedData == null) {
           throw DevError(
             errorMessage:
-                "Dev Error. _additionalFormRelatedData is null in updateFromFormView.",
+            "Dev Error. _additionalFormRelatedData is null in updateFromFormView.",
           );
         }
         break;
@@ -434,14 +438,14 @@ abstract class BaseFormModel<
         if (effectiveFormPatch == null) {
           throw DevError(
             errorMessage:
-                "Dev Error. formPatch must be not null if FormModel.activityType = patchFormFields.",
+            "Dev Error. formPatch must be not null if FormModel.activityType = patchFormFields.",
           );
         }
         additionalFormRelatedData = _additionalFormRelatedData;
         if (additionalFormRelatedData == null) {
           throw DevError(
             errorMessage:
-                "Dev Error. _additionalFormRelatedData is null in patchFormFields.",
+            "Dev Error. _additionalFormRelatedData is null in patchFormFields.",
           );
         }
         break;
@@ -460,7 +464,7 @@ abstract class BaseFormModel<
 
     // Export and validate FormPatch payload if present
     final Map<String, XVal<Object?>>? patchData =
-        effectiveFormPatch?.toPatchData();
+    effectiveFormPatch?.toPatchData();
     final FormPatchSource patchSource =
         effectiveFormPatch?.source ?? FormPatchSource.unspecified;
     if (patchData != null && patchData.isNotEmpty) {
@@ -488,16 +492,16 @@ abstract class BaseFormModel<
       try {
         final Map<String, dynamic> plainPropValueMap =
             _internalResolveInitialPlainPropValues(
-                  executionTrace: executionTrace,
-                  additionalFormRelatedData: additionalFormRelatedData,
-                ) ??
+              executionTrace: executionTrace,
+              additionalFormRelatedData: additionalFormRelatedData,
+            ) ??
                 {};
 
         for (String propName in plainPropValueMap.keys) {
           __throwErrorIfNotAPlainPropName(
             propName: propName,
             formErrorMethod:
-                FormErrorMethod.extractPlainPropValuesFromItemDetail,
+            FormErrorMethod.extractPlainPropValuesFromItemDetail,
           );
           dynamic value = plainPropValueMap[propName];
           _formModelStructure._setTempPlainPropValue(
@@ -540,7 +544,8 @@ abstract class BaseFormModel<
         executionTrace.addInfo(
           codeId: "#006400",
           shortDesc:
-              "The ${debugObjHtml(this)}._internalResolveInitialPlainPropValues() method encountered an error!",
+          "The ${debugObjHtml(
+              this)}._internalResolveInitialPlainPropValues() method encountered an error!",
           errorInfo: errorInfo,
         );
         return false;
@@ -687,11 +692,11 @@ abstract class BaseFormModel<
 
       final FormDataState formDataState = switch (activityType) {
         FormActivityType.startCreatingOrEditing =>
-          FormDataStateFatalError(errorInfo: errorInfo),
+            FormDataStateFatalError(errorInfo: errorInfo),
         FormActivityType.updateFromFormView =>
-          FormDataStateLoadedFresh(transientErrorInfo: errorInfo),
+            FormDataStateLoadedFresh(transientErrorInfo: errorInfo),
         FormActivityType.patchFormFields =>
-          FormDataStateLoadedFresh(transientErrorInfo: errorInfo)
+            FormDataStateLoadedFresh(transientErrorInfo: errorInfo)
       };
 
       __endFormActivityWithDataState(
@@ -724,7 +729,7 @@ abstract class BaseFormModel<
       }
 
       final FormPropModel? propModel =
-          _formModelStructure._getPropByPatchName(patchPropName);
+      _formModelStructure._getPropByPatchName(patchPropName);
       if (propModel == null || propModel is OptFormPropModel) {
         // Option properties are processed in _loadOptPropDataCascade.
         continue;
@@ -732,7 +737,9 @@ abstract class BaseFormModel<
       if (propModel is! PlainFormPropModel) {
         throw DevError(
           errorMessage:
-              "Property '${propModel.propName}' (patchPropName: '$patchPropName') is not a ${getTypeNameWithoutGenerics(PlainFormPropModel)} and cannot be patched.",
+          "Property '${propModel
+              .propName}' (patchPropName: '$patchPropName') is not a ${getTypeNameWithoutGenerics(
+              PlainFormPropModel)} and cannot be patched.",
         );
       }
 
@@ -798,9 +805,9 @@ abstract class BaseFormModel<
     // -------------------------------------------------------------------------
     if (optProp is LookupOptFormPropModel) {
       final dynamic tempInitialLookupValue =
-          _formModelStructure._getTempInitialPropValue(propName: optPropName);
+      _formModelStructure._getTempInitialPropValue(propName: optPropName);
       final dynamic tempCurrentLookupValue =
-          _formModelStructure._getTempCurrentPropValue(propName: optPropName);
+      _formModelStructure._getTempCurrentPropValue(propName: optPropName);
 
       dynamic newSelectedValue = tempCurrentLookupValue;
       if (activityType == FormActivityType.updateFromFormView) {
@@ -810,9 +817,9 @@ abstract class BaseFormModel<
       }
 
       final bool valueChanged =
-          !optProp.isSameValueOrList(tempCurrentLookupValue, newSelectedValue);
+      !optProp.isSameValueOrList(tempCurrentLookupValue, newSelectedValue);
       final bool lookupValueIsInitialValue =
-          optProp.isSameValueOrList(tempInitialLookupValue, newSelectedValue);
+      optProp.isSameValueOrList(tempInitialLookupValue, newSelectedValue);
 
       optProp._tempCurrentValue = newSelectedValue;
 
@@ -865,13 +872,13 @@ abstract class BaseFormModel<
 
       List? currentSelectedItems;
       final dynamic tempCurrentValue =
-          _formModelStructure._getTempCurrentPropValue(
+      _formModelStructure._getTempCurrentPropValue(
         propName: optPropName,
       );
       if (tempCurrentValue != null) {
         if (tempCurrentValue is List) {
           currentSelectedItems =
-              tempCurrentValue.isEmpty ? null : tempCurrentValue;
+          tempCurrentValue.isEmpty ? null : tempCurrentValue;
         } else {
           currentSelectedItems = [tempCurrentValue];
         }
@@ -901,7 +908,7 @@ abstract class BaseFormModel<
       }
 
       Object? tempSelectedPropValue =
-          _formModelStructure._getTempCurrentPropValue(
+      _formModelStructure._getTempCurrentPropValue(
         propName: optPropName,
       );
 
@@ -927,11 +934,11 @@ abstract class BaseFormModel<
     // BRANCH B: ManagedOptFormPropModel (Real XData + Orphan resolution)
     // -------------------------------------------------------------------------
     final ManagedOptFormPropModel managedOptProp =
-        optProp as ManagedOptFormPropModel;
+    optProp as ManagedOptFormPropModel;
     final String managedOptPropName = managedOptProp.propName;
 
     XData? tempManagedOptPropXData =
-        _formModelStructure._getTempManagedOptPropXData(
+    _formModelStructure._getTempManagedOptPropXData(
       propName: managedOptPropName,
     );
 
@@ -965,9 +972,9 @@ abstract class BaseFormModel<
     } else {
       managedOptValueIsInitialValue =
           tempManagedOptPropXData.isSameItemOrItemList(
-        itemOrItemList1: tempInitialManagedOptValue,
-        itemOrItemList2: newSelectedValue,
-      );
+            itemOrItemList1: tempInitialManagedOptValue,
+            itemOrItemList2: newSelectedValue,
+          );
     }
 
     managedOptProp._tempCurrentValue = newSelectedValue;
@@ -1076,14 +1083,14 @@ abstract class BaseFormModel<
       }
 
       final dynamic tempCurrentValue =
-          _formModelStructure._getTempCurrentPropValue(
+      _formModelStructure._getTempCurrentPropValue(
         propName: managedOptPropName,
       );
 
       if (tempCurrentValue != null) {
         if (tempCurrentValue is List) {
           currentSelectedItems =
-              tempCurrentValue.isEmpty ? null : tempCurrentValue;
+          tempCurrentValue.isEmpty ? null : tempCurrentValue;
         } else {
           currentSelectedItems = [tempCurrentValue];
         }
@@ -1129,10 +1136,10 @@ abstract class BaseFormModel<
     }
 
     candidateSelectedItems = tempManagedOptPropXData?._resolveItemsFromRawData(
-          dynamicValues: candidateSelectedItems,
-          addOrphan: true,
-          clearOrphanItems: false,
-        ) ??
+      dynamicValues: candidateSelectedItems,
+      addOrphan: true,
+      clearOrphanItems: false,
+    ) ??
         [];
 
     if (candidateSelectedItems.isNotEmpty) {
@@ -1153,7 +1160,7 @@ abstract class BaseFormModel<
     }
 
     Object? tempSelectedPropValue =
-        _formModelStructure._getTempCurrentPropValue(
+    _formModelStructure._getTempCurrentPropValue(
       propName: managedOptPropName,
     );
 
@@ -1180,8 +1187,7 @@ abstract class BaseFormModel<
 
   /// Loads auxiliary form related data asynchronously.
   Future<ADDITIONAL_FORM_RELATED_DATA?> _performLoadAdditionalFormRelatedData(
-    ExecutionTrace executionTrace,
-  ) async {
+      ExecutionTrace executionTrace,) async {
     try {
       executionTrace.addControllableCall(
         codeId: "#091000",
@@ -1344,11 +1350,11 @@ abstract class BaseFormModel<
       _formKeyPatchValue(newCurrentValue: _formModelStructure._currentFormData);
       final fallbackState = switch (activityType) {
         FormActivityType.startCreatingOrEditing =>
-          FormDataStateFatalError(errorInfo: errorInfo),
+            FormDataStateFatalError(errorInfo: errorInfo),
         FormActivityType.updateFromFormView =>
-          FormDataStateLoadedFresh(transientErrorInfo: errorInfo),
+            FormDataStateLoadedFresh(transientErrorInfo: errorInfo),
         FormActivityType.patchFormFields =>
-          FormDataStateLoadedFresh(transientErrorInfo: errorInfo),
+            FormDataStateLoadedFresh(transientErrorInfo: errorInfo),
       };
 
       _formModelStructure._setFormDataState(
@@ -1365,20 +1371,21 @@ abstract class BaseFormModel<
     required String optPropName,
   }) {
     OptFormPropModel? optProp =
-        _formModelStructure._getOptFormProp(optPropName);
+    _formModelStructure._getOptFormProp(optPropName);
     if (optProp == null) {
       throw "The '$optPropName' is not $OptFormPropModel";
     }
     String message =
-        "The ${getClassName(this)}.$methodName() method must return a non-null $OptValueWrap for the optPropName '$optPropName'. ";
+        "The ${getClassName(
+        this)}.$methodName() method must return a non-null $OptValueWrap for the optPropName '$optPropName'. ";
     if (optProp.selectionMode == OptSelectionMode.single) {
       message += "$OptValueWrap.single(null) or $OptValueWrap.single(value). ";
     } else {
       message +=
-          "$OptValueWrap.multi([null]) or $OptValueWrap.multi([value]). ";
+      "$OptValueWrap.multi([null]) or $OptValueWrap.multi([value]). ";
     }
     message +=
-        "And return null for not $OptFormPropModel. See the specification of this method for more information.";
+    "And return null for not $OptFormPropModel. See the specification of this method for more information.";
   }
 
   /// Throws an error if the provided property name does not correspond to a plain property.
@@ -1389,9 +1396,10 @@ abstract class BaseFormModel<
     if (_formModelStructure._isOptFormProp(propName)) {
       throw DevError(
         errorMessage:
-            '$propName is not a ${getTypeNameWithoutGenerics(PlainFormPropModel)}',
+        '$propName is not a ${getTypeNameWithoutGenerics(PlainFormPropModel)}',
         errorDetails: [
-          "See ${getClassNameWithoutGenerics(this)}.${getClassNameWithoutGenerics(formErrorMethod)}() method."
+          "See ${getClassNameWithoutGenerics(
+              this)}.${getClassNameWithoutGenerics(formErrorMethod)}() method."
         ],
       );
     }
@@ -1513,7 +1521,7 @@ abstract class BaseFormModel<
   /// Checks whether the FormModel debug inspector dialog can be opened.
   @_PrecheckMethod()
   Actionable<ShowFormModelInspectorPrecheck>
-      checkBeforeShowFormModelInspector() {
+  checkBeforeShowFormModelInspector() {
     ILoggedInUser? loggedInUser = FlutterArtist.loggedInUser;
     return ShowFormModelInspectorPrecheckUtils
         .checkBeforeShowFormModelInspector(
@@ -1531,12 +1539,12 @@ abstract class BaseFormModel<
   /// if the precheck fails and [showErrorSnackBar] is `true`.
   @_RootMethodAnnotation()
   Future<Actionable<ShowFormModelInspectorPrecheck>>
-      showDebugFormModelInspector({
+  showDebugFormModelInspector({
     String locationInfo = '',
     bool showErrorSnackBar = true,
   }) async {
     final Actionable<ShowFormModelInspectorPrecheck> actionable =
-        checkBeforeShowFormModelInspector();
+    checkBeforeShowFormModelInspector();
 
     if (!actionable.yes) {
       if (showErrorSnackBar) {

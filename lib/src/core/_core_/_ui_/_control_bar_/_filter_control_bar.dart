@@ -94,7 +94,7 @@ class _FilterControlBarState extends _BaseControlBarState<
       case FilterControlBarItemType.debugFilterModel:
         if (!widget.config.allowDebugFilterModelInspectorButton) return null;
         final actionable =
-            widget.filterModel.checkBeforeShowFilterModelInspector();
+        widget.filterModel.checkBeforeShowFilterModelInspector();
         return ControlBarHelper.buildControlBarButton(
           context,
           style: widget.style,
@@ -103,8 +103,8 @@ class _FilterControlBarState extends _BaseControlBarState<
           onAction: false,
           onPressed: actionable.yes
               ? () async {
-                  await widget.filterModel.showDebugFilterModelInspector();
-                }
+            await widget.filterModel.showDebugFilterModelInspector();
+          }
               : null,
         );
       default:
@@ -127,8 +127,9 @@ class _FilterControlBarState extends _BaseControlBarState<
       getClassNameWithoutGenerics(widget.filterModel);
 
   @override
-  void addWidgetState({required bool isVisible}) => widget.filterModel.ui
-      ._addControlBarWidgetState(widgetState: this, isVisible: isVisible);
+  void addWidgetState({required bool isVisible}) =>
+      widget.filterModel.ui
+          ._addControlBarWidgetState(widgetState: this, isVisible: isVisible);
 
   @override
   void removeWidgetState() =>

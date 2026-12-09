@@ -7,8 +7,7 @@ class FaDefaultWorkspaceSwitcherUiBlueprint
   const FaDefaultWorkspaceSwitcherUiBlueprint();
 
   @override
-  Widget buildFolderTile(
-    BuildContext context, {
+  Widget buildFolderTile(BuildContext context, {
     required int pinnedCount,
     required bool isSelected,
     required VoidCallback onActivate,
@@ -21,8 +20,7 @@ class FaDefaultWorkspaceSwitcherUiBlueprint
   }
 
   @override
-  Widget buildCommonTile(
-    BuildContext context, {
+  Widget buildCommonTile(BuildContext context, {
     required CatalogItem item,
     required int index,
     required bool isSelected,

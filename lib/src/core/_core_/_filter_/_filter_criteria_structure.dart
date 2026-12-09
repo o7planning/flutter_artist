@@ -9,7 +9,8 @@ class FilterCriteriaStructure {
     this.optCriterionDefs = const [],
   });
 
-  List<OptFilterCriterionDef> get allRootOptCriterionDefs => [
+  List<OptFilterCriterionDef> get allRootOptCriterionDefs =>
+      [
         ...optCriterionDefs,
       ];
 

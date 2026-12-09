@@ -21,9 +21,9 @@ part of '../core.dart';
 /// ```
 ///
 abstract class SingleItemBlock<
-        ID extends Comparable, //
-        ITEM_DETAIL extends Identifiable<ID>,
-        FILTER_CRITERIA extends FilterCriteria > //
+ID extends Comparable, //
+ITEM_DETAIL extends Identifiable<ID>,
+FILTER_CRITERIA extends FilterCriteria> //
     extends Block<
         ID, //
         ITEM_DETAIL,

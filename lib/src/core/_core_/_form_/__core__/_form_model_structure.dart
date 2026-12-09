@@ -109,7 +109,8 @@ class FormModelStructure {
   FormModelStructure({
     required List<PlainFormPropDef> plainPropDefs,
     List<OptFormPropDef> optPropDefs = const [],
-  })  : __plainPropDefs = [...plainPropDefs],
+  })
+      : __plainPropDefs = [...plainPropDefs],
         __rootOptPropDefs = [...optPropDefs] {
     // Initialize plain property definitions
     for (PlainFormPropDef plainPropDef in plainPropDefs) {
@@ -262,7 +263,8 @@ class FormModelStructure {
         final String validKeys = _allPropModelByPatchNameMap.keys.join(', ');
         throw DevError(
           errorMessage:
-              "Unknown patchPropName '$patchPropName' in ${getClassNameWithoutGenerics(formModel)}. "
+          "Unknown patchPropName '$patchPropName' in ${getClassNameWithoutGenerics(
+              formModel)}. "
               "Valid patch property names are: [$validKeys].",
         );
       }
@@ -685,7 +687,7 @@ class FormModelStructure {
   /// Retrieves the raw data inside the extra data (`XData`) of a managed-option property.
   dynamic _getCurrentManagedOptPropData({required String propName}) {
     XData? managedOptPropXData =
-        _getCurrentManagedOptPropXData(propName: propName);
+    _getCurrentManagedOptPropXData(propName: propName);
     return managedOptPropXData?.data;
   }
 
@@ -806,7 +808,8 @@ class FormModelStructure {
       if (prop == null) {
         print("""\n
             ****************************************************************************************************
-            *** WARNING ***: You should declare prop '$propName' explicitly in ${getClassName(formModel)}.
+            *** WARNING ***: You should declare prop '$propName' explicitly in ${getClassName(
+            formModel)}.
             ****************************************************************************************************
             """);
         //
@@ -883,7 +886,7 @@ class FormModelStructure {
     } else {
       throw AppError(
         errorMessage:
-            'Invalid Prop "$managedOptPropName", it must be $ManagedOptFormPropModel',
+        'Invalid Prop "$managedOptPropName", it must be $ManagedOptFormPropModel',
       );
     }
   }

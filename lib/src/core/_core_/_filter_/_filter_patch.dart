@@ -20,10 +20,8 @@ abstract class FilterPatch extends Equatable {
   }
 
   /// Registers a raw [XVal] entry for [patchTildeCriterionName].
-  void setXVal<T>(
-    String patchTildeCriterionName,
-    XVal<T> xVal,
-  ) {
+  void setXVal<T>(String patchTildeCriterionName,
+      XVal<T> xVal,) {
     _validatePatchTildeCriterionName(patchTildeCriterionName);
     _allXVals[patchTildeCriterionName] = XVal<Object?>(
       use: xVal.use,
@@ -32,10 +30,8 @@ abstract class FilterPatch extends Equatable {
   }
 
   /// Marks [patchTildeCriterionName] to be patched with [value] (including `null`).
-  void setTildeCriterionValue<T>(
-    String patchTildeCriterionName,
-    T? value,
-  ) {
+  void setTildeCriterionValue<T>(String patchTildeCriterionName,
+      T? value,) {
     setXVal<T>(patchTildeCriterionName, XVal<T>.set(value));
   }
 
@@ -95,7 +91,8 @@ abstract class FilterPatch extends Equatable {
   }
 
   @override
-  List<Object?> get props => [
+  List<Object?> get props =>
+      [
         for (final entry in _allXVals.entries)
           (entry.key, entry.value.use, entry.value.value),
       ];
@@ -113,7 +110,8 @@ class MapFilterPatch extends FilterPatch {
   /// Creates a [MapFilterPatch] from plain key-value pairs.
   /// Every entry in [values] will be applied (including `null` values).
   factory MapFilterPatch.fromValues(Map<String, Object?> values) {
-    return MapFilterPatch()..setValues(values);
+    return MapFilterPatch()
+      ..setValues(values);
   }
 
   /// Creates a [MapFilterPatch] from explicit [XVal] entries.

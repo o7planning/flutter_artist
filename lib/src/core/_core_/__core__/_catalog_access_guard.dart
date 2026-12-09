@@ -89,7 +89,9 @@ class CatalogAccessGuard extends FaRouteGuard {
 
   String _normalizePath(String rawPath) {
     if (rawPath.isEmpty) return '';
-    final String parsedPath = Uri.parse(rawPath).path;
+    final String parsedPath = Uri
+        .parse(rawPath)
+        .path;
     if (parsedPath.length > 1 && parsedPath.endsWith('/')) {
       return parsedPath.substring(0, parsedPath.length - 1);
     }
@@ -98,7 +100,7 @@ class CatalogAccessGuard extends FaRouteGuard {
 
   void _notifyDenied(String targetPath, FaRouteState state) {
     final ExecutionTrace executionTrace =
-        FlutterArtist.codeFlowLogger._addMethodCall(
+    FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,
       methodName: 'canActivate',
       parameters: {

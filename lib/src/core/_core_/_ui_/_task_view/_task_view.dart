@@ -1,10 +1,10 @@
 part of '../../core.dart';
 
 abstract class TaskView<
-    TASK extends Task<
-        TaskInitData, //
-        TaskResultData,
-        FormOutput>> extends StatelessWidget {
+TASK extends Task<
+    TaskInitData, //
+    TaskResultData,
+    FormOutput>> extends StatelessWidget {
   final TASK task;
   final TaskViewConfig config;
 

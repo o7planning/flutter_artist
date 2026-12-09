@@ -40,6 +40,7 @@ class LovColumn<ITEM> {
     this.flex = 1,
     this.alignment = Alignment.centerLeft,
     this.headerStyle,
-  })  : valueGetter = null,
+  })
+      : valueGetter = null,
         cellStyle = null;
 }

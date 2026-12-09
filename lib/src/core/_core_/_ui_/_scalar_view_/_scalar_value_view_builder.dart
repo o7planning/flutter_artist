@@ -95,8 +95,7 @@ class _ScalarValueViewBuilderState
 
   @override
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-    BuildContext context,
-  ) {
+      BuildContext context,) {
     return [
       QuickSuggestionBarUtils.createScalarErrorButton(
         context,

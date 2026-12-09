@@ -16,19 +16,20 @@ class RecentModulesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     List<FeatureModule> recentModules =
-        FlutterArtist.userWorkspace.getRecentModules(visibleOnly: true);
+    FlutterArtist.userWorkspace.getRecentModules(visibleOnly: true);
 
     return Center(
       child: Wrap(
         children: recentModules
             .map(
-              (module) => ElevatedButton(
+              (module) =>
+              ElevatedButton(
                 onPressed: () {
                   controller.showDebugInternalEventGraph(module: module);
                 },
                 child: Text(module.name),
               ),
-            )
+        )
             .toList(),
       ),
     );

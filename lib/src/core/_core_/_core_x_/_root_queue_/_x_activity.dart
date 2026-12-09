@@ -28,7 +28,8 @@ abstract class XActivity extends XRootQueueItem {
   XActivity({
     required this.activity,
     required this.xActivityType,
-  })  : xModuleId = __xModuleSequence++,
+  })
+      : xModuleId = __xModuleSequence++,
         xActivityId = __xActivitySequence++ {
     // 1. Build and bind active runtime Tasks
     for (final Task task in activity.tasks) {
@@ -136,7 +137,8 @@ abstract class XActivity extends XRootQueueItem {
       }
     }
     PrintUtils.debug(debug,
-        "\nACTIVITY EXECUTION UNIT (Step $_executionUnitStep) >>> ${getClassNameWithoutGenerics(this)}.getNextExecutionUnit()...");
+        "\nACTIVITY EXECUTION UNIT (Step $_executionUnitStep) >>> ${getClassNameWithoutGenerics(
+            this)}.getNextExecutionUnit()...");
 
     // Priority 1: Check atomic standalone Tasks
     for (final xTask in allXTasks) {

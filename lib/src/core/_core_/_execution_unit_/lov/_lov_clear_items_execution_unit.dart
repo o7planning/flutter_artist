@@ -2,8 +2,8 @@ part of '../../core.dart';
 
 @_ExecutionUnitClassAnnotation()
 class _LovClearItemsExecutionUnit<
-    ID extends Comparable, //
-    ITEM extends Identifiable<ID>> extends _ShelfMemberExecutionUnit {
+ID extends Comparable, //
+ITEM extends Identifiable<ID>> extends _ShelfMemberExecutionUnit {
   final XLovModel<ID, ITEM> xLovModel;
 
   @override
@@ -13,9 +13,9 @@ class _LovClearItemsExecutionUnit<
     required this.xLovModel,
     required this.executionIntent,
   }) : super(
-          executionUnitType: ExecutionUnitType.lovClear,
-          executionIntent: executionIntent,
-        );
+    executionUnitType: ExecutionUnitType.lovClear,
+    executionIntent: executionIntent,
+  );
 
   @override
   XShelf get xShelf => xLovModel.xShelf;

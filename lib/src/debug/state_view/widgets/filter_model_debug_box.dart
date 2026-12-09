@@ -31,34 +31,36 @@ class FilterModelDebugBox extends BaseDebugBox {
       IconLabelText(
         label: "Bound Targets: ",
         text:
-            "$totalTargets (${blocks.length} Block, ${scalars.length} Scalar)",
+        "$totalTargets (${blocks.length} Block, ${scalars.length} Scalar)",
         labelStyle: DebugStyleUtils.getLabelStyle0(context),
         textStyle: DebugStyleUtils.getTextStyle0(context),
       ),
       if (totalTargets > 0) const Divider(height: 6),
       ...blocks.map(
-        (block) => _FilterTargetSyncRow(
-          target: block,
-          targetKind: "Block",
-          targetName: block.name,
-          appliedCriteria: block.filterCriteria,
-          latestCriteria: latestCriteria,
-          onInspectCriteria: block.filterCriteria == null
-              ? null
-              : () => block.showDebugFilterCriteriaInspector(),
-        ),
+            (block) =>
+            _FilterTargetSyncRow(
+              target: block,
+              targetKind: "Block",
+              targetName: block.name,
+              appliedCriteria: block.filterCriteria,
+              latestCriteria: latestCriteria,
+              onInspectCriteria: block.filterCriteria == null
+                  ? null
+                  : () => block.showDebugFilterCriteriaInspector(),
+            ),
       ),
       ...scalars.map(
-        (scalar) => _FilterTargetSyncRow(
-          target: scalar,
-          targetKind: "Scalar",
-          targetName: scalar.name,
-          appliedCriteria: scalar.filterCriteria,
-          latestCriteria: latestCriteria,
-          onInspectCriteria: scalar.filterCriteria == null
-              ? null
-              : () => scalar.showDebugFilterCriteriaInspector(),
-        ),
+            (scalar) =>
+            _FilterTargetSyncRow(
+              target: scalar,
+              targetKind: "Scalar",
+              targetName: scalar.name,
+              appliedCriteria: scalar.filterCriteria,
+              latestCriteria: latestCriteria,
+              onInspectCriteria: scalar.filterCriteria == null
+                  ? null
+                  : () => scalar.showDebugFilterCriteriaInspector(),
+            ),
       ),
     ];
   }
@@ -126,7 +128,10 @@ class _FilterTargetSyncRow extends StatelessWidget {
           child: SimpleSmallIconButton(
             iconData: Icons.open_in_new,
             iconSize: 14,
-            iconColor: Theme.of(context).colorScheme.primary,
+            iconColor: Theme
+                .of(context)
+                .colorScheme
+                .primary,
             onPressed: () {
               DebugStateDialog.show(
                 context: context,

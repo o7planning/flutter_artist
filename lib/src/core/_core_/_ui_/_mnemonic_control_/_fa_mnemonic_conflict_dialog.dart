@@ -19,9 +19,9 @@ class _FaMnemonicConflictDialog extends StatefulWidget {
     // Resolve labels eagerly here (outside any build phase) so widget build()
     // never invokes context.visitChildElements().
     final List<({FaMnemonicEntry entry, String label})> resolvedChoices =
-        candidates
-            .map((FaMnemonicEntry e) => (entry: e, label: e.label))
-            .toList(growable: false);
+    candidates
+        .map((FaMnemonicEntry e) => (entry: e, label: e.label))
+        .toList(growable: false);
 
     return showDialog<FaMnemonicEntry>(
       context: context,
@@ -118,12 +118,14 @@ class _FaMnemonicConflictDialogState extends State<_FaMnemonicConflictDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final ColorScheme colorScheme = Theme
+        .of(context)
+        .colorScheme;
     final String shortcutLabel = MnemonicControlShortcut(
       mnemonicKey: widget.mnemonicKey,
     ).shortcutLabel;
     final int visibleCount =
-        widget.choices.length > 9 ? 9 : widget.choices.length;
+    widget.choices.length > 9 ? 9 : widget.choices.length;
 
     return Focus(
       focusNode: _dialogFocusNode,
@@ -147,9 +149,13 @@ class _FaMnemonicConflictDialogState extends State<_FaMnemonicConflictDialog> {
             Expanded(
               child: Text(
                 'Multiple Actions ($shortcutLabel)',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                style: Theme
+                    .of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
@@ -164,9 +170,13 @@ class _FaMnemonicConflictDialogState extends State<_FaMnemonicConflictDialog> {
                 padding: const EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(
                   'Press 1–$visibleCount to run, or Esc to cancel:',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                  style: Theme
+                      .of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               for (int i = 0; i < visibleCount; i++)
@@ -210,7 +220,10 @@ class _FaMnemonicConflictDialogState extends State<_FaMnemonicConflictDialog> {
                           Expanded(
                             child: Text(
                               widget.choices[i].label,
-                              style: Theme.of(context).textTheme.bodyMedium,
+                              style: Theme
+                                  .of(context)
+                                  .textTheme
+                                  .bodyMedium,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),

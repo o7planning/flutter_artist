@@ -63,8 +63,8 @@ class _LogEntryInfoViewState extends State<LogEntryInfoView> {
     final bool effectiveShowDetails = hasDetails && hasStackTrace
         ? _showDetailsTab
         : hasDetails
-            ? true
-            : false;
+        ? true
+        : false;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.start,

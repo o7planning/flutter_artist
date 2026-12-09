@@ -187,10 +187,8 @@ class _GlobalFocusGuard {
 
   // ***************************************************************************
 
-  static bool _isLaunchpadShortcut(
-    KeyDownEvent event,
-    HardwareKeyboard keyboard,
-  ) {
+  static bool _isLaunchpadShortcut(KeyDownEvent event,
+      HardwareKeyboard keyboard,) {
     if (event.logicalKey == LogicalKeyboardKey.f2 &&
         !keyboard.isControlPressed &&
         !keyboard.isAltPressed &&
@@ -461,9 +459,9 @@ class _GlobalFocusGuard {
       if (activeRegion != null) {
         _lastValidRegion = activeRegion;
         _lastLeafFocusNode =
-            (primary != null && primary != activeRegion.focusNode)
-                ? primary
-                : null;
+        (primary != null && primary != activeRegion.focusNode)
+            ? primary
+            : null;
         _lastLeafOrdinalIndex = _resolveOrdinalIndex(
           focusableRegionState: activeRegion,
           targetFocusNode: primary,
@@ -528,7 +526,7 @@ class _GlobalFocusGuard {
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (explicitRegion != null) {
         final _FocusableViewRegionState? targetState =
-            _RegionDispatcher.findEligibleRegion(explicitRegion);
+        _RegionDispatcher.findEligibleRegion(explicitRegion);
         if (targetState != null) {
           targetState.requestRegionFocus();
         }
@@ -556,7 +554,7 @@ class _GlobalFocusGuard {
       return null;
     }
     final List<FocusNode> nodes =
-        focusableRegionState.getStableDescendantNodes();
+    focusableRegionState.getStableDescendantNodes();
     final int idx = nodes.indexOf(targetFocusNode);
     return idx >= 0 ? idx : null;
   }

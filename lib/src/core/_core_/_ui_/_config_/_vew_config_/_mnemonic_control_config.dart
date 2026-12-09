@@ -27,9 +27,9 @@ class MnemonicControlConfig extends ViewConfig {
     this.actionLabel,
     this.autoTooltip = false,
   }) : super(
-          mouseFocusPolicy: ViewMouseFocusPolicy.strictNavigationOnly,
-          enableKeyboardNavigation: false,
-          quickSuggestionMode: QuickSuggestionMode.none,
-          focusIndicatorConfig: null,
-        );
+    mouseFocusPolicy: ViewMouseFocusPolicy.strictNavigationOnly,
+    enableKeyboardNavigation: false,
+    quickSuggestionMode: QuickSuggestionMode.none,
+    focusIndicatorConfig: null,
+  );
 }

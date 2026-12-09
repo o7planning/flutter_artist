@@ -182,7 +182,8 @@ class _MnemonicControlBuilderState
         assert(() {
           DebugPrinter.printDebug(
             DebugCat.viewFocus,
-            'MnemonicControl(${widget.mnemonicKey}) detected an existing descendant '
+            'MnemonicControl(${widget
+                .mnemonicKey}) detected an existing descendant '
                 'Tooltip widget. Suppressing outer MnemonicControl tooltip to avoid '
                 'overlapping tooltips. Move the tooltip text to `MnemonicControl(tooltip: ...)` '
                 'if you want the shortcut suffix appended automatically.',
@@ -217,7 +218,9 @@ class _MnemonicControlBuilderState
 
     if (widget.config.autoTooltip) {
       final String? baseLabel =
-      (widget.config.actionLabel?.trim().isNotEmpty ?? false)
+      (widget.config.actionLabel
+          ?.trim()
+          .isNotEmpty ?? false)
           ? widget.config.actionLabel!.trim()
           : _cachedAutoTooltipLabel;
       if (baseLabel != null && baseLabel.isNotEmpty) {
@@ -249,7 +252,8 @@ class _MnemonicControlBuilderState
 
   @override
   String getUnitName() {
-    return "mnemonic:${MnemonicControlShortcut.normalizeKey(widget.mnemonicKey)}";
+    return "mnemonic:${MnemonicControlShortcut.normalizeKey(
+        widget.mnemonicKey)}";
   }
 
   @override
@@ -275,7 +279,8 @@ class _MnemonicControlBuilderState
 
   @override
   String getDebugLabel() {
-    return "MnemonicControl(${MnemonicControlShortcut.normalizeKey(widget.mnemonicKey)})";
+    return "MnemonicControl(${MnemonicControlShortcut.normalizeKey(
+        widget.mnemonicKey)})";
   }
 
   @override
@@ -285,8 +290,7 @@ class _MnemonicControlBuilderState
 
   @override
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-      BuildContext context,
-      ) {
+      BuildContext context,) {
     return const <_QuickSuggestionButton>[];
   }
 
@@ -427,13 +431,17 @@ class _MnemonicControlBuilderState
     void findLabel(Element element) {
       if (textLabel != null) return;
       final Widget w = element.widget;
-      if (w is Text && (w.data ?? '').trim().isNotEmpty) {
+      if (w is Text && (w.data ?? '')
+          .trim()
+          .isNotEmpty) {
         textLabel = w.data!.trim();
         return;
       }
       if (tooltipLabel == null &&
           w is Tooltip &&
-          (w.message ?? '').trim().isNotEmpty) {
+          (w.message ?? '')
+              .trim()
+              .isNotEmpty) {
         tooltipLabel = w.message!.trim();
       }
       element.visitChildren(findLabel);
@@ -477,7 +485,9 @@ class _MnemonicControlBuilderState
   void _unregisterCurrent() {
     if (!_isRegistered && _registeredKey == null) return;
     final String? keyToRemove = _registeredKey ?? widget.mnemonicKey;
-    if (keyToRemove != null && keyToRemove.trim().isNotEmpty) {
+    if (keyToRemove != null && keyToRemove
+        .trim()
+        .isNotEmpty) {
       _effectiveRegistry.unregister(mnemonicKey: keyToRemove, owner: this);
     }
     _isRegistered = false;
@@ -631,7 +641,9 @@ class _MnemonicControlBuilderState
       );
     }
 
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final ColorScheme colorScheme = Theme
+        .of(context)
+        .colorScheme;
     final bool isConflictTarget = _conflictChoiceIndex != null;
     final bool showPeekOverlay =
         normalizedKey.isNotEmpty && (_showPulseHighlight || isConflictTarget);
@@ -656,7 +668,8 @@ class _MnemonicControlBuilderState
           ? colorScheme.primary.withValues(alpha: 0.85)
           : colorScheme.outlineVariant;
       final Color tintColor = isHighlighted
-          ? colorScheme.primary.withValues(alpha: isConflictTarget ? 0.12 : 0.08)
+          ? colorScheme.primary.withValues(
+          alpha: isConflictTarget ? 0.12 : 0.08)
           : Colors.transparent;
 
       final Widget highlightBorder = DecoratedBox(

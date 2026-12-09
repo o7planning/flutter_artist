@@ -83,8 +83,7 @@ class _StorageSectionViewBuilderState
 
   @override
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-    BuildContext context,
-  ) {
+      BuildContext context,) {
     return [];
   }
 

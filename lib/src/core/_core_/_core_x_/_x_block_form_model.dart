@@ -1,8 +1,8 @@
 part of '../core.dart';
 
 class XBlockFormModel<
-    ID extends Comparable, //
-    ITEM_DETAIL extends Identifiable<ID>> {
+ID extends Comparable, //
+ITEM_DETAIL extends Identifiable<ID>> {
   XShelf get xShelf => xBlockCurrentItemModel.xBlock.xShelf;
 
   final BlockFormModel<
@@ -88,11 +88,11 @@ class XBlockFormModel<
   // ***************************************************************************
 
   FormModelPatchFormFieldsIntent
-      _createAndSetFormModelExecutionIntentPatchFormFields({
+  _createAndSetFormModelExecutionIntentPatchFormFields({
     required FormPatch formPatch,
   }) {
     final executionIntent =
-        FormModelPatchFormFieldsIntent(formPatch: formPatch);
+    FormModelPatchFormFieldsIntent(formPatch: formPatch);
     _executionIntent = executionIntent;
     return executionIntent;
   }

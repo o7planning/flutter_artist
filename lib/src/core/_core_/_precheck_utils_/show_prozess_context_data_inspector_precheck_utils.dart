@@ -6,7 +6,7 @@ class ShowProzessContextDataInspectorPrecheckUtils {
   /// Evaluates whether the current session and [hasContextData] permit opening
   /// the ProzessContextData debug inspector dialog.
   static Actionable<ShowProzessContextDataInspectorPrecheck>
-      checkBeforeShowContextDataInspector({
+  checkBeforeShowContextDataInspector({
     required bool hasContextData,
     required ILoggedInUser? loggedInUser,
   }) {

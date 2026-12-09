@@ -8,7 +8,7 @@ import 'package:flutter_artist_core/flutter_artist_core.dart';
 import 'package:flutter_artist_router/flutter_artist_router.dart';
 
 import '../core.dart';
- 
+
 
 part '_workspace_switcher_/_slots.dart';
 

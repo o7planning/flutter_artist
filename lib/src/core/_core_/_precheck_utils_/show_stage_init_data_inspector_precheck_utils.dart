@@ -6,7 +6,7 @@ class ShowStageInitDataInspectorPrecheckUtils {
   /// Evaluates whether the stage route status, [hasInitData], and user session
   /// permit opening the StageInitData debug inspector dialog.
   static Actionable<ShowStageInitDataInspectorPrecheck>
-      checkBeforeShowInitDataInspector({
+  checkBeforeShowInitDataInspector({
     required StageRouteStatus stageRouteStatus,
     required bool hasInitData,
     required ILoggedInUser? loggedInUser,

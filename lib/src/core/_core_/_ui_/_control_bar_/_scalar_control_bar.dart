@@ -55,7 +55,6 @@ class _ScalarControlBarState extends _BaseControlBarState<
   }
 
 
-
   @override
   Scalar? get featureModel => widget.scalar;
 

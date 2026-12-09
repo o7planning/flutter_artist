@@ -7,7 +7,7 @@ class QuickLauncherDialog extends StatefulWidget {
   final List<QuickLauncherItem> items;
 
   static const FaDefaultQuickLauncherUiBlueprint _defaultBlueprint =
-      FaDefaultQuickLauncherUiBlueprint();
+  FaDefaultQuickLauncherUiBlueprint();
 
   const QuickLauncherDialog({
     super.key,
@@ -16,14 +16,16 @@ class QuickLauncherDialog extends StatefulWidget {
 
   FaQuickLauncherUiBlueprint get _effectiveBlueprint =>
       FlutterArtist.appConfig.uiAdapter?.quickLauncherUiBlueprint ??
-      _defaultBlueprint;
+          _defaultBlueprint;
 
   /// Displays the floating launcher dialog centered on screen.
   static Future<void> show({
     required BuildContext context,
     required List<QuickLauncherItem> items,
   }) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final ColorScheme colorScheme = Theme
+        .of(context)
+        .colorScheme;
     return showDialog<void>(
       context: context,
       barrierDismissible: true,
@@ -207,8 +209,7 @@ class _QuickLauncherDialogState extends State<QuickLauncherDialog> {
     return KeyEventResult.ignored;
   }
 
-  Widget _buildTileForIndex(
-    BuildContext context, {
+  Widget _buildTileForIndex(BuildContext context, {
     required int index,
     required double tileWidth,
     required double tileHeight,
@@ -230,16 +231,16 @@ class _QuickLauncherDialogState extends State<QuickLauncherDialog> {
     void handleTap() => _triggerItem(index);
 
     return widget._effectiveBlueprint.buildCommonTile(
-          context,
-          index: index,
-          item: item,
-          width: tileWidth,
-          height: tileHeight,
-          isCompact: isCompact,
-          isHighlighted: isHighlighted,
-          onHover: handleHover,
-          onTap: handleTap,
-        ) ??
+      context,
+      index: index,
+      item: item,
+      width: tileWidth,
+      height: tileHeight,
+      isCompact: isCompact,
+      isHighlighted: isHighlighted,
+      onHover: handleHover,
+      onTap: handleTap,
+    ) ??
         QuickLauncherDialog._defaultBlueprint.buildCommonTile(
           context,
           index: index,
@@ -278,11 +279,11 @@ class _QuickLauncherDialogState extends State<QuickLauncherDialog> {
     final double tileHeight = isCompact ? 48 : 54;
 
     final QuickLauncherItem? activeItem =
-        widget.items.isNotEmpty && _highlightedIndex < widget.items.length
-            ? widget.items[_highlightedIndex]
-            : null;
+    widget.items.isNotEmpty && _highlightedIndex < widget.items.length
+        ? widget.items[_highlightedIndex]
+        : null;
     final String activeCaption =
-        activeItem != null ? (activeItem.tooltip ?? activeItem.label) : '';
+    activeItem != null ? (activeItem.tooltip ?? activeItem.label) : '';
 
     return Focus(
       focusNode: _focusNode,

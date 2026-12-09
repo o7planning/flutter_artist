@@ -31,7 +31,7 @@ class FilterModelStructureCriteriaBaseView extends StatefulWidget {
 class FilterModelStructureCriteriaBaseViewState
     extends State<FilterModelStructureCriteriaBaseView> {
   final MultiSplitViewController _splitViewController =
-      MultiSplitViewController();
+  MultiSplitViewController();
   TreeViewController<dynamic, TreeNode<dynamic>>? _treeViewController;
   late TreeNode<dynamic> rootTreeNode;
   TreeNode<dynamic>? _currentNode;
@@ -67,7 +67,8 @@ class FilterModelStructureCriteriaBaseViewState
       parent: null,
     );
     _currentNode = filterModelNode;
-    rootTreeNode = TreeNode.root()..add(filterModelNode);
+    rootTreeNode = TreeNode.root()
+      ..add(filterModelNode);
     //
     FilterModelStructure structure = widget.filterModel.filterModelStructure;
     //
@@ -87,7 +88,9 @@ class FilterModelStructureCriteriaBaseViewState
   }
 
   Widget _buildRight() {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = Theme
+        .of(context)
+        .colorScheme;
 
     if (_currentNode == null) {
       return Center(
@@ -160,8 +163,7 @@ class FilterModelStructureCriteriaBaseViewState
           width: 15,
         ),
         onTreeReady: (
-          TreeViewController<dynamic, TreeNode<dynamic>> controller,
-        ) {
+            TreeViewController<dynamic, TreeNode<dynamic>> controller,) {
           _treeViewController = controller;
           controller.expandAllChildren(rootTreeNode);
         },
@@ -180,7 +182,8 @@ class FilterModelStructureCriteriaBaseViewState
           } else if (data is PlainFilterCriterionDef) {
             title = data.criterionBaseName;
             tooltip =
-                "${getClassNameWithoutGenerics(data)}<${data.dataType.toString()}>${data.criterionBaseName}";
+            "${getClassNameWithoutGenerics(data)}<${data.dataType
+                .toString()}>${data.criterionBaseName}";
             prefixIconData = FaIconConstants.plainPropOrCriterionIconData;
             //
             isOpt = false;
@@ -188,7 +191,8 @@ class FilterModelStructureCriteriaBaseViewState
           } else if (data is OptFilterCriterionDef) {
             title = data.criterionBaseName;
             tooltip =
-                "${getClassNameWithoutGenerics(data)}<${data.dataType.toString()}>${data.criterionBaseName}";
+            "${getClassNameWithoutGenerics(data)}<${data.dataType
+                .toString()}>${data.criterionBaseName}";
             prefixIconData = data is ManagedOptFilterCriterionDef
                 ? FaIconConstants.managedPropOrCriterionIconData
                 : Icons.manage_search;
@@ -267,10 +271,8 @@ class FilterModelStructureCriteriaBaseViewState
   }
 
   /// Recursively adds an option criterion definition node (ManagedOpt or LookupOpt).
-  void _addOptCriterionCascade(
-    TreeNode currentNode,
-    OptFilterCriterionDef optCriterion,
-  ) {
+  void _addOptCriterionCascade(TreeNode currentNode,
+      OptFilterCriterionDef optCriterion,) {
     final String keyPrefix = optCriterion is ManagedOptFilterCriterionDef
         ? "ManagedOptCriterion"
         : "LookupOptCriterion";
@@ -285,10 +287,8 @@ class FilterModelStructureCriteriaBaseViewState
     }
   }
 
-  void _addPlainCriterion(
-    TreeNode currentNode,
-    PlainFilterCriterionDef plainCriterion,
-  ) {
+  void _addPlainCriterion(TreeNode currentNode,
+      PlainFilterCriterionDef plainCriterion,) {
     TreeNode childNode = TreeNode(
       key: "PlainCriterion-${plainCriterion.criterionBaseName}",
       data: plainCriterion,

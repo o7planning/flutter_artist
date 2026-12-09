@@ -10,7 +10,7 @@ class BlockQueryStrategyResolver {
         ID, //
         Identifiable<ID>,
         Identifiable<ID>,
-        FilterCriteria >
+        FilterCriteria>
     block,
     required DebugBlockSyncSessionState<ID>? syncSessionState,
     required QueryHint queryHint,

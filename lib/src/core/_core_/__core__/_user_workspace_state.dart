@@ -192,18 +192,17 @@ class UserWorkspaceState extends ChangeNotifier {
   String toJsonString() => jsonEncode(toJson());
 
   /// Restores a [UserWorkspaceState] from a JSON map.
-  factory UserWorkspaceState.fromJson(
-    Map<String, dynamic> json, {
+  factory UserWorkspaceState.fromJson(Map<String, dynamic> json, {
     int maxRecentItems = 12,
   }) {
     final List<String> pinned =
-        (json['pinnedItemKeys'] as List<dynamic>? ?? const [])
-            .whereType<String>()
-            .toList();
+    (json['pinnedItemKeys'] as List<dynamic>? ?? const [])
+        .whereType<String>()
+        .toList();
     final List<String> recent =
-        (json['recentItemKeys'] as List<dynamic>? ?? const [])
-            .whereType<String>()
-            .toList();
+    (json['recentItemKeys'] as List<dynamic>? ?? const [])
+        .whereType<String>()
+        .toList();
     return UserWorkspaceState(
       maxRecentItems: maxRecentItems,
       initialPinnedItemKeys: pinned,
@@ -212,8 +211,7 @@ class UserWorkspaceState extends ChangeNotifier {
   }
 
   /// Restores a [UserWorkspaceState] from a raw JSON string.
-  factory UserWorkspaceState.fromJsonString(
-    String source, {
+  factory UserWorkspaceState.fromJsonString(String source, {
     int maxRecentItems = 12,
   }) {
     final dynamic decoded = jsonDecode(source);
@@ -235,12 +233,13 @@ extension UserWorkspaceStatePersistenceExt on UserWorkspaceState {
 
   /// Restores workspace state from [jsonString] and prunes any keys that are no
   /// longer valid in [catalog] (when provided).
-  static UserWorkspaceState restoreStateFromJson(
-    String? jsonString, {
+  static UserWorkspaceState restoreStateFromJson(String? jsonString, {
     AppCatalog? catalog,
     int maxRecentItems = 12,
   }) {
-    if (jsonString == null || jsonString.trim().isEmpty) {
+    if (jsonString == null || jsonString
+        .trim()
+        .isEmpty) {
       return UserWorkspaceState(maxRecentItems: maxRecentItems);
     }
     try {

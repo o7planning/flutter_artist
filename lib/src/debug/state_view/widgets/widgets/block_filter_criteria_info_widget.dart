@@ -16,17 +16,13 @@ class BlockFilterCriteriaInfoWidget extends BaseInfoWidget {
     required super.textStyle,
   });
 
-  bool _isLatest(
-    FilterCriteria? filterModelCriteria,
-    FilterCriteria? blockCriteria,
-  ) {
+  bool _isLatest(FilterCriteria? filterModelCriteria,
+      FilterCriteria? blockCriteria,) {
     return filterModelCriteria == blockCriteria;
   }
 
-  String _formatCriteriaStatus(
-    FilterCriteria? filterModelCriteria,
-    FilterCriteria? blockCriteria,
-  ) {
+  String _formatCriteriaStatus(FilterCriteria? filterModelCriteria,
+      FilterCriteria? blockCriteria,) {
     final bool isLatest = _isLatest(filterModelCriteria, blockCriteria);
     if (blockCriteria == null) {
       return isLatest ? "null (Latest)" : "null (Outdated)";
@@ -41,7 +37,7 @@ class BlockFilterCriteriaInfoWidget extends BaseInfoWidget {
         filterModel.committedFilterCriteria;
     final FilterCriteria? blockFilterCriteria = block.filterCriteria;
     final bool isLatest =
-        _isLatest(filterModelFilterCriteria, blockFilterCriteria);
+    _isLatest(filterModelFilterCriteria, blockFilterCriteria);
 
     final Color statusColor = isLatest
         ? context.faColors.action.ink.success
@@ -71,8 +67,8 @@ class BlockFilterCriteriaInfoWidget extends BaseInfoWidget {
             onPressed: blockFilterCriteria == null
                 ? null
                 : () {
-                    block.showDebugFilterCriteriaInspector();
-                  },
+              block.showDebugFilterCriteriaInspector();
+            },
           ),
         ),
       ],

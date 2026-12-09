@@ -98,8 +98,7 @@ class _TaskViewBuilderState extends _ContextProviderViewState<TaskViewBuilder> {
 
   @override
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-    BuildContext context,
-  ) {
+      BuildContext context,) {
     return [
       QuickSuggestionBarUtils.createTaskErrorButton(
         context,

@@ -74,7 +74,7 @@ abstract class _StorageCore extends _Core {
     if (creator == null) {
       throw DebugUtils.getFatalError(
           " - ERROR: '$shelfName' not found. You need to call:\n "
-          " FlutterArtist.storage.registerShelf(()=> $shelfName())");
+              " FlutterArtist.storage.registerShelf(()=> $shelfName())");
     }
     shelf = creator() as F;
     if (FlutterArtist._navigatorStated) {
@@ -160,17 +160,20 @@ abstract class _StorageCore extends _Core {
       switch (shelf.config.releasePolicy) {
         case ShelfReleasePolicy.retain:
           print(
-              "[FLUTTER_ARTIST] ---------> RETAIN_IN_MEMORY: ${getClassName(shelf)}");
+              "[FLUTTER_ARTIST] ---------> RETAIN_IN_MEMORY: ${getClassName(
+                  shelf)}");
           return;
         case ShelfReleasePolicy.unmount:
           print(
-              "[FLUTTER_ARTIST] ---------> MARK_TO_RELEASE_AND_PRUNE: ${getClassName(shelf)} - ${DateTime.now()}");
+              "[FLUTTER_ARTIST] ---------> MARK_TO_RELEASE_AND_PRUNE: ${getClassName(
+                  shelf)} - ${DateTime.now()}");
           shelf._markAsOrphaned(true);
           return;
       }
     } else {
       print(
-          "[FLUTTER_ARTIST] ---------> SET ORPHANED FALSE: ${getClassName(shelf)} - ${DateTime.now()}");
+          "[FLUTTER_ARTIST] ---------> SET ORPHANED FALSE: ${getClassName(
+              shelf)} - ${DateTime.now()}");
       shelf._markAsOrphaned(false);
     }
   }

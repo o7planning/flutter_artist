@@ -53,5 +53,6 @@ enum PrecheckCode {
   noActiveModule,
   noInitData,
   noResultData,
-  stageNotInActiveRoute, noData,
+  stageNotInActiveRoute,
+  noData,
 }

@@ -19,7 +19,7 @@ class _GarbageCollector {
       _checkToRemoveShelf(shelf);
     }
     for (final Activity activity
-        in FlutterArtist.storage.desk._activityMap.values.toList()) {
+    in FlutterArtist.storage.desk._activityMap.values.toList()) {
       _checkToRemoveActivity(activity);
     }
   }
@@ -33,17 +33,20 @@ class _GarbageCollector {
       switch (shelf.config.releasePolicy) {
         case ShelfReleasePolicy.retain:
           print(
-              "[FLUTTER_ARTIST] ---------> RETAIN_IN_MEMORY: ${getClassName(shelf)}");
+              "[FLUTTER_ARTIST] ---------> RETAIN_IN_MEMORY: ${getClassName(
+                  shelf)}");
           return;
         case ShelfReleasePolicy.unmount:
           print(
-              "[FLUTTER_ARTIST] ---------> MARK_TO_RELEASE_AND_PRUNE: ${getClassName(shelf)} - ${DateTime.now()}");
+              "[FLUTTER_ARTIST] ---------> MARK_TO_RELEASE_AND_PRUNE: ${getClassName(
+                  shelf)} - ${DateTime.now()}");
           shelf._markAsOrphaned(true);
           return;
       }
     } else {
       print(
-          "[FLUTTER_ARTIST] ---------> SET ORPHANED FALSE: ${getClassName(shelf)} - ${DateTime.now()}");
+          "[FLUTTER_ARTIST] ---------> SET ORPHANED FALSE: ${getClassName(
+              shelf)} - ${DateTime.now()}");
       shelf._markAsOrphaned(false);
     }
   }
@@ -57,17 +60,20 @@ class _GarbageCollector {
       switch (activity.config.releasePolicy) {
         case ActivityReleasePolicy.retain:
           print(
-              "[FLUTTER_ARTIST] ---------> RETAIN_IN_MEMORY: ${getClassName(activity)}");
+              "[FLUTTER_ARTIST] ---------> RETAIN_IN_MEMORY: ${getClassName(
+                  activity)}");
           return;
         case ActivityReleasePolicy.unmount:
           print(
-              "[FLUTTER_ARTIST] ---------> MARK_TO_RELEASE_AND_PRUNE: ${getClassName(activity)} - ${DateTime.now()}");
+              "[FLUTTER_ARTIST] ---------> MARK_TO_RELEASE_AND_PRUNE: ${getClassName(
+                  activity)} - ${DateTime.now()}");
           activity._markAsOrphaned(true);
           return;
       }
     } else {
       print(
-          "[FLUTTER_ARTIST] ---------> SET ORPHANED FALSE: ${getClassName(activity)} - ${DateTime.now()}");
+          "[FLUTTER_ARTIST] ---------> SET ORPHANED FALSE: ${getClassName(
+              activity)} - ${DateTime.now()}");
       activity._markAsOrphaned(false);
     }
   }
@@ -90,7 +96,9 @@ class _GarbageCollector {
       final DateTime? orphanedAt = shelf.orphanedAt;
       if (orphanedAt == null) continue;
 
-      if (now.difference(orphanedAt).inMilliseconds >= intervalMs) {
+      if (now
+          .difference(orphanedAt)
+          .inMilliseconds >= intervalMs) {
         final Shelf? removed = shelfMap.remove(key);
         if (removed != null) {
           FlutterArtist.userWorkspace._removeRecentModule(removed);
@@ -107,7 +115,9 @@ class _GarbageCollector {
       final DateTime? orphanedAt = activity.orphanedAt;
       if (orphanedAt == null) continue;
 
-      if (now.difference(orphanedAt).inMilliseconds >= intervalMs) {
+      if (now
+          .difference(orphanedAt)
+          .inMilliseconds >= intervalMs) {
         final Activity? removed = activityMap.remove(key);
         if (removed != null) {
           FlutterArtist.userWorkspace._removeRecentModule(removed);

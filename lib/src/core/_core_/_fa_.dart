@@ -217,7 +217,7 @@ class _FlutterArtist extends _Core {
     );
 
     final executionTrace =
-        FlutterArtist.codeFlowLogger._addStartup(ownerClassInstance: this);
+    FlutterArtist.codeFlowLogger._addStartup(ownerClassInstance: this);
     try {
       await __start(executionTrace: executionTrace);
       garbageScheduler.start();
@@ -277,7 +277,7 @@ class _FlutterArtist extends _Core {
       caller: globalsManager,
       methodName: "_init",
       suffixShortDesc:
-          "This method will read all the user data that was previously stored in <b>Local</b>.",
+      "This method will read all the user data that was previously stored in <b>Local</b>.",
       tipDocument: TipDocument.globalData,
     );
     await globalsManager._init(executionTrace);
@@ -347,7 +347,8 @@ class _FlutterArtist extends _Core {
     //
     if (__notificationService != null) {
       print(
-          "[FLUTTER_ARTIST] ${getClassNameWithoutGenerics(__notificationService)}.initialize()");
+          "[FLUTTER_ARTIST] ${getClassNameWithoutGenerics(
+              __notificationService)}.initialize()");
       __notificationService.initialize();
     }
   }
@@ -401,14 +402,15 @@ class _FlutterArtist extends _Core {
     _runWithOverlay(
       asyncFunction: () async {
         await Future.doWhile(
-          () => Future.delayed(
-            // Default?
-            const Duration(milliseconds: 0),
-          ).then(
-            (_) {
-              return __futureExecutionUnitList.isNotEmpty;
-            },
-          ),
+              () =>
+              Future.delayed(
+                // Default?
+                const Duration(milliseconds: 0),
+              ).then(
+                    (_) {
+                  return __futureExecutionUnitList.isNotEmpty;
+                },
+              ),
         );
       },
     );
@@ -470,7 +472,7 @@ class _FlutterArtist extends _Core {
 
   // 3. Module Structure Inspector
   Actionable<ShowDebugInspectorPrecheck>
-      checkBeforeShowDebugModuleStructureInspector() {
+  checkBeforeShowDebugModuleStructureInspector() {
     return checkBeforeShowDebugInspector(requiresRecentModule: true);
   }
 
@@ -480,7 +482,7 @@ class _FlutterArtist extends _Core {
 
   // 4. UI Context Inspector
   Actionable<ShowDebugInspectorPrecheck>
-      checkBeforeShowDebugUiContextInspector() {
+  checkBeforeShowDebugUiContextInspector() {
     return checkBeforeShowDebugInspector(requiresRecentModule: true);
   }
 
@@ -490,7 +492,7 @@ class _FlutterArtist extends _Core {
 
   // 5. Theme Inspector
   Actionable<ShowDebugInspectorPrecheck>
-      checkBeforeShowDebugFaThemeInspector() {
+  checkBeforeShowDebugFaThemeInspector() {
     return checkBeforeShowDebugInspector();
   }
 
@@ -504,7 +506,7 @@ class _FlutterArtist extends _Core {
 
   // 6. FaColors Inspector
   Actionable<ShowDebugInspectorPrecheck>
-      checkBeforeShowDebugFaColorsInspector() {
+  checkBeforeShowDebugFaColorsInspector() {
     return checkBeforeShowDebugInspector();
   }
 
@@ -514,7 +516,7 @@ class _FlutterArtist extends _Core {
 
   // 7. Network Inspector
   Actionable<ShowDebugInspectorPrecheck>
-      checkBeforeShowDebugNetworkInspector() {
+  checkBeforeShowDebugNetworkInspector() {
     return checkBeforeShowDebugInspector();
   }
 
@@ -669,7 +671,7 @@ class _FlutterArtist extends _Core {
   }
 
   Future<Actionable<ShowDebugInspectorPrecheck>>
-      showDebugModuleStructureInspector({
+  showDebugModuleStructureInspector({
     bool showErrorSnackBar = true,
   }) async {
     final actionable = checkBeforeShowDebugModuleStructureInspector();
@@ -717,7 +719,7 @@ class _FlutterArtist extends _Core {
   void internalNotifyLog() {
     Future.delayed(
       Duration.zero,
-      () {
+          () {
         for (ILogListener listener in [..._logListeners]) {
           if (listener is State) {
             State state = listener as State;

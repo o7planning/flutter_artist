@@ -40,12 +40,10 @@ abstract class ListLovView<ITEM extends Identifiable<Comparable>>
 
   /// Builds the inner visual content for a single [item] row.
   @protected
-  Widget buildItemContent(
-    BuildContext context,
-    ITEM item,
-    bool selected,
-    bool highlighted,
-  );
+  Widget buildItemContent(BuildContext context,
+      ITEM item,
+      bool selected,
+      bool highlighted,);
 
   @override
   Widget buildContent(BuildContext context) {
@@ -93,11 +91,12 @@ abstract class ListLovView<ITEM extends Identifiable<Comparable>>
         controller: scrollControllerOf(context),
         padding: listPadding,
         itemCount: items.length,
-        separatorBuilder: (_, __) => Divider(
-          height: 1,
-          thickness: 0.5,
-          color: context.faColors.divider.subtle,
-        ),
+        separatorBuilder: (_, __) =>
+            Divider(
+              height: 1,
+              thickness: 0.5,
+              color: context.faColors.divider.subtle,
+            ),
         itemBuilder: (BuildContext context, int index) {
           return _buildRow(context, items[index]);
         },
@@ -121,8 +120,8 @@ abstract class ListLovView<ITEM extends Identifiable<Comparable>>
     final Color rowColor = selected
         ? context.faColors.surface.item.selected
         : highlighted
-            ? context.faColors.surface.item.selected.withValues(alpha: 0.45)
-            : context.faColors.surface.item;
+        ? context.faColors.surface.item.selected.withValues(alpha: 0.45)
+        : context.faColors.surface.item;
 
     return Material(
       key: keyForItem(context, item),

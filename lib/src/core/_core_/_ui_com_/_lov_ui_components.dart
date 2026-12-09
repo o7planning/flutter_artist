@@ -14,7 +14,7 @@ class _LovUiComponents extends _UiComponents {
   final Map<_ContextProviderViewState, XState> __contentViewWidgetStates = {};
   final Map<_ContextProviderViewState, XState> __paginationWidgetStates = {};
   final Map<_ContextProviderViewState, XState> __selectedItemsBarWidgetStates =
-      {};
+  {};
 
   // ***************************************************************************
   // ***************************************************************************
@@ -33,7 +33,11 @@ class _LovUiComponents extends _UiComponents {
       ...__selectedItemsBarWidgetStates.keys,
     ];
     final Set<FaRouteData> faRoutes =
-        list.map((v) => v.faRoute).nonNulls.toList().toSet();
+    list
+        .map((v) => v.faRoute)
+        .nonNulls
+        .toList()
+        .toSet();
 
     if (lovModel.filterModel != null) {
       faRoutes.addAll(lovModel.filterModel!.ui.faRouteDatas);
@@ -108,7 +112,7 @@ class _LovUiComponents extends _UiComponents {
     // 4. Sort Panels (if any):
     if (lovModel.serverSideSortModel != null) {
       final bool has =
-          lovModel.serverSideSortModel!.ui.hasVisibleViewsWithContextKind(
+      lovModel.serverSideSortModel!.ui.hasVisibleViewsWithContextKind(
         contextKind: contextKind,
       );
       if (has) {
@@ -117,7 +121,7 @@ class _LovUiComponents extends _UiComponents {
     }
     if (lovModel.clientSideSortModel != null) {
       final bool has =
-          lovModel.clientSideSortModel!.ui.hasVisibleViewsWithContextKind(
+      lovModel.clientSideSortModel!.ui.hasVisibleViewsWithContextKind(
         contextKind: contextKind,
       );
       if (has) {
@@ -174,7 +178,7 @@ class _LovUiComponents extends _UiComponents {
     required ContextKind? contextKind,
   }) {
     for (final _ContextProviderViewState widgetState
-        in __paginationWidgetStates.keys) {
+    in __paginationWidgetStates.keys) {
       if (!widgetState.mounted) {
         continue;
       }
@@ -200,7 +204,7 @@ class _LovUiComponents extends _UiComponents {
     required ContextKind? contextKind,
   }) {
     for (final _ContextProviderViewState widgetState
-        in __selectedItemsBarWidgetStates.keys) {
+    in __selectedItemsBarWidgetStates.keys) {
       if (!widgetState.mounted) {
         continue;
       }
@@ -222,7 +226,7 @@ class _LovUiComponents extends _UiComponents {
   /// Rebuilds all mounted primary content views ([LovView], [LovViewBuilder]).
   void refreshContentViews({bool force = true}) {
     for (final _ContextProviderViewState widgetState
-        in __contentViewWidgetStates.keys) {
+    in __contentViewWidgetStates.keys) {
       if (widgetState.mounted) {
         print("~~~~~~~~~~~~~~~> Refresh: $widgetState");
         widgetState.refreshState(force: force);
@@ -233,7 +237,7 @@ class _LovUiComponents extends _UiComponents {
   /// Rebuilds active pagination controls bound to this LOV model.
   void refreshPaginationViews({bool force = false}) {
     for (final _ContextProviderViewState widgetState
-        in __paginationWidgetStates.keys) {
+    in __paginationWidgetStates.keys) {
       if (widgetState.mounted) {
         widgetState.refreshState(force: force);
       }
@@ -243,7 +247,7 @@ class _LovUiComponents extends _UiComponents {
   /// Rebuilds active [LovSelectedItemsBar] views bound to this LOV model.
   void refreshSelectedItemsBarViews({bool force = true}) {
     for (final _ContextProviderViewState widgetState
-        in __selectedItemsBarWidgetStates.keys) {
+    in __selectedItemsBarWidgetStates.keys) {
       if (widgetState.mounted) {
         widgetState.refreshState(force: force);
       }
@@ -278,8 +282,10 @@ class _LovUiComponents extends _UiComponents {
 
     __contentViewWidgetStates.update(
       widgetState,
-      (xState) => xState.._setShowing(isVisible),
-      ifAbsent: () => XState().._setShowing(isVisible),
+          (xState) => xState.._setShowing(isVisible),
+      ifAbsent: () =>
+      XState()
+        .._setShowing(isVisible),
     );
 
     final bool lovContextCurrent = hasLovContext();
@@ -308,8 +314,10 @@ class _LovUiComponents extends _UiComponents {
   }) {
     __paginationWidgetStates.update(
       widgetState,
-      (xState) => xState.._setShowing(isVisible),
-      ifAbsent: () => XState().._setShowing(isVisible),
+          (xState) => xState.._setShowing(isVisible),
+      ifAbsent: () =>
+      XState()
+        .._setShowing(isVisible),
     );
 
     if (isVisible) {
@@ -329,8 +337,10 @@ class _LovUiComponents extends _UiComponents {
   }) {
     __selectedItemsBarWidgetStates.update(
       widgetState,
-      (xState) => xState.._setShowing(isVisible),
-      ifAbsent: () => XState().._setShowing(isVisible),
+          (xState) => xState.._setShowing(isVisible),
+      ifAbsent: () =>
+      XState()
+        .._setShowing(isVisible),
     );
 
     if (isVisible) {
@@ -366,7 +376,7 @@ class _LovUiComponents extends _UiComponents {
   }
 
   Map<_ContextProviderViewState, XState>
-      _findMountedSelectedItemsBarWidgetStates({
+  _findMountedSelectedItemsBarWidgetStates({
     required bool activeOnly,
   }) {
     return ___findMountedWidgetStates(

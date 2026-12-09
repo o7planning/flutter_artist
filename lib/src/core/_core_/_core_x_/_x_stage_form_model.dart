@@ -1,11 +1,11 @@
 part of '../core.dart';
 
 class XStageFormModel<
-    STAGE_ENUM extends StageEnum,
-    INIT_DATA extends StageInitData,
-    RESULT_DATA extends StageResultData,
-    PROZESS_CONTEXT_DATA extends ProzessContextData,
-    FORM_OUTPUT extends FormOutput> {
+STAGE_ENUM extends StageEnum,
+INIT_DATA extends StageInitData,
+RESULT_DATA extends StageResultData,
+PROZESS_CONTEXT_DATA extends ProzessContextData,
+FORM_OUTPUT extends FormOutput> {
   XActivity get xActivity => xStage.xProzess.xActivity;
 
   final StageFormModel<
@@ -80,11 +80,11 @@ class XStageFormModel<
   // ***************************************************************************
 
   FormModelPatchFormFieldsIntent
-      _createAndSetFormModelExecutionIntentPatchFormFields({
+  _createAndSetFormModelExecutionIntentPatchFormFields({
     required FormPatch formPatch,
   }) {
     final executionIntent =
-        FormModelPatchFormFieldsIntent (formPatch: formPatch);
+    FormModelPatchFormFieldsIntent(formPatch: formPatch);
     _executionIntent = executionIntent;
     return executionIntent;
   }
@@ -157,7 +157,7 @@ class XStageFormModel<
           executionUnit: _StageFormModelPatchFormFieldsExecutionUnit(
             xStageFormModel: this,
             executionIntent:
-                _executionIntent as FormModelPatchFormFieldsIntent ,
+            _executionIntent as FormModelPatchFormFieldsIntent,
           ),
           info: finalDebugInfo,
         );

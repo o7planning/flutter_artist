@@ -27,14 +27,14 @@ class _PinnedFolderTileState extends State<_PinnedFolderTile> {
     final Color backgroundColor = widget.isSelected
         ? colorScheme.primaryContainer
         : _hovered
-            ? colorScheme.surfaceContainerHigh
-            : colorScheme.surfaceContainerLow;
+        ? colorScheme.surfaceContainerHigh
+        : colorScheme.surfaceContainerLow;
 
     final Color borderColor = widget.isSelected
         ? colorScheme.primary
         : _hovered
-            ? colorScheme.outline
-            : colorScheme.outlineVariant;
+        ? colorScheme.outline
+        : colorScheme.outlineVariant;
 
     final Color textColor = widget.isSelected
         ? colorScheme.onPrimaryContainer

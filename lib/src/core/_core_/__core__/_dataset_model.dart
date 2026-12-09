@@ -8,7 +8,7 @@ part of '../core.dart';
 /// paginated query triggers without coupling consumers to [Block]-specific
 /// features (such as `ITEM_DETAIL`, child blocks, or [FormModel]).
 abstract interface class DatasetModel<ID extends Comparable,
-    ITEM extends Identifiable<ID>> {
+ITEM extends Identifiable<ID>> {
   // ***************************************************************************
   // *** IDENTITY & OWNERSHIP **************************************************
   // ***************************************************************************
@@ -108,7 +108,7 @@ abstract interface class DatasetModel<ID extends Comparable,
   // ***************************************************************************
 
   /// Associated [FilterModel], or `null` if no custom filter model is configured.
-  FilterModel<  FilterCriteria>? get filterModel;
+  FilterModel<FilterCriteria>? get filterModel;
 
   /// Last applied [FilterCriteria] snapshot, or `null` if none has been applied.
   FilterCriteria? get filterCriteria;
@@ -149,13 +149,13 @@ abstract interface class DatasetModel<ID extends Comparable,
 
   /// Opens the debug inspector for the associated [FilterModel].
   Future<Actionable<ShowFilterModelInspectorPrecheck>>
-      showDebugFilterModelInspector({
+  showDebugFilterModelInspector({
     bool showErrorSnackBar = true,
   });
 
   /// Opens the debug inspector for the active [FilterCriteria].
   Future<Actionable<ShowFilterCriteriaInspectorPrecheck>>
-      showDebugFilterCriteriaInspector({
+  showDebugFilterCriteriaInspector({
     bool showErrorSnackBar = true,
   });
 }

@@ -69,8 +69,12 @@ abstract class FeatureModule extends _Core {
   // ***************************************************************************
 
   static String _normalizeRouteKey(String? rawPath) {
-    if (rawPath == null || rawPath.trim().isEmpty) return '';
-    final String parsedPath = Uri.tryParse(rawPath)?.path ?? rawPath;
+    if (rawPath == null || rawPath
+        .trim()
+        .isEmpty) return '';
+    final String parsedPath = Uri
+        .tryParse(rawPath)
+        ?.path ?? rawPath;
     if (parsedPath.length > 1 && parsedPath.endsWith('/')) {
       return parsedPath.substring(0, parsedPath.length - 1);
     }
@@ -145,7 +149,7 @@ abstract class FeatureModule extends _Core {
   // ***************************************************************************
 
   Future<Actionable<ShowDebugInspectorPrecheck>>
-      showDebugModuleStructureInspector({
+  showDebugModuleStructureInspector({
     bool showErrorSnackBar = true,
   }) async {
     final actionable = checkBeforeShowDebugInspector();

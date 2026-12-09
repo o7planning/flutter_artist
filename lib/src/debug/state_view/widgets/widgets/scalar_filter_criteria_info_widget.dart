@@ -16,17 +16,13 @@ class ScalarFilterCriteriaInfoWidget extends BaseInfoWidget {
     required super.textStyle,
   });
 
-  bool _isLatest(
-    FilterCriteria? filterModelCriteria,
-    FilterCriteria? scalarCriteria,
-  ) {
+  bool _isLatest(FilterCriteria? filterModelCriteria,
+      FilterCriteria? scalarCriteria,) {
     return filterModelCriteria == scalarCriteria;
   }
 
-  String _formatCriteriaStatus(
-    FilterCriteria? filterModelCriteria,
-    FilterCriteria? scalarCriteria,
-  ) {
+  String _formatCriteriaStatus(FilterCriteria? filterModelCriteria,
+      FilterCriteria? scalarCriteria,) {
     final bool isLatest = _isLatest(filterModelCriteria, scalarCriteria);
     if (scalarCriteria == null) {
       return isLatest ? "null (Latest)" : "null (Outdated)";
@@ -41,7 +37,7 @@ class ScalarFilterCriteriaInfoWidget extends BaseInfoWidget {
         filterModel.committedFilterCriteria;
     final FilterCriteria? scalarFilterCriteria = scalar.filterCriteria;
     final bool isLatest =
-        _isLatest(filterModelFilterCriteria, scalarFilterCriteria);
+    _isLatest(filterModelFilterCriteria, scalarFilterCriteria);
 
     final Color statusColor = isLatest
         ? context.faColors.action.ink.success
@@ -71,8 +67,8 @@ class ScalarFilterCriteriaInfoWidget extends BaseInfoWidget {
             onPressed: scalarFilterCriteria == null
                 ? null
                 : () {
-                    scalar.showDebugFilterCriteriaInspector();
-                  },
+              scalar.showDebugFilterCriteriaInspector();
+            },
           ),
         ),
       ],

@@ -61,7 +61,7 @@ class LovExecutionCalculator {
         return LovNextUnitOutput(
           action: LovExecutionAction.query,
           missingIntent:
-              isQueryIntent ? null : MissingIntentType.dataLoadOrQuery,
+          isQueryIntent ? null : MissingIntentType.dataLoadOrQuery,
           preserveCurrentIntent: !isQueryIntent && intent != null,
           debugInfo: buildInfo("LovModel (1.1)"),
         );
@@ -84,7 +84,7 @@ class LovExecutionCalculator {
         return LovNextUnitOutput(
           action: LovExecutionAction.query,
           missingIntent:
-              isQueryIntent ? null : MissingIntentType.dataLoadOrQuery,
+          isQueryIntent ? null : MissingIntentType.dataLoadOrQuery,
           preserveCurrentIntent: !isQueryIntent && intent != null,
           debugInfo: buildInfo("LovModel (2.1)"),
         );
@@ -114,7 +114,7 @@ class LovExecutionCalculator {
         return LovNextUnitOutput(
           action: LovExecutionAction.query,
           missingIntent:
-              isQueryIntent ? null : MissingIntentType.dataLoadOrQuery,
+          isQueryIntent ? null : MissingIntentType.dataLoadOrQuery,
           preserveCurrentIntent: !isQueryIntent && intent != null,
           debugInfo: buildInfo("LovModel (3.1)"),
         );
