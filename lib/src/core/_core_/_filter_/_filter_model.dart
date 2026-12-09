@@ -227,7 +227,7 @@ abstract class FilterModel<
   /// Return [PlainValueWrap] with `use: true` to apply the resolved value,
   /// or `use: false` to ignore this patch entry.
   @AbstractMethodAnnotation()
-  PlainValueWrap extractPatchValueForPlainTildeCriterion({
+  Future<PlainValueWrap> extractPatchValueForPlainTildeCriterion({
     required String tildeCriterionName,
     required String criterionBaseName,
     required String patchTildeCriterionName,
@@ -241,7 +241,7 @@ abstract class FilterModel<
   /// and `null` for [LookupOptFilterCriterionDef].
   /// Returns `null` to ignore this patch entry and preserve the current selection.
   @AbstractMethodAnnotation()
-  OptValueWrap? extractPatchValueForOptTildeCriterion({
+  Future<OptValueWrap?> extractPatchValueForOptTildeCriterion({
     required String optTildeCriterionName,
     required String optCriterionBaseName,
     required String patchTildeCriterionName,
@@ -950,7 +950,7 @@ abstract class FilterModel<
     //
     if (hasEffectivePatch) {
       try {
-        _applyPatchDataForPlainTildeCriteria(
+        await _applyPatchDataForPlainTildeCriteria(
           executionTrace: executionTrace,
           patchData: patchData,
         );
@@ -1130,10 +1130,10 @@ abstract class FilterModel<
   }
 
   /// Applies [patchData] entries targeting [PlainTildeFilterCriterionModel] criteria.
-  void _applyPatchDataForPlainTildeCriteria({
+  Future<void> _applyPatchDataForPlainTildeCriteria({
     required ExecutionTrace executionTrace,
     required Map<String, XVal<Object?>> patchData,
-  }) {
+  }) async {
     for (final MapEntry<String, XVal<Object?>> entry in patchData.entries) {
       final String patchTildeCriterionName = entry.key;
       final XVal<Object?> xVal = entry.value;
@@ -1169,7 +1169,8 @@ abstract class FilterModel<
         },
       );
 
-      final PlainValueWrap valueWrap = extractPatchValueForPlainTildeCriterion(
+      final PlainValueWrap valueWrap =
+          await extractPatchValueForPlainTildeCriterion(
         tildeCriterionName: criterionModel.tildeCriterionName,
         criterionBaseName: criterionModel.criterionName,
         patchTildeCriterionName: patchTildeCriterionName,
@@ -1247,7 +1248,7 @@ abstract class FilterModel<
       OptValueWrap? inputValueWrap;
       if (patchData != null) {
         if (patchXVal != null && patchXVal.use) {
-          inputValueWrap = __extractPatchValueForOptTildeCriterion(
+          inputValueWrap = await __extractPatchValueForOptTildeCriterion(
             parentOptTildeCriterionValue: parentOptTildeCriterionValue,
             optTildeCriterionXData: null,
             optCriterionBaseName: optCriterionBaseName,
@@ -1487,7 +1488,7 @@ abstract class FilterModel<
       OptValueWrap? inputValueWrap;
       if (patchData != null) {
         if (patchXVal != null && patchXVal.use) {
-          inputValueWrap = __extractPatchValueForOptTildeCriterion(
+          inputValueWrap = await __extractPatchValueForOptTildeCriterion(
             parentOptTildeCriterionValue: parentOptTildeCriterionValue,
             optTildeCriterionXData: tempManagedOptCriterionXData,
             optCriterionBaseName: managedOptCriterionBaseName,
@@ -1683,7 +1684,7 @@ abstract class FilterModel<
 
   /// Extracts and resolves a patch value for an option tilde criterion.
   /// Returns `null` when [extractPatchValueForOptTildeCriterion] ignores the patch value.
-  OptValueWrap? __extractPatchValueForOptTildeCriterion({
+  Future<OptValueWrap?> __extractPatchValueForOptTildeCriterion({
     required String optTildeCriterionName,
     required String optCriterionBaseName,
     required String patchTildeCriterionName,
@@ -1691,8 +1692,8 @@ abstract class FilterModel<
     required OptSelectionMode optSelectionMode,
     required XData? optTildeCriterionXData,
     required Object? patchValue,
-  }) {
-    OptValueWrap? valueWrap = extractPatchValueForOptTildeCriterion(
+  }) async {
+    OptValueWrap? valueWrap = await extractPatchValueForOptTildeCriterion(
       parentOptTildeCriterionValue: parentOptTildeCriterionValue,
       optTildeCriterionXData: optTildeCriterionXData,
       optCriterionBaseName: optCriterionBaseName,
