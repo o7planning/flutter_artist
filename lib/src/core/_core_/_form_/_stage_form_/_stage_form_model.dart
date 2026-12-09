@@ -6,13 +6,11 @@ abstract class StageFormModel<
         INIT_DATA extends StageInitData,
         RESULT_DATA extends StageResultData,
         PROZESS_CONTEXT_DATA extends ProzessContextData,
-        FORM_PATCH extends FormPatch,
         FORM_OUTPUT extends FormOutput,
         ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     extends WorkNodeFormModel<
         INIT_DATA, //
         RESULT_DATA,
-        FORM_PATCH,
         FORM_OUTPUT,
         ADDITIONAL_FORM_RELATED_DATA> {
   @override
@@ -22,7 +20,6 @@ abstract class StageFormModel<
       "INIT_DATA": INIT_DATA,
       "RESULT_DATA": RESULT_DATA,
       "PROZESS_CONTEXT_DATA": PROZESS_CONTEXT_DATA,
-      "FORM_PATCH": FORM_PATCH,
       "FORM_OUTPUT": FORM_OUTPUT,
       "ADDITIONAL_FORM_RELATED_DATA": ADDITIONAL_FORM_RELATED_DATA,
     };
@@ -39,7 +36,6 @@ abstract class StageFormModel<
       INIT_DATA,
       RESULT_DATA,
       PROZESS_CONTEXT_DATA,
-      FORM_PATCH,
       FORM_OUTPUT> stage;
 
   @override
@@ -77,8 +73,7 @@ abstract class StageFormModel<
   // ===========================================================================
 
   void _bindToStage(
-    Stage<STAGE_ENUM, INIT_DATA, RESULT_DATA, PROZESS_CONTEXT_DATA, FORM_PATCH,
-            FORM_OUTPUT>
+    Stage<STAGE_ENUM, INIT_DATA, RESULT_DATA, PROZESS_CONTEXT_DATA, FORM_OUTPUT>
         parentStage,
   ) {
     stage = parentStage;
@@ -89,16 +84,14 @@ abstract class StageFormModel<
       INIT_DATA,
       RESULT_DATA,
       PROZESS_CONTEXT_DATA,
-      FORM_PATCH,
       FORM_OUTPUT> _createXStageFormModel({
-    required FORM_PATCH? formPatch,
+    required FormPatch? formPatch,
   }) {
     return XStageFormModel<
         STAGE_ENUM, //
         INIT_DATA,
         RESULT_DATA,
         PROZESS_CONTEXT_DATA,
-        FORM_PATCH,
         FORM_OUTPUT>._(
       formModel: this,
       formPatch: formPatch,
@@ -199,7 +192,7 @@ abstract class StageFormModel<
       return true;
     }
 
-    final formPatch = thisXStageFormModel.formPatch as FORM_PATCH?;
+    final formPatch = thisXStageFormModel.formPatch as FormPatch?;
     final bool success = await _startNewFormActivity(
       executionTrace: executionTrace,
       formPatch: formPatch,

@@ -11,7 +11,6 @@ part of '../core.dart';
 abstract class LovModel<
         ID extends Comparable,
         ITEM extends Identifiable<ID>,
-        FILTER_PATCH extends FilterPatch, // EmptyFilterPatch
         FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         > extends _Core
     implements DatasetModel<ID, ITEM>, MnemonicScope, ClassDefViewable {
@@ -20,7 +19,6 @@ abstract class LovModel<
     return {
       "ID": ID,
       "ITEM": ITEM,
-      "FILTER_PATCH": FILTER_PATCH,
       "FILTER_CRITERIA": FILTER_CRITERIA,
     };
   }
@@ -56,19 +54,18 @@ abstract class LovModel<
   // *** DIRECT FILTER & SORT MODELS *******************************************
   // ***************************************************************************
 
-  late final FilterModel<FILTER_PATCH, FILTER_CRITERIA>? _registeredFilterModel;
+  late final FilterModel<FILTER_CRITERIA>? _registeredFilterModel;
 
   /// Directly owned FilterModel (not shared with Blocks or Scalars).
   /// Falls back to a default no-op FilterModel if none is provided.
-  late final FilterModel<FILTER_PATCH, FILTER_CRITERIA>
-      _registeredOrDefaultFilterModel;
+  late final FilterModel<FILTER_CRITERIA> _registeredOrDefaultFilterModel;
 
-  FilterModel<FILTER_PATCH, FILTER_CRITERIA> get ownedOrDefaultFilterModel =>
+  FilterModel<FILTER_CRITERIA> get ownedOrDefaultFilterModel =>
       _registeredOrDefaultFilterModel;
 
   /// Returns the custom [FilterModel] declared for this LOV, or `null` if none.
   @override
-  FilterModel<FILTER_PATCH, FILTER_CRITERIA>? get filterModel {
+  FilterModel<FILTER_CRITERIA>? get filterModel {
     if (_registeredOrDefaultFilterModel is _DefaultFilterModel) {
       return null;
     }
@@ -158,7 +155,7 @@ abstract class LovModel<
     required this.name,
     required this.description,
     LovModelConfig config = const LovModelConfig(),
-    FilterModel<FILTER_PATCH, FILTER_CRITERIA>? filterModel,
+    FilterModel<FILTER_CRITERIA>? filterModel,
     SortModelBuilder<ITEM>? sortModelBuilder,
   }) : config = config.copy() {
     _initialPageable = this.config.pageable?.copy();
@@ -190,8 +187,6 @@ abstract class LovModel<
 
   @override
   Type getItemType() => ITEM;
-
-  Type getFilterPatchType() => FILTER_PATCH;
 
   Type getFilterCriteriaType() => FILTER_CRITERIA;
 
@@ -342,7 +337,7 @@ abstract class LovModel<
   @nonVirtual
   @_RootMethodAnnotation()
   Future<LovQueryResult<ID, ITEM>> query({
-    FILTER_PATCH? filterPatch,
+    FilterPatch? filterPatch,
     Pageable? pageable,
     FilterSyncDirective filterSyncDirective = FilterSyncDirective.useCommitted,
   }) async {
@@ -415,7 +410,7 @@ abstract class LovModel<
   Future<LovQueryResult<ID, ITEM>> __queryInternal({
     required String methodName,
     required BlockQryMethodName qryMethod,
-    required FILTER_PATCH? filterPatch,
+    required FilterPatch? filterPatch,
     required Pageable? specifiedPageable,
     required ListUpdateStrategy listUpdateStrategy,
   }) async {
@@ -476,7 +471,7 @@ abstract class LovModel<
   @nonVirtual
   @_RootMethodAnnotation()
   Future<void> queryEmpty({
-    FILTER_PATCH? filterPatch,
+    FilterPatch? filterPatch,
     FilterSyncDirective filterSyncDirective = FilterSyncDirective.useCommitted,
   }) async {
     if (filterModel != null && filterModel!.lockAddMoreQuery) {
@@ -487,6 +482,12 @@ abstract class LovModel<
         filterSyncDirective: filterSyncDirective,
         filterPatch: filterPatch,
       );
+      _filterCriteriaSnapshot = filterModel!._committedFilterCriteriaSnapshot
+          as FilterCriteriaSnapshot<FILTER_CRITERIA>?;
+    } else {
+      _filterCriteriaSnapshot =
+          _registeredOrDefaultFilterModel._committedFilterCriteriaSnapshot
+              as FilterCriteriaSnapshot<FILTER_CRITERIA>?;
     }
     _items.clear();
     _highlightedItem = null;
@@ -509,6 +510,7 @@ abstract class LovModel<
     }
     _lastQueryResult = null;
     _lastQueryResultState = null;
+    _lastQueryType = QueryType.realQuery;
     _paginationInfo = PaginationInfo.empty();
     _pageable = _initialPageable?.copy();
     _dataState = const LovDataStatePending.initial();
@@ -685,6 +687,7 @@ abstract class LovModel<
     _selectedItems.clear();
     _lastQueryResult = null;
     _lastQueryResultState = null;
+    _lastQueryType = QueryType.realQuery;
     _paginationInfo = PaginationInfo.empty();
     _pageable = _initialPageable?.copy();
     _dataState = const LovDataStatePending.initial();

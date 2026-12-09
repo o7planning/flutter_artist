@@ -4,13 +4,11 @@ part of '../../core.dart';
 abstract class TaskFormModel<
         INIT_DATA extends TaskInitData,
         RESULT_DATA extends TaskResultData,
-        FORM_PATCH extends FormPatch,
         FORM_OUTPUT extends FormOutput,
         ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     extends WorkNodeFormModel<
         INIT_DATA, //
         RESULT_DATA,
-        FORM_PATCH,
         FORM_OUTPUT,
         ADDITIONAL_FORM_RELATED_DATA> {
   @override
@@ -18,7 +16,6 @@ abstract class TaskFormModel<
     return {
       "INIT_DATA": INIT_DATA,
       "RESULT_DATA": RESULT_DATA,
-      "FORM_PATCH": FORM_PATCH,
       "FORM_OUTPUT": FORM_OUTPUT,
       "ADDITIONAL_FORM_RELATED_DATA": ADDITIONAL_FORM_RELATED_DATA,
     };
@@ -27,14 +24,12 @@ abstract class TaskFormModel<
   late final Task<
       INIT_DATA, //
       RESULT_DATA,
-      FORM_PATCH,
       FORM_OUTPUT> task;
 
   @override
   Task<
       INIT_DATA, //
       RESULT_DATA,
-      FORM_PATCH,
       FORM_OUTPUT> get primaryModel => task;
 
   @override
@@ -65,15 +60,15 @@ abstract class TaskFormModel<
   // ===========================================================================
 
   void _bindToTask(
-    Task<INIT_DATA, RESULT_DATA, FORM_PATCH, FORM_OUTPUT> parentTask,
+    Task<INIT_DATA, RESULT_DATA, FORM_OUTPUT> parentTask,
   ) {
     task = parentTask;
   }
 
-  XTaskFormModel<INIT_DATA, RESULT_DATA, FORM_PATCH> _createXTaskFormModel({
-    required FORM_PATCH? formPatch,
+  XTaskFormModel<INIT_DATA, RESULT_DATA> _createXTaskFormModel({
+    required FormPatch? formPatch,
   }) {
-    return XTaskFormModel<INIT_DATA, RESULT_DATA, FORM_PATCH>._(
+    return XTaskFormModel<INIT_DATA, RESULT_DATA>._(
       formModel: this,
       formPatch: formPatch,
     );
@@ -173,7 +168,7 @@ abstract class TaskFormModel<
       return true;
     }
 
-    final formPatch = thisXTaskFormModel.formPatch as FORM_PATCH?;
+    final formPatch = thisXTaskFormModel.formPatch as FormPatch?;
     final bool success = await _startNewFormActivity(
       executionTrace: executionTrace,
       formPatch: formPatch,

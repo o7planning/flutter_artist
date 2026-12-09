@@ -6,7 +6,6 @@ class XStage<
     STAGE_INIT_DATA extends StageInitData,
     STAGE_RESULT_DATA extends StageResultData,
     PROZESS_CONTEXT_DATA extends ProzessContextData,
-    FORM_PATCH extends FormPatch,
     FORM_OUTPUT extends FormOutput> {
   final XProzess xProzess;
 
@@ -15,7 +14,6 @@ class XStage<
       STAGE_INIT_DATA,
       STAGE_RESULT_DATA,
       PROZESS_CONTEXT_DATA,
-      FORM_PATCH,
       FORM_OUTPUT>? xStageFormModel;
 
   final Stage<
@@ -23,7 +21,6 @@ class XStage<
       STAGE_INIT_DATA,
       STAGE_RESULT_DATA,
       PROZESS_CONTEXT_DATA,
-      FORM_PATCH,
       FORM_OUTPUT> stage;
 
   String get name => stage.name;

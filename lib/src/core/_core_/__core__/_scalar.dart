@@ -1,9 +1,6 @@
 part of '../core.dart';
 
-abstract class Scalar<
-        ID extends Comparable,
-        VALUE extends Identifiable<ID>,
-        FILTER_PATCH extends FilterPatch,
+abstract class Scalar<ID extends Comparable, VALUE extends Identifiable<ID>,
         FILTER_CRITERIA extends FilterCriteria> extends _Core
     implements PrimaryFeatureModel, MnemonicScope, ClassDefViewable {
   @override
@@ -11,7 +8,6 @@ abstract class Scalar<
     return {
       "ID": ID,
       "VALUE": VALUE,
-      "FILTER_PATCH": FILTER_PATCH,
       "FILTER_CRITERIA": FILTER_CRITERIA,
     };
   }
@@ -25,7 +21,6 @@ abstract class Scalar<
   Scalar<
       ID, //
       VALUE,
-      FILTER_PATCH,
       FILTER_CRITERIA> get primaryModel => this;
 
   QueryType __lastQueryType = QueryType.realQuery;
@@ -125,13 +120,12 @@ abstract class Scalar<
 
   bool get isQuerying => __isQuerying;
 
-  late final FilterModel<FILTER_PATCH, FILTER_CRITERIA>
+  late final FilterModel<FILTER_CRITERIA> _registeredOrDefaultFilterModel;
+
+  FilterModel<FILTER_CRITERIA> get registeredOrDefaultFilterModel =>
       _registeredOrDefaultFilterModel;
 
-  FilterModel<FILTER_PATCH, FILTER_CRITERIA>
-      get registeredOrDefaultFilterModel => _registeredOrDefaultFilterModel;
-
-  FilterModel<FILTER_PATCH, FILTER_CRITERIA>? get filterModel {
+  FilterModel<FILTER_CRITERIA>? get filterModel {
     if (_registeredOrDefaultFilterModel is _DefaultFilterModel) {
       return null;
     } else {
@@ -1101,8 +1095,6 @@ abstract class Scalar<
 
   Type getValueType() => VALUE;
 
-  Type getFilterPatchType() => FILTER_PATCH;
-
   Type getFilterCriteriaType() => FILTER_CRITERIA;
 
   // ===========================================================================
@@ -1120,7 +1112,7 @@ abstract class Scalar<
   @_RootMethodAnnotation()
   @_ScalarQueryAnnotation()
   Future<ScalarQueryResult<ID, VALUE>> query({
-    FILTER_PATCH? filterPatch,
+    FilterPatch? filterPatch,
     FilterSyncDirective filterSyncDirective = FilterSyncDirective.useCommitted,
   }) async {
     if (filterModel != null && filterModel!.lockAddMoreQuery) {

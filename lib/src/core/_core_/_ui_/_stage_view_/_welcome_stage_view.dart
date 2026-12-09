@@ -6,7 +6,6 @@ STAGE extends Stage<
     StageInitData,
     StageResultData,
     ProzessContextData,
-    FormPatch,
     FormOutput>> extends StageView<STAGE> {
   final TextStyle? textStyle;
 

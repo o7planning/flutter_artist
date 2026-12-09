@@ -108,7 +108,7 @@ abstract interface class DatasetModel<ID extends Comparable,
   // ***************************************************************************
 
   /// Associated [FilterModel], or `null` if no custom filter model is configured.
-  FilterModel<FilterPatch, FilterCriteria>? get filterModel;
+  FilterModel<  FilterCriteria>? get filterModel;
 
   /// Last applied [FilterCriteria] snapshot, or `null` if none has been applied.
   FilterCriteria? get filterCriteria;

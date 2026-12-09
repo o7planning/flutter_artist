@@ -101,7 +101,7 @@ abstract class Block<
       ID, //
       ITEM,
       ITEM_DETAIL,
-      FILTER_CRITERIA > get primaryModel => this;
+      FILTER_CRITERIA> get primaryModel => this;
 
   bool __isQuerying = false;
 
@@ -155,22 +155,21 @@ abstract class Block<
   /// This field is not null.
   /// If this block does not declare a [FilterModel], it will have the default [FilterModel].
   ///
-  late final FilterModel< FILTER_CRITERIA>
-      _registeredOrDefaultFilterModel;
+  late final FilterModel<FILTER_CRITERIA> _registeredOrDefaultFilterModel;
 
   ///
   /// This field is not null.
   /// If this block does not declare a [FilterModel], it will have the default [FilterModel].
   ///
-  FilterModel<  FILTER_CRITERIA>
-      get registeredOrDefaultFilterModel => _registeredOrDefaultFilterModel;
+  FilterModel<FILTER_CRITERIA> get registeredOrDefaultFilterModel =>
+      _registeredOrDefaultFilterModel;
 
   ///
   /// Returns a FilterModel declared in the [Shelf.defineShelfStructure()] method.
   /// The return value may be null.
   ///
   @override
-  FilterModel<FILTER_PATCH, FILTER_CRITERIA>? get filterModel {
+  FilterModel<FILTER_CRITERIA>? get filterModel {
     if (_registeredOrDefaultFilterModel is _DefaultFilterModel) {
       return null;
     } else {
@@ -229,8 +228,6 @@ abstract class Block<
   BlockFormModel<
           ID, //
           ITEM_DETAIL,
-          CREATION_PRESET,
-          FORM_PATCH,
           FormOutput,
           AdditionalFormRelatedData>?
       get formModel => blockCurrentItemModel.formModel;
@@ -239,10 +236,7 @@ abstract class Block<
       ID, //
       ITEM,
       ITEM_DETAIL,
-      FILTER_PATCH,
-      FILTER_CRITERIA,
-      CREATION_PRESET,
-      FORM_PATCH> blockCurrentItemModel;
+      FILTER_CRITERIA> blockCurrentItemModel;
 
   final List<Block> _childBlocks;
 
@@ -314,10 +308,7 @@ abstract class Block<
       ID, //
       ITEM,
       ITEM_DETAIL,
-      FILTER_PATCH,
-      FILTER_CRITERIA,
-      CREATION_PRESET,
-      FORM_PATCH>._(
+      FILTER_CRITERIA>._(
     block: this,
     pageable: config.pageable,
     nativeQueryMode: effectiveConfig.nativeQueryMode,
@@ -582,8 +573,6 @@ abstract class Block<
     required BlockFormModel<
             ID, //
             ITEM_DETAIL,
-            CREATION_PRESET,
-            FORM_PATCH,
             FormOutput,
             AdditionalFormRelatedData>?
         formModel,
@@ -612,12 +601,12 @@ abstract class Block<
 
   // ***************************************************************************
 
-  XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> _createXBlock({
+  XBlock<ID, ITEM, ITEM_DETAIL> _createXBlock({
     required XFilterModel xFilterModel,
-    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL, FORM_PATCH>
+    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>
         xBlockCurrentItemModel,
   }) {
-    return XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH>._(
+    return XBlock<ID, ITEM, ITEM_DETAIL>._(
       block: this,
       xFilterModel: xFilterModel,
       xBlockCurrentItemModel: xBlockCurrentItemModel,
@@ -816,7 +805,7 @@ abstract class Block<
   // ***************************************************************************
 
   void __clearItemsWithDataState({
-    required XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> thisXBlock,
+    required XBlock<ID, ITEM, ITEM_DETAIL> thisXBlock,
     required BlockDataState blockDataState,
     required bool currentHasPendingInvalidation,
     required FormDataState formDataState,
@@ -847,7 +836,7 @@ abstract class Block<
   // ***************************************************************************
 
   void __clearWithDataStateAndChildrenToNonCascade({
-    required XBlock<ID, ITEM, ITEM_DETAIL > thisXBlock,
+    required XBlock<ID, ITEM, ITEM_DETAIL> thisXBlock,
     required BlockDataState blkDataState,
     required bool currentHasPendingInvalidation,
     required FormDataState frmDataState,
@@ -884,7 +873,7 @@ abstract class Block<
   // ***************************************************************************
 
   void _clearAllChildrenBlocksToNone({
-    required XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> thisXBlock,
+    required XBlock<ID, ITEM, ITEM_DETAIL> thisXBlock,
   }) {
     __assertThisXBlock(thisXBlock);
     //
@@ -902,7 +891,7 @@ abstract class Block<
   }
 
   void _clearAllChildrenBlocksToPending({
-    required XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> thisXBlock,
+    required XBlock<ID, ITEM, ITEM_DETAIL> thisXBlock,
   }) {
     __assertThisXBlock(thisXBlock);
     //
@@ -937,20 +926,8 @@ abstract class Block<
     return ITEM_DETAIL;
   }
 
-  Type getFilterPatchType() {
-    return FILTER_PATCH;
-  }
-
   Type getFilterCriteriaType() {
     return FILTER_CRITERIA;
-  }
-
-  Type getCreationPresetType() {
-    return CREATION_PRESET;
-  }
-
-  Type getFormPatchType() {
-    return FORM_PATCH;
   }
 
   // ***************************************************************************
@@ -975,7 +952,7 @@ abstract class Block<
   Future<void> _unitClearItems({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> thisXBlock,
+    required XBlock<ID, ITEM, ITEM_DETAIL> thisXBlock,
     required BlockClearItemsIntent<ID, ITEM, ITEM_DETAIL> executionIntent,
   }) async {
     __assertThisXBlock(thisXBlock);
@@ -1025,7 +1002,7 @@ abstract class Block<
   Future<void> _unitQuery({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> thisXBlock,
+    required XBlock<ID, ITEM, ITEM_DETAIL> thisXBlock,
     required BlockQueryIntent<ID, ITEM, ITEM_DETAIL> executionIntent,
   }) async {
     __assertThisXBlock(thisXBlock);
@@ -1606,7 +1583,7 @@ abstract class Block<
   /// Handles selection fallback when remote query is short-circuited (Action is NULL).
   void _handleSelectionWhenQuerySkipped({
     required ExecutionTrace executionTrace,
-    required XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> thisXBlock,
+    required XBlock<ID, ITEM, ITEM_DETAIL> thisXBlock,
     required bool applyForceReloadCurrItem,
   }) {
     BlockSetCurrentItemDirective? setCurrentItemDirective;
@@ -1672,7 +1649,7 @@ abstract class Block<
   Future<void> _unitDeleteItem({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> thisXBlock,
+    required XBlock<ID, ITEM, ITEM_DETAIL> thisXBlock,
     required BlockDeleteItemIntent<ID, ITEM, ITEM_DETAIL> executionIntent,
   }) async {
     __assertThisXBlock(thisXBlock);
@@ -1953,7 +1930,7 @@ abstract class Block<
   Future<void> _unitDeleteItems({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> thisXBlock,
+    required XBlock<ID, ITEM, ITEM_DETAIL> thisXBlock,
     required BlockDeleteItemsIntent<ID, ITEM, ITEM_DETAIL> executionIntent,
   }) async {
     __assertThisXBlock(thisXBlock);
@@ -2248,7 +2225,7 @@ abstract class Block<
   Future<void> _unitQuickCreateItem({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> thisXBlock,
+    required XBlock<ID, ITEM, ITEM_DETAIL> thisXBlock,
     required BlockQuickItemCreationIntent<ID, ITEM, ITEM_DETAIL>
         executionIntent,
   }) async {
@@ -2364,7 +2341,7 @@ abstract class Block<
   Future<void> _unitQuickUpdateItem({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> thisXBlock,
+    required XBlock<ID, ITEM, ITEM_DETAIL> thisXBlock,
     required BlockQuickItemUpdateIntent<ID, ITEM, ITEM_DETAIL> executionIntent,
   }) async {
     __assertThisXBlock(thisXBlock);
@@ -2485,7 +2462,7 @@ abstract class Block<
   Future<void> _unitBackendAction({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> thisXBlock,
+    required XBlock<ID, ITEM, ITEM_DETAIL> thisXBlock,
     required BlockBackendActionIntent<ID, ITEM, ITEM_DETAIL> executionIntent,
   }) async {
     __assertThisXBlock(thisXBlock);
@@ -2638,7 +2615,7 @@ abstract class Block<
   // ***************************************************************************
 
   void __stopQueryWithFilterErrorCascade({
-    required XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> thisXBlock,
+    required XBlock<ID, ITEM, ITEM_DETAIL> thisXBlock,
     required BlockErrorInfo? blockErrorInfo,
   }) {
     __assertThisXBlock(thisXBlock);
@@ -2699,7 +2676,7 @@ abstract class Block<
 
   Future<ErrorInfo?> _processSaveActionRestResult({
     required ExecutionTrace executionTrace,
-    required XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH> thisXBlock,
+    required XBlock<ID, ITEM, ITEM_DETAIL> thisXBlock,
     required bool isNew,
     required String callingClassName,
     required String calledMethodName,
@@ -3116,11 +3093,10 @@ abstract class Block<
       shortDesc: "Creating <b>$_XShelfBlockClearCurrentItem</b>..",
     );
     final XShelf xShelf = _XShelfBlockClearCurrentItem(block: this);
-    final thisXBlock = xShelf.findXBlockByName(name)
-        as XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH>;
-    final BlockCurrentItemModelClearCurrentItemIntent<ID, ITEM, ITEM_DETAIL,
-            FORM_PATCH> executionIntent =
-        thisXBlock.xBlockCurrentItemModel
+    final thisXBlock =
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
+    final BlockCurrentItemModelClearCurrentItemIntent<ID, ITEM, ITEM_DETAIL>
+        executionIntent = thisXBlock.xBlockCurrentItemModel
             ._createAndSetBlockCurrentItemModelExecutionIntentClearCurrentItem();
 
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
@@ -3194,8 +3170,8 @@ abstract class Block<
     //
     final XShelf xShelf = _XShelfBlockItemDeletion(block: this);
     //
-    final thisXBlock = xShelf.findXBlockByName(name)
-        as XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH>;
+    final thisXBlock =
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     //
     executionTrace.addExecutionIntent(
       codeId: "#076600",
@@ -3286,8 +3262,8 @@ abstract class Block<
     );
     final XShelf xShelf = _XShelfBlockMultiItemDeletion(block: this);
     //
-    final thisXBlock = xShelf.findXBlockByName(name)
-        as XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH>;
+    final thisXBlock =
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     //
     final BlockDeleteItemsIntent<ID, ITEM, ITEM_DETAIL> executionIntent =
         thisXBlock._createAndSetBlockExecutionIntentDeleteItems(
@@ -3351,8 +3327,8 @@ abstract class Block<
       shortDesc: "Creating <b>$_XShelfBlockClearItems</b>.",
     );
     final XShelf xShelf = _XShelfBlockClearItems(block: this);
-    final thisXBlock = xShelf.findXBlockByName(name)
-        as XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH>;
+    final thisXBlock =
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     final BlockClearItemsIntent<ID, ITEM, ITEM_DETAIL> executionIntent =
         thisXBlock._createAndSetBlockExecutionIntentClearItems();
     //
@@ -3490,7 +3466,7 @@ abstract class Block<
   @_RootMethodAnnotation()
   @_ReturnExecutionUnitResultMethodAnnotation()
   Future<BlockQueryEmptyResult<ID, ITEM, ITEM_DETAIL>> queryEmpty({
-    FILTER_PATCH? filterPatch,
+    FilterPatch? filterPatch,
     FilterSyncDirective filterSyncDirective = FilterSyncDirective.useCommitted,
   }) async {
     if (filterModel != null && filterModel!.lockAddMoreQuery) {
@@ -3556,7 +3532,7 @@ abstract class Block<
   Future<BlockQueryResult<ID, ITEM, ITEM_DETAIL>> query({
     BlockAfterQueryDirective afterQueryDirective =
         BlockAfterQueryDirective.setAnItemAsCurrentIfNeed,
-    FILTER_PATCH? filterPatch,
+    FilterPatch? filterPatch,
     SuggestedSelection? suggestedSelection,
     Pageable? pageable,
     FilterSyncDirective filterSyncDirective = FilterSyncDirective.useCommitted,
@@ -3751,7 +3727,7 @@ abstract class Block<
   @_BlockBackendActionAnnotation()
   @_ReturnExecutionUnitResultMethodAnnotation()
   Future<BlockBackendActionResult<ID, ITEM, ITEM_DETAIL>> executeBackendAction({
-    FILTER_PATCH? filterPatch,
+    FilterPatch? filterPatch,
     required BlockBackendAction<ID> action,
   }) async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
@@ -3830,8 +3806,8 @@ abstract class Block<
       viewportSyncStrategy: viewportSyncStrategy,
     );
     //
-    final thisXBlock = xShelf.findXBlockByName(name)
-        as XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH>;
+    final thisXBlock =
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     //
     executionTrace.addExecutionIntent(
       codeId: "#071400",
@@ -3917,8 +3893,8 @@ abstract class Block<
     //
     final XShelf xShelf = _XShelfBlockQuickItemCreation(block: this);
     //
-    final thisXBlock = xShelf.findXBlockByName(name)
-        as XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH>;
+    final thisXBlock =
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     //
     executionTrace.addExecutionIntent(
       codeId: "#073340",
@@ -4008,8 +3984,8 @@ abstract class Block<
     //
     final XShelf xShelf = _XShelfBlockQuickItemUpdate(block: this);
     //
-    final thisXBlock = xShelf.findXBlockByName(name)
-        as XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH>;
+    final thisXBlock =
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     //
     executionTrace.addExecutionIntent(
       codeId: "#072340",
@@ -4277,8 +4253,8 @@ abstract class Block<
     formPatch?.formAction = FormAction.create;
     //
     final XShelf xShelf = _XShelfPrepareFormToCreateItem(block: this);
-    final thisXBlock = xShelf.findXBlockByName(name)
-        as XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH>;
+    final thisXBlock =
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     //
     executionTrace.addExecutionIntent(
       codeId: "#077340",
@@ -4619,7 +4595,7 @@ abstract class Block<
     required BlockQryMethodName qryMethod,
     required ListUpdateStrategy suggestedListUpdateStrategy,
     required BlockAfterQueryDirective afterQueryDirective,
-    required FILTER_PATCH? filterPatch,
+    required FilterPatch? filterPatch,
     required SuggestedSelection? suggestedSelection,
     required Pageable? specifiedPageable,
   }) async {
@@ -4645,8 +4621,8 @@ abstract class Block<
       afterQueryDirective: afterQueryDirective,
       suggestedSelection: suggestedSelection,
     );
-    final xBlock = xShelf.findXBlockByName(name)
-        as XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH>;
+    final xBlock =
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
 
     final BlockQueryIntent<ID, ITEM, ITEM_DETAIL> executionIntent =
         xBlock._createAndSetBlockExecutionIntentQuery(
@@ -4663,7 +4639,7 @@ abstract class Block<
 
   Future<BlockQueryEmptyResult<ID, ITEM, ITEM_DETAIL>> __queryEmpty({
     required ExecutionTrace executionTrace,
-    required FILTER_PATCH? filterPatch,
+    required FilterPatch? filterPatch,
   }) async {
     executionTrace.addInfo(
       codeId: "#053000",
@@ -4679,8 +4655,8 @@ abstract class Block<
       suggestedSelection: null,
     );
 
-    final thisXBlock = xShelf.findXBlockByName(name)
-        as XBlock<ID, ITEM, ITEM_DETAIL, FORM_PATCH>;
+    final thisXBlock =
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     final BlockQueryIntent<ID, ITEM, ITEM_DETAIL> executionIntent =
         thisXBlock._createAndSetBlockExecutionIntentQuery(
       isQueryMoreFlow: false,

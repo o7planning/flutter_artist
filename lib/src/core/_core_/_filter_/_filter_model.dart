@@ -17,7 +17,7 @@ abstract class FilterModel<
   Shelf get module => shelf;
 
   @override
-  FilterModel<FILTER_PATCH, FILTER_CRITERIA> get primaryModel => this;
+  FilterModel<FILTER_CRITERIA> get primaryModel => this;
 
   late final Shelf shelf;
 
@@ -1820,10 +1820,6 @@ abstract class FilterModel<
 
   Type getFilterCriteriaType() {
     return FILTER_CRITERIA;
-  }
-
-  Type getFilterPatchType() {
-    return FILTER_PATCH;
   }
 
   // ***************************************************************************

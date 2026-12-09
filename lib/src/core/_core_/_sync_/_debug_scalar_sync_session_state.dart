@@ -4,7 +4,6 @@ abstract interface class DebugScalarSyncSessionState<ID extends Comparable> {
   Scalar<
       Comparable, //
       Identifiable<Comparable>,
-      FilterPatch,
       FilterCriteria> get scalar;
 
   Comparable? get parentScalarValueId;

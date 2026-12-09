@@ -1,7 +1,6 @@
 part of '../core.dart';
 
-class _DefaultFilterModel
-    extends FilterModel<EmptyFilterPatch, EmptyFilterCriteria> {
+class _DefaultFilterModel extends FilterModel<EmptyFilterCriteria> {
   _DefaultFilterModel({
     required String name,
     required Shelf shelf,

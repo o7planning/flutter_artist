@@ -340,26 +340,6 @@ abstract class Shelf extends FeatureModule {
             "${getClassName(this)}.defineShelfStructure() and cannot share it with ShelfStructure.filterModels, "
             "another LovModel, or another Shelf.");
       }
-
-      const Type filterPatchType = FilterPatch;
-      final filterPatchBase = filterPatchType.toString();
-      final filterPatchF = filterModel.getFilterPatchType().toString();
-      final filterPatchL = lovModel.getFilterPatchType().toString();
-
-      if (filterPatchF == filterPatchBase) {
-        throw AppFatalErrorUtils.___registerError(
-            "You need to create your own class that extends the '$filterPatchBase' class \n"
-            "or use the 'EmptyFilterPatch' class to use in the '${getClassName(filterModel)}' declaration \n\n"
-            " >> Currently, ${getClassName(filterModel)}<FILTER_PATCH> = <$filterPatchF>");
-      }
-
-      if (filterPatchF != filterPatchL) {
-        throw AppFatalErrorUtils.___registerError(
-            "The LovModel and its FilterModel must have the same FILTER_PATCH type.\n\n"
-            " >> ${getClassName(lovModel)}<FILTER_PATCH> = <$filterPatchL> \n"
-            " >> ${getClassName(filterModel)}<FILTER_PATCH> = <$filterPatchF>");
-      }
-
       const Type filterCriteriaType = FilterCriteria;
       final filterCriteriaBase = filterCriteriaType.toString();
       final filterCriteriaF = filterModel.getFilterCriteriaType().toString();
@@ -384,17 +364,6 @@ abstract class Shelf extends FeatureModule {
       _allFilterModels.add(filterModel);
       lovModel._registeredOrDefaultFilterModel = filterModel;
     } else {
-      const Type emptyFilterPatchType = EmptyFilterPatch;
-      final filterPatchEmpty = emptyFilterPatchType.toString();
-      final filterPatchL = lovModel.getFilterPatchType().toString();
-
-      if (filterPatchL != filterPatchEmpty) {
-        throw AppFatalErrorUtils.___registerError(
-            "Filter-Patch of '${getClassName(lovModel)}' LovModel must be '$filterPatchEmpty' "
-            "because this LovModel does not have a FILTER_MODEL.\n\n"
-            " >> Currently, ${getClassName(lovModel)}<FILTER_PATCH> = <$filterPatchL>");
-      }
-
       const Type emptyFilterCriteriaType = EmptyFilterCriteria;
       final filterCriteriaEmpty = emptyFilterCriteriaType.toString();
       final filterCriteriaL = lovModel.getFilterCriteriaType().toString();
@@ -447,25 +416,6 @@ abstract class Shelf extends FeatureModule {
       }
       //
       //
-      const Type filterPatchType = FilterPatch;
-      final filterPatchBase = filterPatchType.toString();
-      final filterPatchBF = filterModel.getFilterPatchType().toString();
-      final filterPatchB = scalar.getFilterPatchType().toString();
-      //
-      if (filterPatchBF == filterPatchBase) {
-        throw AppFatalErrorUtils.___registerError(
-            "You need to create your own class that extends the '$filterPatchBase' class \n"
-            "or use the 'EmptyFilterPatch' class to use in the '${getClassName(filterModel)}' declaration \n\n"
-            " >> Currently, ${getClassName(filterModel)}<FILTER_PATCH> = <$filterPatchBF>");
-      }
-      //
-      if (filterPatchBF != filterPatchB) {
-        throw AppFatalErrorUtils.___registerError(
-            "The Scalar and its FilterModel must have the same FILTER_PATCH type.\n\n"
-            " >> ${getClassName(scalar)}<FILTER_PATCH> = <$filterPatchB> \n"
-            " >> ${getClassName(filterModel)}<FILTER_PATCH> = <$filterPatchBF>");
-      }
-      // -----------------
       const Type filterCriteriaType = FilterCriteria;
       final filterCriteriaBase = filterCriteriaType.toString();
       final filterCriteriaBF = filterModel.getFilterCriteriaType().toString();
@@ -558,25 +508,6 @@ abstract class Shelf extends FeatureModule {
       }
       //
       //
-      const Type filterPatchType = FilterPatch;
-      final filterPatchBase = filterPatchType.toString();
-      final filterPatchBF = filterModel.getFilterPatchType().toString();
-      final filterPatchB = block.getFilterPatchType().toString();
-      //
-      if (filterPatchBF == filterPatchBase) {
-        throw AppFatalErrorUtils.___registerError(
-            "You need to create your own class that extends the '$filterPatchBase' class \n"
-            "or use the 'EmptyFilterPatch' class to use in the '${getClassName(filterModel)}' declaration \n\n"
-            " >> Currently, ${getClassName(filterModel)}<FILTER_PATCH> = <$filterPatchBF>");
-      }
-      //
-      if (filterPatchBF != filterPatchB) {
-        throw AppFatalErrorUtils.___registerError(
-            "The Block and its FilterModel must have the same FILTER_PATCH type.\n\n"
-            " >> ${getClassName(block)}<FILTER_PATCH> = <$filterPatchB> \n"
-            " >> ${getClassName(filterModel)}<FILTER_PATCH> = <$filterPatchBF>");
-      }
-      // -----------------
       const Type filterCriteriaType = FilterCriteria;
       final filterCriteriaBase = filterCriteriaType.toString();
       final filterCriteriaBF = filterModel.getFilterCriteriaType().toString();
@@ -618,17 +549,6 @@ abstract class Shelf extends FeatureModule {
             "because this block does not have a FILTER_MODEL.\n\n"
             " >> Currently, ${getClassName(block)}<FILTER_CRITERIA> = <$filterCriteriaB>");
       }
-    }
-    //
-    Type formPatchB = FormPatch;
-    String formPatchTypeB = formPatchB.toString();
-    String formPatchTypeStr = block.getFormPatchType().toString();
-
-    if (formPatchTypeStr == formPatchTypeB) {
-      throw AppFatalErrorUtils.___registerError(
-          "You need to create your own class that extends the '$formPatchTypeB' class \n"
-          "or use the 'EmptyFormPatch' class to use in the '${getClassName(block)}' declaration \n\n"
-          " >> Currently, ${getClassName(block)}<FORM_PATCH> = <$formPatchTypeStr>");
     }
     //
     for (Block childBlock in block.childBlocks) {

@@ -13,7 +13,7 @@ class XLovModel<
 
   String get name => lovModel.name;
 
-  final LovModel<ID, ITEM, FilterPatch, FilterCriteria> lovModel;
+  final LovModel<ID, ITEM, FilterCriteria> lovModel;
 
   final XFilterModel xFilterModel;
 

@@ -5,17 +5,12 @@ abstract class BlockFormModel<
         ITEM_DETAIL extends Identifiable<ID>,
         FORM_OUTPUT extends FormOutput,
         ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
-    extends BaseFormModel<
-        FORM_PATCH, //
-        FORM_OUTPUT,
-        ADDITIONAL_FORM_RELATED_DATA> {
+    extends BaseFormModel<FORM_OUTPUT, ADDITIONAL_FORM_RELATED_DATA> {
   @override
   Map<String, Type> getGenericsInfoMap() {
     return {
       "ID": ID,
       "ITEM_DETAIL": ITEM_DETAIL,
-      "CREATION_PRESET": CREATION_PRESET,
-      "FORM_PATCH": FORM_PATCH,
       "FORM_OUTPUT": FORM_OUTPUT,
       "ADDITIONAL_FORM_RELATED_DATA": ADDITIONAL_FORM_RELATED_DATA,
     };
@@ -26,28 +21,19 @@ abstract class BlockFormModel<
       ID, //
       Identifiable<ID>,
       ITEM_DETAIL,
-      FilterPatch,
-      FilterCriteria,
-      CREATION_PRESET,
-      FORM_PATCH> get primaryModel => block;
+      FilterCriteria> get primaryModel => block;
 
   Block<
       ID, //
       Identifiable<ID>,
       ITEM_DETAIL,
-      FilterPatch,
-      FilterCriteria,
-      CREATION_PRESET,
-      FORM_PATCH> get block => blockCurrentItemModel.block;
+      FilterCriteria> get block => blockCurrentItemModel.block;
 
   late final BlockCurrentItemModel<
       ID, //
       Identifiable<ID>,
       ITEM_DETAIL,
-      FilterPatch,
-      FilterCriteria,
-      CREATION_PRESET,
-      FORM_PATCH> blockCurrentItemModel;
+      FilterCriteria> blockCurrentItemModel;
 
   @override
   String get name => block.name;
@@ -77,18 +63,14 @@ abstract class BlockFormModel<
   @override
   bool get hasError => dataState.isFatalError;
 
-  XBlockFormModel<ID, ITEM_DETAIL, FORM_PATCH> _createXBlockFormModel({
-    required FORM_PATCH? formPatch,
+  XBlockFormModel<ID, ITEM_DETAIL> _createXBlockFormModel({
+    required FormPatch? formPatch,
   }) {
-    return XBlockFormModel<ID, ITEM_DETAIL, FORM_PATCH>._(
+    return XBlockFormModel<ID, ITEM_DETAIL>._(
       formModel: this,
       formPatch: formPatch,
     );
   }
-
-  // ===========================================================================
-
-  Type getCreationPresetType() => CREATION_PRESET;
 
   // ===========================================================================
   // POLYMORPHIC BRIDGES IMPLEMENTATION
@@ -435,7 +417,7 @@ abstract class BlockFormModel<
   Future<void> _unitSaveForm({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XBlockFormModel<ID, ITEM_DETAIL, FORM_PATCH> thisXBlockFormModel,
+    required XBlockFormModel<ID, ITEM_DETAIL> thisXBlockFormModel,
     required FormModelSaveIntent executionIntent,
   }) async {
     __assertThisXBlockFormModel(thisXBlockFormModel);

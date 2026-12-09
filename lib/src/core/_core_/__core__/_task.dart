@@ -8,11 +8,9 @@ part of '../core.dart';
 abstract class Task<
         INIT_DATA extends TaskInitData, //
         RESULT_DATA extends TaskResultData, //
-        FORM_PATCH extends FormPatch,
         FORM_OUTPUT extends FormOutput> extends WorkNode<
         INIT_DATA, //
         RESULT_DATA, //
-        FORM_PATCH,
         FORM_OUTPUT>
     implements PrimaryFeatureModel, FormHost, MnemonicScope, ClassDefViewable {
   @override
@@ -20,7 +18,6 @@ abstract class Task<
     return {
       "INIT_DATA": INIT_DATA,
       "RESULT_DATA": RESULT_DATA,
-      "FORM_PATCH": FORM_PATCH,
       "FORM_OUTPUT": FORM_OUTPUT,
     };
   }
@@ -41,7 +38,6 @@ abstract class Task<
   Task<
       INIT_DATA, //
       RESULT_DATA,
-      FORM_PATCH,
       FORM_OUTPUT> get primaryModel => this;
 
   late final ui = _TaskUiComponents(task: this);
@@ -50,7 +46,6 @@ abstract class Task<
   TaskFormModel<
       INIT_DATA, //
       RESULT_DATA,
-      FORM_PATCH,
       FORM_OUTPUT,
       AdditionalFormRelatedData>? formModel;
 
@@ -95,12 +90,11 @@ abstract class Task<
 
   XTask _createXTask({
     required XActivity xActivity,
-    required XTaskFormModel<INIT_DATA, RESULT_DATA, FORM_PATCH>? xTaskFormModel,
+    required XTaskFormModel<INIT_DATA, RESULT_DATA>? xTaskFormModel,
   }) {
     return XTask<
         INIT_DATA, //
         RESULT_DATA,
-        FORM_PATCH,
         FORM_OUTPUT>._(
       xActivity: xActivity,
       task: this,
@@ -416,7 +410,7 @@ abstract class Task<
   Future<void> _unitSubmit({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XTask<INIT_DATA, RESULT_DATA, FORM_PATCH, FORM_OUTPUT> thisXTask,
+    required XTask<INIT_DATA, RESULT_DATA, FORM_OUTPUT> thisXTask,
     required TaskSubmitIntent<INIT_DATA, RESULT_DATA, FORM_OUTPUT>
         executionIntent,
   }) async {
@@ -619,7 +613,6 @@ abstract class Task<
     final thisXTask = xActivity.findXTaskByName(name) as XTask<
         INIT_DATA, //
         RESULT_DATA,
-        FORM_PATCH,
         FORM_OUTPUT>;
     final TaskRestartIntent<
             INIT_DATA, //
@@ -891,7 +884,7 @@ abstract class Task<
 
     final XActivity xActivity = _XActivityTaskSubmit(task: this);
     final xTask = xActivity.findXTaskByName(name)
-        as XTask<INIT_DATA, RESULT_DATA, FORM_PATCH, FORM_OUTPUT>;
+        as XTask<INIT_DATA, RESULT_DATA, FORM_OUTPUT>;
 
     final TaskSubmitIntent<INIT_DATA, RESULT_DATA, FORM_OUTPUT>
         executionIntent = xTask._createAndSetTaskIntentSubmit();

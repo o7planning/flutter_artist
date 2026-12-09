@@ -9,7 +9,7 @@ class XScalar<ID extends Comparable, VALUE extends Identifiable<ID>> {
 
   bool _queried = false;
 
-  final Scalar<ID, VALUE, FilterPatch, FilterCriteria> scalar;
+  final Scalar<ID, VALUE, FilterCriteria> scalar;
 
   ScalarExecutionIntent<
       ID, //

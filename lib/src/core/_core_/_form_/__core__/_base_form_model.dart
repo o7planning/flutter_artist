@@ -103,8 +103,6 @@ abstract class BaseFormModel<
 
   // ===========================================================================
 
-  /// Returns the runtime type of the form input.
-  Type getFormPatchType() => FORM_PATCH;
 
   /// Returns the runtime type of additional form related data.
   Type getAdditionalFormRelatedDataType() => ADDITIONAL_FORM_RELATED_DATA;

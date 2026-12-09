@@ -7,11 +7,9 @@ part of '../../core.dart';
 abstract class WorkNodeFormModel<
         INIT_DATA extends Object,
         RESULT_DATA extends Object,
-        FORM_PATCH extends FormPatch,
         FORM_OUTPUT extends FormOutput,
         ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
-    extends BaseFormModel<FORM_PATCH, FORM_OUTPUT,
-        ADDITIONAL_FORM_RELATED_DATA> {
+    extends BaseFormModel<FORM_OUTPUT, ADDITIONAL_FORM_RELATED_DATA> {
   Activity get activity;
 
   @override
