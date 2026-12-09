@@ -202,7 +202,7 @@ abstract class FilterModel<
   /// [optTildeCriterionXData] is non-null for [ManagedOptFilterCriterionDef]
   /// and `null` for [LookupOptFilterCriterionDef].
   @AbstractMethodAnnotation()
-  OptValueWrap? specifyDefaultValueForOptTildeCriterion({
+  OptValueWrap specifyDefaultValueForOptTildeCriterion({
     required String optTildeCriterionName,
     required String optCriterionBaseName,
     required Object? parentOptTildeCriterionValue,
@@ -225,7 +225,7 @@ abstract class FilterModel<
   /// Resolves or validates a patch value for a plain tilde criterion.
   ///
   /// Return [PlainValueWrap] with `use: true` to apply the resolved value,
-  /// or `use: false` to ignore this patch entry.
+  /// or [PlainValueWrap.ignore] to ignore this patch entry.
   @AbstractMethodAnnotation()
   Future<PlainValueWrap> extractPatchValueForPlainTildeCriterion({
     required String tildeCriterionName,
@@ -239,9 +239,9 @@ abstract class FilterModel<
   ///
   /// Note: [optTildeCriterionXData] is non-null for [ManagedOptFilterCriterionDef]
   /// and `null` for [LookupOptFilterCriterionDef].
-  /// Returns `null` to ignore this patch entry and preserve the current selection.
+  /// Return [OptValueWrap.ignore] to ignore this patch entry and preserve the current selection.
   @AbstractMethodAnnotation()
-  Future<OptValueWrap?> extractPatchValueForOptTildeCriterion({
+  Future<OptValueWrap> extractPatchValueForOptTildeCriterion({
     required String optTildeCriterionName,
     required String optCriterionBaseName,
     required String patchTildeCriterionName,
@@ -1640,30 +1640,6 @@ abstract class FilterModel<
   // ***************************************************************************
   // ***************************************************************************
 
-  void __createNullValueWrapAppError({
-    required String methodName,
-    required String optTildeCriterionName,
-  }) {
-    OptTildeFilterCriterionModel? optCriterion =
-        _filterModelStructure._getOptFilterCriterion(optTildeCriterionName);
-    if (optCriterion == null) {
-      throw "The '$optTildeCriterionName' is not $OptTildeFilterCriterionModel";
-    }
-    String message =
-        "The ${getClassName(this)}.$methodName() method must return a non-null $OptValueWrap for the optTildeCriterionName '$optTildeCriterionName'. ";
-    if (optCriterion.selectionMode == OptSelectionMode.single) {
-      message += "$OptValueWrap.single(null) or $OptValueWrap.single(value). ";
-    } else {
-      message +=
-          "$OptValueWrap.multi([null]) or $OptValueWrap.multi([value]). ";
-    }
-    message +=
-        "And return null for not $OptTildeFilterCriterionModel. See the specification of this method for more information.";
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
   void __throwErrorIfNotAPlainCriterionName({
     required String tildeCriterionName,
     required FilterErrorMethod filterErrorMethod,
@@ -1683,7 +1659,7 @@ abstract class FilterModel<
   // ***************************************************************************
 
   /// Extracts and resolves a patch value for an option tilde criterion.
-  /// Returns `null` when [extractPatchValueForOptTildeCriterion] ignores the patch value.
+  /// Returns `null` when [extractPatchValueForOptTildeCriterion] returns [OptValueWrap.ignore].
   Future<OptValueWrap?> __extractPatchValueForOptTildeCriterion({
     required String optTildeCriterionName,
     required String optCriterionBaseName,
@@ -1693,7 +1669,7 @@ abstract class FilterModel<
     required XData? optTildeCriterionXData,
     required Object? patchValue,
   }) async {
-    OptValueWrap? valueWrap = await extractPatchValueForOptTildeCriterion(
+    final OptValueWrap valueWrap = await extractPatchValueForOptTildeCriterion(
       parentOptTildeCriterionValue: parentOptTildeCriterionValue,
       optTildeCriterionXData: optTildeCriterionXData,
       optCriterionBaseName: optCriterionBaseName,
@@ -1702,10 +1678,10 @@ abstract class FilterModel<
       optSelectionMode: optSelectionMode,
       patchValue: patchValue,
     );
-    if (valueWrap == null) {
+    if (!valueWrap.use) {
       return null;
     }
-    List? value = valueWrap.values ?? [];
+    final List value = valueWrap.values;
     if (optTildeCriterionXData != null) {
       return OptValueWrap.multi(
         optTildeCriterionXData._resolveItemsFromRawData(
@@ -1725,21 +1701,17 @@ abstract class FilterModel<
     required OptSelectionMode optSelectionMode,
     required XData? optTildeCriterionXData,
   }) {
-    OptValueWrap? valueWrap = specifyDefaultValueForOptTildeCriterion(
+    final OptValueWrap valueWrap = specifyDefaultValueForOptTildeCriterion(
       optCriterionBaseName: optCriterionBaseName,
       optTildeCriterionName: optTildeCriterionName,
       parentOptTildeCriterionValue: parentOptTildeCriterionValue,
       optTildeCriterionXData: optTildeCriterionXData,
       optSelectionMode: optSelectionMode,
     );
-    if (valueWrap == null) {
-      __createNullValueWrapAppError(
-        methodName: "specifyDefaultValueForOptTildeCriterion",
-        optTildeCriterionName: optTildeCriterionName,
-      );
+    if (!valueWrap.use) {
       return null;
     }
-    List? value = valueWrap.values ?? [];
+    final List value = valueWrap.values;
     if (optTildeCriterionXData != null) {
       return OptValueWrap.multi(
         optTildeCriterionXData._resolveItemsFromRawData(

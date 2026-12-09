@@ -38,7 +38,7 @@ class StringValueFilterModel extends FilterModel<StringValueFilterCriteria> {
   }
 
   @override
-  Future<OptValueWrap?> extractPatchValueForOptTildeCriterion({
+  Future<OptValueWrap> extractPatchValueForOptTildeCriterion({
     required String optTildeCriterionName,
     required String optCriterionBaseName,
     required String patchTildeCriterionName,
@@ -47,7 +47,7 @@ class StringValueFilterModel extends FilterModel<StringValueFilterCriteria> {
     required XData? optTildeCriterionXData,
     required Object? patchValue,
   }) async {
-    return null;
+    return OptValueWrap.ignore();
   }
 
   @override
@@ -61,14 +61,14 @@ class StringValueFilterModel extends FilterModel<StringValueFilterCriteria> {
   }
 
   @override
-  OptValueWrap? specifyDefaultValueForOptTildeCriterion({
+  OptValueWrap specifyDefaultValueForOptTildeCriterion({
     required String optTildeCriterionName,
     required String optCriterionBaseName,
     required Object? parentOptTildeCriterionValue,
     required XData? optTildeCriterionXData,
     required OptSelectionMode optSelectionMode,
   }) {
-    return null;
+    return OptValueWrap.ignore();
   }
 
   @override

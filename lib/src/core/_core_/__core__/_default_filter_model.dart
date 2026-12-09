@@ -35,7 +35,7 @@ class _DefaultFilterModel extends FilterModel<EmptyFilterCriteria> {
   }
 
   @override
-  Future<OptValueWrap?> extractPatchValueForOptTildeCriterion({
+  Future<OptValueWrap> extractPatchValueForOptTildeCriterion({
     required String optTildeCriterionName,
     required String optCriterionBaseName,
     required String patchTildeCriterionName,
@@ -44,7 +44,7 @@ class _DefaultFilterModel extends FilterModel<EmptyFilterCriteria> {
     required XData? optTildeCriterionXData,
     required Object? patchValue,
   }) async {
-    return null;
+    return OptValueWrap.ignore();
   }
 
   @override
@@ -58,14 +58,14 @@ class _DefaultFilterModel extends FilterModel<EmptyFilterCriteria> {
   }
 
   @override
-  OptValueWrap? specifyDefaultValueForOptTildeCriterion({
+  OptValueWrap specifyDefaultValueForOptTildeCriterion({
     required String optTildeCriterionName,
     required String optCriterionBaseName,
     required Object? parentOptTildeCriterionValue,
     required XData? optTildeCriterionXData,
     required OptSelectionMode optSelectionMode,
   }) {
-    return null;
+    return OptValueWrap.ignore();
   }
 
   @override

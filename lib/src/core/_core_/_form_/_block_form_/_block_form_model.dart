@@ -1,10 +1,10 @@
 part of '../../core.dart';
 
 abstract class BlockFormModel<
-ID extends Comparable,
-ITEM_DETAIL extends Identifiable<ID>,
-FORM_OUTPUT extends FormOutput,
-ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
+        ID extends Comparable,
+        ITEM_DETAIL extends Identifiable<ID>,
+        FORM_OUTPUT extends FormOutput,
+        ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     extends BaseFormModel<FORM_OUTPUT, ADDITIONAL_FORM_RELATED_DATA> {
   @override
   Map<String, Type> getGenericsInfoMap() {
@@ -159,7 +159,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
         "additionalFormRelatedData": additionalFormRelatedData,
       },
     );
-    OptValueWrap? valueWrap = extractOptPropValueFromItemDetail(
+    final OptValueWrap valueWrap = extractOptPropValueFromItemDetail(
       optPropName: optPropName,
       optSelectionMode: optSelectionMode,
       optPropXData: optPropXData,
@@ -168,13 +168,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
       ancestorContext: ancestorContext,
       additionalFormRelatedData: additionalFormRelatedData,
     );
-    if (valueWrap == null) {
-      __createNullValueWrapAppError(
-        methodName: "extractOptPropValueFromItemDetail",
-        optPropName: optPropName,
-      );
-    }
-    return valueWrap;
+    return valueWrap.use ? valueWrap : null;
   }
 
   @override
@@ -196,7 +190,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
 
   @override
   Future<ADDITIONAL_FORM_RELATED_DATA>
-  _internalPerformLoadAdditionalFormRelatedData({
+      _internalPerformLoadAdditionalFormRelatedData({
     required Object? rawDomainData,
   }) {
     return performLoadAdditionalFormRelatedData(
@@ -240,7 +234,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
   /// Called for ALL [OptFormPropDef] ([ManagedOptFormPropDef] and [LookupOptFormPropDef]).
   /// [optPropXData] is non-null for [ManagedOptFormPropDef] and `null` for [LookupOptFormPropDef].
   @AbstractMethodAnnotation()
-  OptValueWrap? extractOptPropValueFromItemDetail({
+  OptValueWrap extractOptPropValueFromItemDetail({
     required String optPropName,
     required OptSelectionMode optSelectionMode,
     required XData? optPropXData,
@@ -296,8 +290,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     executionTrace.addInfo(
       codeId: "#036000",
       shortDesc:
-      "Begin ${debugObjHtml(this)} -> ${executionUnitType
-          .asDebugExecutionUnit()}.",
+          "Begin ${debugObjHtml(this)} -> ${executionUnitType.asDebugExecutionUnit()}.",
     );
     final executionResult = executionIntent.resultWrapper._setResult(
       FormModelViewChangedResult(),
@@ -328,8 +321,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     executionTrace.addInfo(
       codeId: "#037000",
       shortDesc:
-      "Begin ${debugObjHtml(this)} -> ${executionUnitType
-          .asDebugExecutionUnit()}.",
+          "Begin ${debugObjHtml(this)} -> ${executionUnitType.asDebugExecutionUnit()}.",
     );
 
     final executionResult = executionIntent.resultWrapper._setResult(
@@ -342,13 +334,11 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     final thisFormDataState = dataState;
     final bool forceReloadForm = switch (thisXBlockFormModel.formLoadHint) {
       FormLoadHint.force => true,
-      FormLoadHint.forceIfNeed =>
-      (thisFormDataState.isNone ||
+      FormLoadHint.forceIfNeed => (thisFormDataState.isNone ||
           thisFormDataState.isPending ||
           thisFormDataState.isFatalError ||
           thisFormDataState.isLoadedStale),
-      FormLoadHint.auto =>
-      visibleX &&
+      FormLoadHint.auto => visibleX &&
           (thisFormDataState.isPending ||
               thisFormDataState.isFatalError ||
               thisFormDataState.isLoadedStale),
@@ -452,7 +442,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     }
 
     String calledMethodName =
-    _formModelStructure.isNew ? 'performCreateItem' : 'performUpdateItem';
+        _formModelStructure.isNew ? 'performCreateItem' : 'performUpdateItem';
     ApiResult<ITEM_DETAIL> result;
     final bool isNew = _formModelStructure.isNew;
 
@@ -518,10 +508,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
       FlutterArtist.storage._lazyUiComponentTriggerQueue.addShelf(shelf);
 
   @override
-  bool _checkBeforeResetForm() =>
-      block
-          .checkBeforeResetForm()
-          .yes;
+  bool _checkBeforeResetForm() => block.checkBeforeResetForm().yes;
 
   @override
   void _refreshAllViews() => shelf.ui.refreshAllViews();
@@ -567,7 +554,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     );
 
     final Actionable<FormModelPatchFormFieldsPrecheck> actionable =
-    _checkBeforePatchFormFields(
+        _checkBeforePatchFormFields(
       checkBusy: checkBusyTrue,
     );
     if (!actionable.yes) {
@@ -587,7 +574,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     XBlock xBlock = xShelf.findXBlockByName(block.name)!;
     final executionIntent = xBlock.xBlockCurrentItemModel.xBlockFormModel!
         ._createAndSetFormModelExecutionIntentPatchFormFields(
-        formPatch: formPatch);
+            formPatch: formPatch);
 
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
     await FlutterArtist.executor._executeExecutionUnitQueue();
@@ -616,7 +603,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
       },
     );
     Actionable<BlockFormSavePrecheck> actionable =
-    blockCurrentItemModel._checkBeforeSaveForm(
+        blockCurrentItemModel._checkBeforeSaveForm(
       checkBusy: checkBusyTrue,
       checkValidate: checkValidateTrue,
     );

@@ -1240,7 +1240,7 @@ abstract class BaseFormModel<
   // ===========================================================================
 
   /// Extracts and resolves a patch value for an option property (managed or lookup).
-  /// Returns `null` when [extractPatchValueForOptProp] ignores the patch value.
+  /// Returns `null` when [extractPatchValueForOptProp] returns [OptValueWrap.ignore].
   @_MayThrowFormTempErrorAnnotation()
   Future<OptValueWrap?> __extractPatchValueForOptProp({
     required ExecutionTrace executionTrace,
@@ -1268,7 +1268,7 @@ abstract class BaseFormModel<
           "patchValue": patchValue,
         },
       );
-      OptValueWrap? valueWrap = await extractPatchValueForOptProp(
+      final OptValueWrap valueWrap = await extractPatchValueForOptProp(
         patchSource: patchSource,
         optPropName: optPropName,
         patchPropName: patchPropName,
@@ -1277,10 +1277,10 @@ abstract class BaseFormModel<
         parentOptPropValue: parentOptPropValue,
         patchValue: patchValue,
       );
-      if (valueWrap == null) {
+      if (!valueWrap.use) {
         return null;
       }
-      List? value = valueWrap.values ?? [];
+      final List value = valueWrap.values;
       if (optPropXData != null) {
         return OptValueWrap.multi(
           optPropXData._resolveItemsFromRawData(
@@ -1358,28 +1358,6 @@ abstract class BaseFormModel<
     }
   }
 
-  /// Throws an error when a method returns a null value wrap for an option property.
-  void __createNullValueWrapAppError({
-    required String methodName,
-    required String optPropName,
-  }) {
-    OptFormPropModel? optProp =
-        _formModelStructure._getOptFormProp(optPropName);
-    if (optProp == null) {
-      throw "The '$optPropName' is not $OptFormPropModel";
-    }
-    String message =
-        "The ${getClassName(this)}.$methodName() method must return a non-null $OptValueWrap for the optPropName '$optPropName'. ";
-    if (optProp.selectionMode == OptSelectionMode.single) {
-      message += "$OptValueWrap.single(null) or $OptValueWrap.single(value). ";
-    } else {
-      message +=
-          "$OptValueWrap.multi([null]) or $OptValueWrap.multi([value]). ";
-    }
-    message +=
-        "And return null for not $OptFormPropModel. See the specification of this method for more information.";
-  }
-
   /// Throws an error if the provided property name does not correspond to a plain property.
   void __throwErrorIfNotAPlainPropName({
     required String propName,
@@ -1453,9 +1431,9 @@ abstract class BaseFormModel<
   /// Resolves or transforms a patch value for an option property (managed or lookup).
   ///
   /// Note: [optPropXData] is non-null for [ManagedOptFormPropDef] and `null` for [LookupOptFormPropDef].
-  /// Returns `null` to ignore this patch entry and preserve the current selection.
+  /// Return [OptValueWrap.ignore] to ignore this patch entry and preserve the current selection.
   @AbstractMethodAnnotation()
-  Future<OptValueWrap?> extractPatchValueForOptProp({
+  Future<OptValueWrap> extractPatchValueForOptProp({
     required FormPatchSource patchSource,
     required String optPropName,
     required String patchPropName,

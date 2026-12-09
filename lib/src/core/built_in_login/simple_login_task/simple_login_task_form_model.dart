@@ -5,10 +5,10 @@ part of '../_login.dart';
 /// Developers can instantiate this class directly or subclass it to override initial
 /// default values (e.g., pre-filling a remembered username).
 abstract class SimpleLoginTaskFormModel<
-USER extends ILoggedInUser, //
-FORM_PATCH extends FormPatch,
-FORM_OUTPUT extends FormOutput // CredentialsFormOutput
-> extends TaskFormModel<
+    USER extends ILoggedInUser, //
+    FORM_PATCH extends FormPatch,
+    FORM_OUTPUT extends FormOutput // CredentialsFormOutput
+    > extends TaskFormModel<
     EmptyTaskInitData, //
     SimpleLoginTaskResultData<USER>,
     FORM_OUTPUT,
@@ -36,7 +36,7 @@ FORM_OUTPUT extends FormOutput // CredentialsFormOutput
   }
 
   @override
-  OptValueWrap<Object>? extractOptPropValueFromInitData({
+  OptValueWrap extractOptPropValueFromInitData({
     required String optPropName,
     required OptSelectionMode optSelectionMode,
     required XData<dynamic, dynamic, dynamic>? optPropXData,
@@ -44,7 +44,7 @@ FORM_OUTPUT extends FormOutput // CredentialsFormOutput
     required EmptyAdditionalFormRelatedData additionalFormRelatedData,
     required EmptyTaskInitData initData,
   }) {
-    return null;
+    return OptValueWrap.ignore();
   }
 
   @override

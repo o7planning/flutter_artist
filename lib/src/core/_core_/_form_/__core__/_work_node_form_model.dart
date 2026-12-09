@@ -5,10 +5,10 @@ part of '../../core.dart';
 /// Encapsulates common lifecycle workflows driven by transactional [INIT_DATA]
 /// rather than entity item details managed by a [Shelf].
 abstract class WorkNodeFormModel<
-INIT_DATA extends Object,
-RESULT_DATA extends Object,
-FORM_OUTPUT extends FormOutput,
-ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
+        INIT_DATA extends Object,
+        RESULT_DATA extends Object,
+        FORM_OUTPUT extends FormOutput,
+        ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     extends BaseFormModel<FORM_OUTPUT, ADDITIONAL_FORM_RELATED_DATA> {
   Activity get activity;
 
@@ -84,7 +84,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
         "additionalFormRelatedData": additionalFormRelatedData,
       },
     );
-    OptValueWrap? valueWrap = extractOptPropValueFromInitData(
+    final OptValueWrap valueWrap = extractOptPropValueFromInitData(
       optPropName: optPropName,
       optSelectionMode: optSelectionMode,
       optPropXData: optPropXData,
@@ -92,13 +92,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
       additionalFormRelatedData: additionalFormRelatedData,
       initData: currentInitData,
     );
-    if (valueWrap == null) {
-      __createNullValueWrapAppError(
-        methodName: "extractOptPropValueFromInitData",
-        optPropName: optPropName,
-      );
-    }
-    return valueWrap;
+    return valueWrap.use ? valueWrap : null;
   }
 
   @override
@@ -120,7 +114,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
 
   @override
   Future<ADDITIONAL_FORM_RELATED_DATA>
-  _internalPerformLoadAdditionalFormRelatedData({
+      _internalPerformLoadAdditionalFormRelatedData({
     required Object? rawDomainData,
   }) {
     return performLoadAdditionalFormRelatedData(
@@ -151,7 +145,7 @@ ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
   /// Called for ALL [OptFormPropDef] ([ManagedOptFormPropDef] and [LookupOptFormPropDef]).
   /// [optPropXData] is non-null for [ManagedOptFormPropDef] and `null` for [LookupOptFormPropDef].
   @AbstractMethodAnnotation()
-  OptValueWrap? extractOptPropValueFromInitData({
+  OptValueWrap extractOptPropValueFromInitData({
     required String optPropName,
     required OptSelectionMode optSelectionMode,
     required XData? optPropXData,
