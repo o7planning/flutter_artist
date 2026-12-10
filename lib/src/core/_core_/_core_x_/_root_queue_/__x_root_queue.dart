@@ -10,6 +10,8 @@ final class _XRootQueue {
   ///   │
   ///   ├── XShelf
   ///   │
+  ///   ├── _XShelfFilterPanelChangeContainer
+  ///   │
   ///   └── XActivity
   ///
   final __xRootQueueItemMap = <String, XRootQueueItem>{};
@@ -17,9 +19,17 @@ final class _XRootQueue {
   bool hasNext() {
     for (XRootQueueItem item in __xRootQueueItemMap.values) {
       if (item is XShelf) {
-        return item._getNextExecutionUnit(debug: false) != null;
+        if (item._getNextExecutionUnit(debug: false) != null) {
+          return true;
+        }
+      } else if (item is _XShelfFilterPanelChangeContainer) {
+        if (item._hasNext()) {
+          return true;
+        }
       } else if (item is XActivity) {
-        return item._getNextExecutionUnit(debug: false) != null;
+        if (item._getNextExecutionUnit(debug: false) != null) {
+          return true;
+        }
       }
     }
     return false;
@@ -44,12 +54,14 @@ final class _XRootQueue {
       PrintUtils.debug(debug,
           "(***) @FOUND RootQueueName: `$firstRootQueueItemName`  in rootQueueKeys: $rootQueueKeys");
 
-      // XShelf or XActivity:
+      // XShelf, _XShelfFilterPanelChangeContainer, or XActivity:
       final XRootQueueItem rootQueueItem =
-      __xRootQueueItemMap[firstRootQueueItemName]!;
+          __xRootQueueItemMap[firstRootQueueItemName]!;
 
       final NxtExecutionUnit? next;
       if (rootQueueItem is XShelf) {
+        next = rootQueueItem._getNextExecutionUnit(debug: debug);
+      } else if (rootQueueItem is _XShelfFilterPanelChangeContainer) {
         next = rootQueueItem._getNextExecutionUnit(debug: debug);
       } else if (rootQueueItem is XActivity) {
         next = rootQueueItem._getNextExecutionUnit(debug: debug);
@@ -72,8 +84,39 @@ final class _XRootQueue {
     }
   }
 
+  /// Finds an active [_XShelfFilterPanelChangeContainer] for [filterModel],
+  /// or returns `null` if none is currently queued.
+  _XShelfFilterPanelChangeContainer? _findFilterPanelChangeContainer(
+    FilterModel filterModel,
+  ) {
+    final String key =
+        _XShelfFilterPanelChangeContainer.createFullName(filterModel);
+    final XRootQueueItem? item = __xRootQueueItemMap[key];
+    if (item is _XShelfFilterPanelChangeContainer) {
+      return item;
+    }
+    return null;
+  }
+
+  /// Finds or creates an active [_XShelfFilterPanelChangeContainer] for [filterModel].
+  _XShelfFilterPanelChangeContainer _findOrCreateFilterPanelChangeContainer(
+    FilterModel filterModel,
+  ) {
+    final _XShelfFilterPanelChangeContainer? existing =
+        _findFilterPanelChangeContainer(filterModel);
+    if (existing != null) {
+      return existing;
+    }
+    final created = _XShelfFilterPanelChangeContainer(
+      filterModel: filterModel,
+    );
+    __xRootQueueItemMap[created._fullName] = created;
+    return created;
+  }
+
   void _addStorageBackendActionExecutionIntent(
-      StorageBackendActionIntent executionIntent,) {
+    StorageBackendActionIntent executionIntent,
+  ) {
     _xStorage._addExecutionIntent(
       executionIntent,
     );

@@ -30,7 +30,7 @@ class FilterConditionGroupsView extends StatefulWidget {
 
 class FilterConditionGroupsViewState extends State<FilterConditionGroupsView> {
   final MultiSplitViewController _splitViewController =
-  MultiSplitViewController();
+      MultiSplitViewController();
   TreeViewController<dynamic, TreeNode<dynamic>>? _treeViewController;
   late TreeNode<dynamic> rootTreeNode;
   TreeNode<dynamic>? _currentNode;
@@ -49,7 +49,6 @@ class FilterConditionGroupsViewState extends State<FilterConditionGroupsView> {
       ),
       Area(
         size: 320,
-        // flex: 1,
         min: 240,
         builder: (context, area) {
           return _buildRight();
@@ -66,8 +65,7 @@ class FilterConditionGroupsViewState extends State<FilterConditionGroupsView> {
       parent: null,
     );
     _currentNode = filterModelNode;
-    rootTreeNode = TreeNode.root()
-      ..add(filterModelNode);
+    rootTreeNode = TreeNode.root()..add(filterModelNode);
     //
     FilterModelStructure structure = widget.filterModel.filterModelStructure;
     ConditionGroupModelImpl rootCriteriaGroupModel =
@@ -81,9 +79,7 @@ class FilterConditionGroupsViewState extends State<FilterConditionGroupsView> {
   }
 
   Widget _buildRight() {
-    final colorScheme = Theme
-        .of(context)
-        .colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
     if (_currentNode == null) {
       return Center(
         child: Text(
@@ -117,8 +113,8 @@ class FilterConditionGroupsViewState extends State<FilterConditionGroupsView> {
 
   @override
   void dispose() {
-    super.dispose();
     _splitViewController.removeListener(_refresh);
+    super.dispose();
   }
 
   @override
@@ -158,7 +154,8 @@ class FilterConditionGroupsViewState extends State<FilterConditionGroupsView> {
           width: 15,
         ),
         onTreeReady: (
-            TreeViewController<dynamic, TreeNode<dynamic>> controller,) {
+          TreeViewController<dynamic, TreeNode<dynamic>> controller,
+        ) {
           _treeViewController = controller;
           controller.expandAllChildren(rootTreeNode);
         },
@@ -167,7 +164,7 @@ class FilterConditionGroupsViewState extends State<FilterConditionGroupsView> {
           dynamic data = node.data;
           String title;
           String? tooltip;
-          bool isManagedOpt = false;
+          bool isOpt = false;
           bool isMultiSelection = false;
           IconData prefixIconData;
 
@@ -179,10 +176,9 @@ class FilterConditionGroupsViewState extends State<FilterConditionGroupsView> {
                 ? "AND - ${data.groupName}"
                 : "OR - ${data.groupName}";
             tooltip =
-            "${getClassNameWithoutGenerics(data)} > ${data.groupName}";
+                "${getClassNameWithoutGenerics(data)} > ${data.groupName}";
             prefixIconData = FaIconConstants.filterCriteriaGroupIconData;
-            //
-            isManagedOpt = false;
+            isOpt = false;
             isMultiSelection = false;
           } else if (data is ConditionModelImpl) {
             TildeFilterCriterionModel criterionModel =
@@ -191,24 +187,24 @@ class FilterConditionGroupsViewState extends State<FilterConditionGroupsView> {
             if (criterionModel is PlainTildeFilterCriterionModel) {
               title = data.tildeCriterionName;
               tooltip =
-              "${getClassNameWithoutGenerics(data)}<${criterionModel.dataType
-                  .toString()}> ${data.tildeCriterionName}";
+                  "${getClassNameWithoutGenerics(data)}<${criterionModel.dataType.toString()}> ${data.tildeCriterionName}";
               prefixIconData = FaIconConstants.plainPropOrCriterionIconData;
-              //
-              isManagedOpt = false;
+              isOpt = false;
               isMultiSelection = false;
-            } else if (criterionModel is ManagedOptTildeFilterCriterionModel) {
+            } else if (criterionModel is OptTildeFilterCriterionModel) {
               title = data.tildeCriterionName;
               tooltip =
-              "${getClassNameWithoutGenerics(data)}<${criterionModel.dataType
-                  .toString()}> ${data.tildeCriterionName}";
-              prefixIconData = FaIconConstants.managedPropOrCriterionIconData;
-              //
-              isManagedOpt = true;
+                  "${getClassNameWithoutGenerics(data)}<${criterionModel.dataType.toString()}> ${data.tildeCriterionName}";
+              prefixIconData =
+                  criterionModel is ManagedOptTildeFilterCriterionModel
+                      ? FaIconConstants.managedPropOrCriterionIconData
+                      : Icons.manage_search;
+              isOpt = true;
               isMultiSelection =
                   criterionModel.selectionMode == OptSelectionMode.multi;
             } else {
-              throw "Never Run";
+              title = data.tildeCriterionName;
+              prefixIconData = FaIconConstants.unknownIconData;
             }
           } else {
             prefixIconData = FaIconConstants.unknownIconData;
@@ -241,7 +237,7 @@ class FilterConditionGroupsViewState extends State<FilterConditionGroupsView> {
                         : itemColor.withValues(alpha: 0.8),
                     size: 16,
                   ),
-                  SizedBox(width: 5),
+                  const SizedBox(width: 5),
                   Expanded(
                     child: Tooltip(
                       message: tooltip ?? "",
@@ -258,9 +254,8 @@ class FilterConditionGroupsViewState extends State<FilterConditionGroupsView> {
                       ),
                     ),
                   ),
-                  if (isManagedOpt && isMultiSelection) const SizedBox(
-                      width: 5),
-                  if (isManagedOpt && isMultiSelection)
+                  if (isOpt && isMultiSelection) const SizedBox(width: 5),
+                  if (isOpt && isMultiSelection)
                     Tooltip(
                       message: "Multi Selection",
                       child: Icon(
@@ -295,7 +290,6 @@ class FilterConditionGroupsViewState extends State<FilterConditionGroupsView> {
       data: criteriaGroupModel,
     );
     currentNode.add(childNode);
-    //
 
     for (ConditionModel conditionModel in criteriaGroupModel.conditions) {
       if (conditionModel is ConditionGroupModelImpl) {
@@ -312,16 +306,13 @@ class FilterConditionGroupsViewState extends State<FilterConditionGroupsView> {
     }
   }
 
-  // FilterCriterionConditionModel
   void _addCriterionConditionModelNode({
     required TreeNode currentNode,
     required ConditionModelImpl criterionConditionModel,
   }) {
     TreeNode childNode = TreeNode(
-      // key: "FilterCriterionConditionModel-${managedOptCriterionModel.tildeCriterionName}",
       data: criterionConditionModel,
     );
-    //
     currentNode.add(childNode);
   }
 

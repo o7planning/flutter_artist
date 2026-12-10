@@ -1,11 +1,11 @@
 part of '../../core.dart';
 
 abstract class BlockItemsView<
-BLOCK extends Block<
-    Comparable, //
-    Identifiable<Comparable>,
-    Identifiable<Comparable>,
-    FilterCriteria>> extends StatelessWidget {
+    BLOCK extends Block<
+        Comparable, //
+        Identifiable<Comparable>,
+        Identifiable<Comparable>,
+        FilterCriteria>> extends StatelessWidget {
   final BLOCK block;
   final BlockItemsViewConfig config;
 
@@ -15,6 +15,22 @@ BLOCK extends Block<
     super.key,
   }) : config = config ?? const BlockItemsViewConfig();
 
+  /// Wraps an item widget (or one or more cells on a table row) so it can be
+  /// located, scrolled into view, and highlighted during client-side
+  /// Type-Ahead search.
+  @protected
+  Widget buildFindableItemView(
+    BuildContext context, {
+    required Identifiable<Comparable> item,
+    required Widget child,
+  }) {
+    return _ItemViewUtils.buildFindableItemView<Identifiable<Comparable>>(
+      context,
+      item: item,
+      child: child,
+    );
+  }
+
   @override
   @nonVirtual
   Widget build(BuildContext context) {
@@ -23,8 +39,8 @@ BLOCK extends Block<
       description: '',
       block: block,
       config: config,
-      build: () {
-        return buildContent(context);
+      build: (BuildContext innerContext) {
+        return buildContent(innerContext);
       },
     );
   }

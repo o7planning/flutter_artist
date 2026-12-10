@@ -40,6 +40,12 @@ class _DebugFilterModelCriteriaViewState
     }
   }
 
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   List<TabData> _getTabs() {
     List<TabData> tabs = [];
 
@@ -49,12 +55,11 @@ class _DebugFilterModelCriteriaViewState
           id: "block-${block.name}",
           text: ' ${getClassNameWithoutGenerics(block)}',
           closable: false,
-          leading: (context, status) =>
-              Icon(
-                FaIconConstants.blockIconData,
-                color: TabThemeUtils.getTabIconColor(context, status),
-                size: 16,
-              ),
+          leading: (context, status) => Icon(
+            FaIconConstants.blockIconData,
+            color: TabThemeUtils.getTabIconColor(context, status),
+            size: 16,
+          ),
           view: DebugBlockCriteriaView(block: block),
         ),
       );
@@ -65,12 +70,11 @@ class _DebugFilterModelCriteriaViewState
           id: "scalar-${scalar.name}",
           text: ' ${getClassNameWithoutGenerics(scalar)}',
           closable: false,
-          leading: (context, status) =>
-              Icon(
-                FaIconConstants.scalarIconData,
-                color: TabThemeUtils.getTabIconColor(context, status),
-                size: 16,
-              ),
+          leading: (context, status) => Icon(
+            FaIconConstants.scalarIconData,
+            color: TabThemeUtils.getTabIconColor(context, status),
+            size: 16,
+          ),
           view: DebugScalarCriteriaView(scalar: scalar),
         ),
       );
@@ -80,11 +84,10 @@ class _DebugFilterModelCriteriaViewState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     String filterModelClassName =
-    getClassNameWithoutGenerics(widget.filterModel);
+        getClassNameWithoutGenerics(widget.filterModel);
     String criteriaClassName =
-    widget.filterModel.getFilterCriteriaType().toString();
+        widget.filterModel.getFilterCriteriaType().toString();
 
     return Padding(
       padding: const EdgeInsets.all(8),
@@ -115,8 +118,8 @@ class _DebugFilterModelCriteriaViewState
   }) {
     return HtmlInfoView(
       infoAsHtml: "The <b>$criteriaClassName</b> object is created by the "
-          "<b>$filterModelClassName.createNewFilterCriteria()</b> method, and can be retrieved via the "
-          "<b>$filterModelClassName.filterCriteria</b> property. "
+          "<b>$filterModelClassName.createNewFilterCriteria()</b> method and stored in "
+          "<b>$filterModelClassName.committedFilterCriteria</b>. "
           "It is used as criteria to query data on the following blocks and scalars:",
       style: TextStyle(
         fontSize: 13,

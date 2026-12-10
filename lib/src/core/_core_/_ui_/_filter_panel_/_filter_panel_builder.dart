@@ -180,7 +180,19 @@ class _FilterPanelBuilderState
         }
 
         // 3. Prevent Enter on single-line filter inputs from unfocusing the FilterPanel
-        return FormFocusTraversalUtils.preventSingleLineEnterUnfocus(event);
+        final enterGuardResult =
+            FormFocusTraversalUtils.preventSingleLineEnterUnfocus(event);
+        if (enterGuardResult == KeyEventResult.handled) {
+          return KeyEventResult.handled;
+        }
+
+        // 4. Fallback: Circular focus traversal within this FilterPanel when resolveNextFocus() returns null
+        return FormFocusTraversalUtils.handleFormTabTraversal(
+          context: context,
+          node: node,
+          event: event,
+          isCircular: widget.config.circularFocusTraversal,
+        );
       },
       child: FormBuilder(
         key: formKey,
