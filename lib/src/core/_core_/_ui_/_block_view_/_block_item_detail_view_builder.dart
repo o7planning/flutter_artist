@@ -14,12 +14,11 @@ class BlockItemDetailViewBuilder extends _ContextProviderView {
     required this.block,
     BlockItemDetailViewConfig? config,
     required this.build,
-  })
-      : config = config ?? const BlockItemDetailViewConfig(),
+  })  : config = config ?? const BlockItemDetailViewConfig(),
         assert(
-        config == null ||
-            config.blockViewContext == BlockViewContext.itemDetail ||
-            config.blockViewContext == BlockViewContext.form,
+          config == null ||
+              config.blockViewContext == BlockViewContext.itemDetail ||
+              config.blockViewContext == BlockViewContext.form,
         );
 
   @override
@@ -102,16 +101,32 @@ class _BlockItemDetailViewBuilderState
 
   @override
   bool hasError() {
-    return widget.block.hasError;
+    return widget.block.hasError || widget.block.blockCurrentItemModel.hasError;
   }
 
   @override
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-      BuildContext context) {
-    return [
-      QuickSuggestionBarUtils.createBlockErrorButton(context, widget.block),
-      QuickSuggestionBarUtils.createBlockRequeryButton(context, widget.block),
-    ];
+    BuildContext context,
+  ) {
+    if (widget.block.hasError) {
+      return [
+        QuickSuggestionBarUtils.createBlockErrorButton(context, widget.block),
+        QuickSuggestionBarUtils.createBlockRequeryButton(context, widget.block),
+      ];
+    }
+    if (widget.block.blockCurrentItemModel.hasError) {
+      return [
+        QuickSuggestionBarUtils.createBlockCurrentItemErrorButton(
+          context,
+          widget.block.blockCurrentItemModel,
+        ),
+        QuickSuggestionBarUtils.createBlockRefreshCurrentItemButton(
+          context,
+          widget.block,
+        ),
+      ];
+    }
+    return [];
   }
 
   @override

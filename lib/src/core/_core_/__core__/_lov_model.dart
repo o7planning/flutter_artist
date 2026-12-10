@@ -9,10 +9,10 @@ part of '../core.dart';
 /// - Owns its [FilterModel] directly (not shared with other Blocks or Scalars).
 /// - Does not perform CRUD mutations or broadcast domain events.
 abstract class LovModel<
-ID extends Comparable,
-ITEM extends Identifiable<ID>,
-FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
-> extends _Core
+        ID extends Comparable,
+        ITEM extends Identifiable<ID>,
+        FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
+        > extends _Core
     implements DatasetModel<ID, ITEM>, MnemonicScope, ClassDefViewable {
   @override
   Map<String, Type> getGenericsInfoMap() {
@@ -127,7 +127,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   /// Indicates whether the LOV's FilterPanel has uncommitted draft changes.
   bool get hasUnappliedFilter =>
       filterModel != null &&
-          filterModel!.committedFilterCriteria != filterCriteria;
+      filterModel!.committedFilterCriteria != filterCriteria;
 
   @override
   bool get hasError => lovErrorInfo != null || filterErrorInfo != null;
@@ -164,9 +164,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
     _serverSideSortModel = sortModelBuilder?.createServerSideSortModel();
     _clientSideSortModel =
-    this.config.clientSideSortStrategy != SortStrategy.modelBased
-        ? null
-        : sortModelBuilder?.createClientSideSortModel();
+        this.config.clientSideSortStrategy != SortStrategy.modelBased
+            ? null
+            : sortModelBuilder?.createClientSideSortModel();
   }
 
   // ***************************************************************************
@@ -407,6 +407,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
   }
 
+  // ***************************************************************************
+  // ***************************************************************************
+
   Future<LovQueryResult<ID, ITEM>> __queryInternal({
     required String methodName,
     required BlockQryMethodName qryMethod,
@@ -446,7 +449,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       );
     }
 
-    final XShelf xShelf = _XShelfLovQuery(
+    final _XShelfLovQuery xShelf = _XShelfLovQuery(
       lovModel: this,
       filterPatch: filterPatch,
       pageable: precheckResult.applyPageable,
@@ -454,10 +457,10 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
 
     final XLovModel<ID, ITEM> thisXLovModel =
-    xShelf.findXLovModelByName(name) as XLovModel<ID, ITEM>;
+        xShelf.findXLovModelByName(name) as XLovModel<ID, ITEM>;
 
     final LovQueryIntent<ID, ITEM> executionIntent =
-    thisXLovModel._createAndSetLovExecutionIntentQuery(
+        thisXLovModel._createAndSetLovExecutionIntentQuery(
       isQueryMoreFlow: precheckResult.isQueryMoreFlow,
     );
 
@@ -465,6 +468,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     await FlutterArtist.executor._executeExecutionUnitQueue();
     return executionIntent.result;
   }
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   /// Clears all items and transitions the LOV to [LovDataStateLoadedFresh]
   /// without calling [performQuery].
@@ -477,17 +483,25 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     if (filterModel != null && filterModel!.lockAddMoreQuery) {
       return;
     }
+    FlutterArtist.codeFlowLogger._addMethodCall(
+      ownerClassInstance: this,
+      methodName: "queryEmpty",
+      parameters: {
+        "filterPatch": filterPatch,
+        "filterSyncDirective": filterSyncDirective,
+      },
+      isLibMethod: true,
+    );
+
     if (filterModel != null) {
       filterModel!._applyFilterSyncDirective(
         filterSyncDirective: filterSyncDirective,
         filterPatch: filterPatch,
       );
-      _filterCriteriaSnapshot = filterModel!._committedFilterCriteriaSnapshot
-      as FilterCriteriaSnapshot<FILTER_CRITERIA>?;
+      _filterCriteriaSnapshot = filterModel!._committedFilterCriteriaSnapshot;
     } else {
       _filterCriteriaSnapshot =
-      _registeredOrDefaultFilterModel._committedFilterCriteriaSnapshot
-      as FilterCriteriaSnapshot<FILTER_CRITERIA>?;
+          _registeredOrDefaultFilterModel._committedFilterCriteriaSnapshot;
     }
     _items.clear();
     _highlightedItem = null;
@@ -499,6 +513,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     _dataState = const LovDataStateLoadedFresh();
     _refreshViews();
   }
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   /// Clears cached items and resets the LOV back to [LovDataStatePending.initial].
   @_RootMethodAnnotation()
@@ -536,12 +553,11 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     executionTrace.addInfo(
       codeId: "#152000",
       shortDesc:
-      "${debugObjHtml(this)} -> Begin ${executionUnitType
-          .asDebugExecutionUnit()}.",
+          "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()}.",
     );
 
     final LovQueryResult<ID, ITEM> executionResult =
-    executionIntent.resultWrapper._setResult(
+        executionIntent.resultWrapper._setResult(
       LovQueryResult<ID, ITEM>._(),
       objectCaller: this,
       methodName: '_unitQuery',
@@ -552,15 +568,15 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     //    fallback criteria.
     final FilterModel fm = thisXLovModel.xFilterModel.filterModel;
     final FilterCriteriaSnapshot<FILTER_CRITERIA>?
-    committedFilterCriteriaSnapshot = fm._committedFilterCriteriaSnapshot
-    as FilterCriteriaSnapshot<FILTER_CRITERIA>?;
+        committedFilterCriteriaSnapshot = fm._committedFilterCriteriaSnapshot
+            as FilterCriteriaSnapshot<FILTER_CRITERIA>?;
 
     if (committedFilterCriteriaSnapshot == null ||
         committedFilterCriteriaSnapshot.isError) {
       executionTrace.addInfo(
         codeId: "#152060",
         shortDesc:
-        "Error in FilterModel of ${debugObjHtml(this)}, keep LOV data state.",
+            "Error in FilterModel of ${debugObjHtml(this)}, keep LOV data state.",
       );
       executionResult._setFilterError();
       _lastQueryResultState = ActionResultState.fail;
@@ -568,17 +584,38 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     }
 
     committedFilterCriteriaSnapshot
-    as FilterCriteriaSnapshotSuccess<FILTER_CRITERIA>;
+        as FilterCriteriaSnapshotSuccess<FILTER_CRITERIA>;
 
     final QueryType queryType = thisXLovModel.queryType;
     final Pageable? willBeUsedPageable =
-    thisXLovModel.getWillBeUsedPageable(queryType);
+        thisXLovModel.getWillBeUsedPageable(queryType);
     final ListUpdateStrategy updateStrategy =
         thisXLovModel.listUpdateStrategy ?? ListUpdateStrategy.replace;
 
     // 2. Handle emptyQuery mode without hitting performQuery().
     if (queryType == QueryType.emptyQuery) {
       _lastQueryType = QueryType.emptyQuery;
+      _filterCriteriaSnapshot = committedFilterCriteriaSnapshot;
+      _items.clear();
+      _highlightedItem = null;
+      _lastQueryResult = null;
+      _lastQueryResultState = ActionResultState.success;
+      _paginationInfo = PaginationInfo.empty();
+      _pageable = willBeUsedPageable?.copy();
+      _dataState = const LovDataStateLoadedFresh();
+      _refreshViews();
+      return;
+    }
+
+    // 2B. Contradiction short-circuit (EmptyConditionPolicy.alwaysFalse):
+    //     Skip performQuery() and resolve an empty LOV dataset immediately.
+    if (committedFilterCriteriaSnapshot.filterCriteria.isContradiction) {
+      executionTrace.addInfo(
+        codeId: "#152080",
+        shortDesc:
+            "FilterCriteria evaluated to contradiction (FALSE) -> Skip performQuery() and resolve empty LOV dataset.",
+      );
+      _lastQueryType = QueryType.realQuery;
       _filterCriteriaSnapshot = committedFilterCriteriaSnapshot;
       _items.clear();
       _highlightedItem = null;
@@ -664,6 +701,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       _refreshViews();
     }
   }
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   Future<void> _unitClearItems({
     required ExecutionTrace executionTrace,
@@ -813,7 +853,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       return -1;
     }
     return _items.indexWhere(
-          (item) => isSame(item1: item, item2: _highlightedItem),
+      (item) => isSame(item1: item, item2: _highlightedItem),
     );
   }
 
@@ -855,7 +895,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     }
     final int currentIndex = highlightedItemIndex;
     final int targetIndex =
-    currentIndex < 0 ? 0 : (currentIndex + 1).clamp(0, _items.length - 1);
+        currentIndex < 0 ? 0 : (currentIndex + 1).clamp(0, _items.length - 1);
     setHighlightedItem(_items[targetIndex], refresh: refresh);
     return true;
   }
@@ -1077,14 +1117,14 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
   @_PrecheckMethod()
   Actionable<ShowFilterModelInspectorPrecheck>
-  checkBeforeShowFilterModelInspector() {
+      checkBeforeShowFilterModelInspector() {
     return ownedOrDefaultFilterModel.checkBeforeShowFilterModelInspector();
   }
 
   @override
   @_RootMethodAnnotation()
   Future<Actionable<ShowFilterModelInspectorPrecheck>>
-  showDebugFilterModelInspector({
+      showDebugFilterModelInspector({
     bool showErrorSnackBar = true,
   }) async {
     return await ownedOrDefaultFilterModel.showDebugFilterModelInspector(
@@ -1095,14 +1135,14 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
   @_PrecheckMethod()
   Actionable<ShowFilterCriteriaInspectorPrecheck>
-  checkBeforeShowFilterCriteriaInspector() {
+      checkBeforeShowFilterCriteriaInspector() {
     return ownedOrDefaultFilterModel.checkBeforeShowFilterCriteriaInspector();
   }
 
   @override
   @_RootMethodAnnotation()
   Future<Actionable<ShowFilterCriteriaInspectorPrecheck>>
-  showDebugFilterCriteriaInspector({
+      showDebugFilterCriteriaInspector({
     bool showErrorSnackBar = true,
   }) async {
     return await ownedOrDefaultFilterModel.showDebugFilterCriteriaInspector(

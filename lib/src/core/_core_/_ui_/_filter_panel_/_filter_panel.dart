@@ -25,28 +25,5 @@ abstract class FilterPanel<FILTER_MODEL extends FilterModel>
     );
   }
 
-  Widget buildDebugButton({
-    ButtonStyle? style,
-    IconData? iconData,
-    double? iconSize,
-    Color? iconColor,
-  }) {
-    return TextButton(
-      style: style ??
-          TextButton.styleFrom(
-            minimumSize: Size.zero,
-            padding: EdgeInsets.zero,
-          ),
-      onPressed: () {
-        filterModel.showDebugFilterModelInspector();
-      },
-      child: Icon(
-        FaIconConstants.filterModelDebugIconData,
-        size: iconSize ?? 16,
-        color: iconColor,
-      ),
-    );
-  }
-
   Widget buildContent(BuildContext context);
 }

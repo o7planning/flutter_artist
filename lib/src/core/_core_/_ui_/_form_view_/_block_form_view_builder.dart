@@ -72,8 +72,10 @@ class _BlockFormViewBuilderState
   }
 
   @override
-  KeyEventResult handleFormMnemonicKeyEvent(BuildContext context,
-      KeyEvent event,) {
+  KeyEventResult handleFormMnemonicKeyEvent(
+    BuildContext context,
+    KeyEvent event,
+  ) {
     return _BlockMnemonicHandler.handleKeyEvent(
       context: context,
       block: widget.formModel.block,
@@ -89,17 +91,34 @@ class _BlockFormViewBuilderState
 
   @override
   bool hasError() {
-    return widget.formModel.hasError;
+    return widget.formModel.hasError ||
+        widget.formModel.block.blockCurrentItemModel.hasError;
   }
 
   @override
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-      BuildContext context) {
-    return [
-      QuickSuggestionBarUtils.createBlockFormModelErrorButton(
-        context,
-        widget.formModel,
-      ),
-    ];
+    BuildContext context,
+  ) {
+    if (widget.formModel.hasError) {
+      return [
+        QuickSuggestionBarUtils.createBlockFormModelErrorButton(
+          context,
+          widget.formModel,
+        ),
+      ];
+    }
+    if (widget.formModel.block.blockCurrentItemModel.hasError) {
+      return [
+        QuickSuggestionBarUtils.createBlockCurrentItemErrorButton(
+          context,
+          widget.formModel.block.blockCurrentItemModel,
+        ),
+        QuickSuggestionBarUtils.createBlockRefreshCurrentItemButton(
+          context,
+          widget.formModel.block,
+        ),
+      ];
+    }
+    return [];
   }
 }

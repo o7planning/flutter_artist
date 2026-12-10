@@ -1,4 +1,3 @@
-//*** /__filter_readme.dart  ***//
 // =============================================================================
 // FILTER MODEL ARCHITECTURE & CRITERION TAXONOMY (DESIGN SPECIFICATION)
 // =============================================================================
@@ -7,8 +6,8 @@
 // for FilterModel criterion definitions, tilde-suffixed condition schemas,
 // data loading, parent-child cascading, Draft vs. Committed snapshot realms,
 // FilterPatch initialization/querying, and UI widget contracts across Plain
-// criteria, Managed-Option criteria, and Lookup-Option criteria (LOV &
-// Autocomplete).
+// criteria (Single, Multi, and Range), Managed-Option criteria, and
+// Lookup-Option criteria (LOV & Autocomplete).
 //
 // =============================================================================
 // 1. CORE ARCHITECTURAL PRINCIPLE: THE TWO-BRANCH TAXONOMY
@@ -24,12 +23,37 @@
 // -----------------------------------------------------------------------------
 // Essence:
 //   Standalone, value-only criteria that do NOT select from a dynamic option
-//   list and do NOT participate in parent-child cascading dependencies.
+//   dataset (`XData` / `LovModel`) and do NOT participate in parent-child
+//   cascading dependencies.
 //
-// Examples:
-//   - Scalar primitives: `String` (search text), `int`, `double` (price bounds),
-//     `bool` (active flags), `DateTime` (date ranges)
-//   - Custom value objects convertible to simple query values via `toFieldValue`
+// Three Cardinality Variants:
+//   1A. Single-Value (`PlainFilterCriterionDef<V>(...)`):
+//       - Runtime model: `PlainSvTildeFilterCriterionModel<V>` (holds `V?`).
+//       - Scalar primitives (`String`, `int`, `double`, `bool`) serialize
+//         directly without `toFieldValue`.
+//       - Custom single-value objects (`DateTime`, `num`, `Color`, `Enum`)
+//         convert via `toFieldValue: (V? raw) => SimpleVal`.
+//       - Paired with unary or binary scalar operators (`equalTo`, `contains`,
+//         `greaterThan`, `isNull`, etc.).
+//
+//   1B. Multi-Value Collection (`PlainFilterCriterionDef<V>.multi(...)`):
+//       - Runtime model: `PlainMvTildeFilterCriterionModel<V>` (holds `List<V>?`).
+//       - Generic `<V>` represents the ELEMENT type (symmetric with
+//         `ManagedOptFilterCriterionDef.multiSelection`).
+//       - Primitive element types (`String`, `int`, `double`, `bool`) require no
+//         converter; complex element types (`DateTime`, `Enum`, DTOs) use
+//         element-level `toFieldValue: (V? item) => SimpleVal`.
+//       - Paired with collection operators (`FilterOperator.inCollection`,
+//         `FilterOperator.notInCollection`).
+//
+//   1C. Two-Endpoint Range (`PlainFilterCriterionDef<V>.range(...)`):
+//       - Runtime model: `PlainSvTildeFilterCriterionModel<V>` (holds `V?`).
+//       - Designed for range value objects (`DateTimeRange`, `RangeValues`).
+//       - Requires `toRangeFieldValue: (V? range) => SimpleRangeVal?` returning
+//         a two-endpoint `[start, end]` wrapper (`SimpleRangeVal.ofString`,
+//         `SimpleRangeVal.ofInt`, or `SimpleRangeVal.ofDouble`).
+//       - Paired with range operators (`FilterOperator.between`,
+//         `FilterOperator.notBetween`).
 //
 // Characteristics:
 //   1. No option dataset (`XData` does NOT exist).
@@ -114,7 +138,8 @@
 //        - Declares `plainCriterionDefs` and `optCriterionDefs` once using
 //          their `criterionBaseName` and backend `fieldName`.
 //        - Converts non-simple value types to backend-serializable primitives
-//          via `toFieldValue` (`SimpleValConverter`).
+//          via `toFieldValue` (`SimpleValConverter`) or `toRangeFieldValue`
+//          (`SimpleRangeValConverter`).
 //
 //   2. `FilterConditionStructure` (Boolean Expression Tree):
 //        - Composes `FilterConditionDef.simple(...)` and nested
@@ -160,111 +185,4 @@
 //         baseline default values; any explicit `filterPatch` passed to
 //         `filterModel.query()`, `filterModel.queryAll()`, `block.query()`,
 //         `scalar.query()`, or `lovModel.query()` overrides only the criteria it
-//         specifies and auto-commits to the Committed realm.
-//       * Both `PlainValueWrap` and `OptValueWrap` are non-null tri-state wrappers
-//         supporting set (`of` / `single` / `multi`), conditional set (`useIfNotNull`),
-//         and explicit ignore (`ignore()`).
 //
-// Criteria Output & Equality (`FilterCriteria`):
-//   - `createNewFilterCriteria(tildeCriteriaMap: ...)` builds the strongly-typed
-//     `FILTER_CRITERIA` object passed to `performQuery()`.
-//   - `FilterCriteria` implements value equality (`==` / `hashCode`) based on
-//     its canonical `fieldBasedJSON` representation so bound models accurately
-//     detect whether criteria actually changed.
-//
-// =============================================================================
-// 4. STRICT 1-TO-1 UI WIDGET CONTRACT & MULTI-FILTERPANEL CONSISTENCY
-// =============================================================================
-//
-// 4.1. CriterionDef-to-Widget Mapping Contract:
-//   Each `FilterCriterionDef` subtype declares a single, unambiguous data-sourcing
-//   strategy and MUST be bound to its corresponding UI widget family using
-//   `tildeCriterionName` as the field key:
-//
-//     - `PlainFilterCriterionDef`
-//         -> Standard value inputs: `FormBuilderTextField`, `FormBuilderCheckbox`,
-//            `FormBuilderSwitch`, `FormBuilderDateTimePicker`, etc.
-//
-//     - `ManagedOptFilterCriterionDef` (XData-backed)
-//         -> Preloaded option widgets: `FaFormBuilderDropdown`,
-//            `FaFormBuilderMultiDropdown`, `FaFormBuilderTreeDropdown`,
-//            `FaFormBuilderRadioGroup`, `FaFormBuilderCheckboxGroup`, etc.
-//
-//     - `LookupOptFilterCriterionDef` (LovModel / Search-backed)
-//         -> On-demand lookup widgets: `FaFormBuilderLovField`,
-//            `FaFormBuilderAutocomplete`, etc.
-//
-//   Fail-Fast Guard:
-//     When a UI filter control mounts and binds to `FilterModel`, it validates
-//     the declared `FilterCriterionDef` type in `FilterModelStructure`. Binding
-//     an incompatible widget (e.g., attaching a Dropdown to a
-//     `LookupOptFilterCriterionDef` or a LOV field to a
-//     `ManagedOptFilterCriterionDef`) throws a `DevError` / `AppFatalError`
-//     immediately at mount time.
-//
-// 4.2. Multi-FilterPanel Consistency Rule (`FilterPanel1` vs. `FilterPanel2`):
-//   A single `FilterModel` may be rendered across multiple `FilterPanel` views
-//   (e.g., a quick inline filter bar and an advanced search drawer).
-//
-//   FORBIDDEN (Split-Brain Source Conflict):
-//     Do NOT bind incompatible widget families to the same `tildeCriterionName`
-//     across different panels of the same `FilterModel` — for example, rendering
-//     `company~` as a LOV field in `FilterPanel1` while rendering `company~` as
-//     a Dropdown in `FilterPanel2`.
-//
-//   RECOMMENDED (Single Data Strategy, Flexible Presentation):
-//     Keep the `FilterCriterionDef` strategy fixed on `FilterModel`, and adapt
-//     the UI presentation per `FilterPanel` within that same widget family:
-//       - If `company` is `LookupOptFilterCriterionDef` (backed by `CompanyLovModel`):
-//           * `FilterPanel1` (compact toolbar): `FaFormBuilderLovField` opening
-//             a lightweight `DefaultListLovView`.
-//           * `FilterPanel2` (advanced drawer): `FaFormBuilderLovField` opening
-//             a detailed multi-column `DefaultTableLovView`.
-//           -> Both panels share the exact same `LovModel` and cascade state.
-//       - If `company` is `ManagedOptFilterCriterionDef` (backed by `XData`):
-//           * `FilterPanel1`: `FaFormBuilderDropdown`.
-//           * `FilterPanel2`: `FaFormBuilderRadioGroup` or visual selector.
-//           -> Both panels read from the exact same `FilterModel`-managed `XData`.
-//
-// =============================================================================
-// 5. ROLE OF REAL XDATA VS. ID-BASED COMPARISON IN FILTER LIFECYCLE
-// =============================================================================
-//
-// During `_startNewFilterActivity()`, `FilterModel` walks `optCriterionDefs`
-// from root nodes down to leaf nodes:
-//
-//   1. If `criterionDef` is `ManagedOptFilterCriterionDef`:
-//        -> Loads real `XData` via `performLoadManagedOptTildeCriterionXData(...)`.
-//        -> Resolves/validates selected items against `XData` (`addOrphan: false`,
-//           `clearOrphanItems: true` so stale/unavailable filter items are pruned).
-//        -> Uses `XData.isSame(...)` / `isSameItemOrItemList(...)` to detect
-//           whether the selection changed; if changed, clears all descendant
-//           values and resets descendant `XData` to `null` before reloading them.
-//
-//   2. If `criterionDef` is `LookupOptFilterCriterionDef`:
-//        -> Skips `performLoadManagedOptTildeCriterionXData(...)`.
-//        -> Uses ID-based comparison (comparing `Identifiable.id` for single-select
-//           or ID sets for multi-select) to detect value changes.
-//        -> If the selected item(s) changed, cascades `null` down to all
-//           children and passes `parentOptTildeCriterionValue` into child loaders
-//           (e.g., reloading a child `Department` dropdown when parent `Company`
-//           LOV changes).
-//
-// =============================================================================
-// 6. SUMMARY COMPARISON TABLE
-// =============================================================================
-//
-// +-----------------------+-------------------------+---------------------------+---------------------------+
-// | Aspect                | PlainFilterCriterionDef | ManagedOptFilterCriterion | LookupOptFilterCriterion  |
-// +-----------------------+-------------------------+---------------------------+---------------------------+
-// | Parent Class          | FilterCriterionDef      | OptFilterCriterionDef     | OptFilterCriterionDef     |
-// | Option Domain         | None                    | Preloaded / Finite        | Searchable / Paginated    |
-// | UI Widget Family      | Text, Date, Bool, etc.  | Dropdown, MultiDropdown,  | LOV Field,                |
-// |                       |                         | TreeDropdown, RadioGroup  | Autocomplete              |
-// | XData Backing         | None                    | Real XData (List/Tree)    | None (ID-based check)     |
-// | Parent/Child Cascade  | No                      | Yes                       | Yes                       |
-// | Default & Patch Input | FilterPatch             | FilterPatch               | FilterPatch               |
-// | Value Resolution      | `Future<PlainValueWrap>`| `Future<OptValueWrap>`    | `Future<OptValueWrap>`    |
-// | Loads XData in Filter?| No                      | Yes                       | No (delegated to UI/LOV)  |
-// | Orphan Item Policy    | N/A                     | Pruned (`addOrphan: false`)| N/A (on-demand lookup)   |
-// +-----------------------+-------------------------+---------------------------+---------------------------+

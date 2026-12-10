@@ -1,17 +1,17 @@
 part of '../core.dart';
 
 class BlockCurrentItemModel<
-ID extends Comparable,
-ITEM extends Identifiable<ID>,
-ITEM_DETAIL extends Identifiable<ID>,
-FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
-> extends _Core {
+    ID extends Comparable,
+    ITEM extends Identifiable<ID>,
+    ITEM_DETAIL extends Identifiable<ID>,
+    FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
+    > extends _Core {
   String get name => block.name;
 
   Shelf get shelf => block.shelf;
 
   _BlockCurrentData<ID, ITEM, ITEM_DETAIL> _currentData =
-  _BlockCurrentData.ofNull();
+      _BlockCurrentData.ofNull();
 
   ID? get currentItemId => _currentData._id;
 
@@ -41,6 +41,15 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   }) {
     _dataState = newBlockItemDataState;
   }
+
+  /// Resolves the active [ErrorInfo] attached to [currentItem], if any.
+  ErrorInfo? get itemErrorInfo => switch (_dataState) {
+        BlockItemDataStateLoadedStale(:final errorInfo?) => errorInfo,
+        _ => null,
+      };
+
+  /// Whether the active [currentItem] currently holds a refresh/conversion error.
+  bool get hasError => itemErrorInfo != null;
 
   final Block<
       ID, //
@@ -140,7 +149,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#086900",
         shortDesc:
-        "Transiting BlockItem dataState to stale for active item ID: $activeItemId",
+            "Transiting BlockItem dataState to stale for active item ID: $activeItemId",
       );
       _dataState = const BlockItemDataStateLoadedStale();
     }
@@ -159,10 +168,10 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     _currentData = id == null
         ? _BlockCurrentData.ofNull()
         : _BlockCurrentData(
-      id: id,
-      item: item!,
-      itemDetail: itemDetail!,
-    );
+            id: id,
+            item: item!,
+            itemDetail: itemDetail!,
+          );
     //
     final bool changed = oldId != id;
     //
@@ -178,8 +187,12 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     }
     if (id == null) {
       _dataState = BlockItemDataStateNone();
+      block.ui._markPendingScrollToItem(null);
     } else {
       _dataState = BlockItemDataStateLoadedFresh();
+      if (changed) {
+        block.ui._markPendingScrollToItem(item);
+      }
     }
   }
 
@@ -209,7 +222,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
     // 2. Resolve data types that this block listens to for currentItem reactions
     final Set<Type> currentItemReactionTypes =
-    block.getResolvedReactionDataTypes(
+        block.getResolvedReactionDataTypes(
       target: BlockReactionTarget.currentItem,
     );
 
@@ -259,7 +272,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           ? eventDataTypes
           : [],
       effectedItemIds:
-      effectedItemIds ?? (activeItemId != null ? [activeItemId] : []),
+          effectedItemIds ?? (activeItemId != null ? [activeItemId] : []),
     );
   }
 
@@ -278,7 +291,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   ///   and [formModel].
   @_ReturnExecutionUnitResultMethodAnnotation()
   Future<BlockPrepareItemEditResult<ID, ITEM, ITEM_DETAIL>>
-  __prepareFormToEditCurrentItem({
+      __prepareFormToEditCurrentItem({
     required ExecutionTrace executionTrace,
     required bool forceReload,
   }) async {
@@ -298,7 +311,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
 
     final Actionable<BlockItemEditPrecheck> actionable =
-    _checkBeforeEditCurrentItemOnForm(
+        _checkBeforeEditCurrentItemOnForm(
       checkBusy: checkBusyTrue,
       checkAllow: checkAllowTrue,
     );
@@ -349,7 +362,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#078120",
         shortDesc:
-        "Both currentItemDetail and formModel are already loaded-fresh in edit mode -> skip reload and focus form.",
+            "Both currentItemDetail and formModel are already loaded-fresh in edit mode -> skip reload and focus form.",
       );
       _GlobalFocusGuard.requestFocusAfterExecution(
         ActiveFocusRegion(
@@ -372,15 +385,15 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     // Case 2 & 3: At least one of ItemDetail or FormModel needs to be loaded.
     final XShelf xShelf = _XShelfBlockSetItemAsCurrent(block: block);
     final thisXBlockCurrentItemModel =
-    xShelf.findXBlockCurrentItemModelByName(name)
-    as XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>;
+        xShelf.findXBlockCurrentItemModelByName(name)
+            as XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>;
     final XBlockFormModel<ID, ITEM_DETAIL> xBlockFormModel =
-    thisXBlockCurrentItemModel.xBlockFormModel!;
+        thisXBlockCurrentItemModel.xBlockFormModel!;
 
     xBlockFormModel.focusFlag = true;
 
     BlockCurrentItemModelSetCurrentItemIntent<ID, ITEM, ITEM_DETAIL>?
-    setItemIntent;
+        setItemIntent;
 
     if (needRefreshItem) {
       // Step 1 (Refresh ItemDetail) -> Step 2 (Load FormModel via directive)
@@ -388,12 +401,12 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       setItemIntent = thisXBlockCurrentItemModel
           ._createAndSetBlockCurrentItemModelExecutionIntentSetCurrentItem(
         setCurrentItemDirective:
-        BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm,
+            BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm,
         newQueriedList: const [],
         inputCandidateCurrItem: validTargetItem,
         forceReloadItem: true,
         formLoadHint:
-        forceReload ? FormLoadHint.force : FormLoadHint.forceIfNeed,
+            forceReload ? FormLoadHint.force : FormLoadHint.forceIfNeed,
       );
     } else {
       // ItemDetail is already fresh; only load FormModel directly.
@@ -454,11 +467,10 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
     required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>
-    thisXBlockCurrentItemModel,
-    required final BlockCurrentItemModelSetCurrentItemIntent<ID,
-        ITEM,
-        ITEM_DETAIL>
-    executionIntent,
+        thisXBlockCurrentItemModel,
+    required final BlockCurrentItemModelSetCurrentItemIntent<ID, ITEM,
+            ITEM_DETAIL>
+        executionIntent,
   }) async {
     __assertThisXBlockCurrentItemModel(thisXBlockCurrentItemModel);
 
@@ -475,25 +487,13 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     executionTrace.addInfo(
       codeId: "#028000",
       shortDesc:
-      "${debugObjHtml(this)} -> Begin ${executionUnitType
-          .asDebugExecutionUnit()}.",
+          "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()}.",
       parameters: {
         "inputCandidateCurrItem": inputCandidateCurrItem,
         "newQueriedList": newQueriedList,
         "setCurrentItemDirective": executionIntent.setCurrentItemDirective,
       },
     );
-    //
-    final bool manualDirty = false;
-    if (formModel != null) {
-      executionTrace.addInfo(
-        codeId: "#028020",
-        shortDesc:
-        "${debugObjHtml(formModel)} -> set <b>manualDirty</b> to ${debugObjHtml(
-            manualDirty)}.",
-      );
-      formModel?._formModelStructure._setManualDirty(manualDirty);
-    }
     //
     final blockSetCurrentItemResult = executionIntent.resultWrapper._setResult(
       BlockSetCurrentItemResult<ID, ITEM, ITEM_DETAIL>(
@@ -509,7 +509,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     thisXBlock.attachToPredecessorIfAny(blockSetCurrentItemResult);
     //
     if (block.dataState.isPending || block.dataState.isLoadedStale) {
-      // This case never runs in normal lifecycle
+      // This case never runs in normal lifecycle.
       print("NEVER RUN: dataState.isPending || dataState.isLoadedStale");
       return;
     }
@@ -533,8 +533,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#028120",
           shortDesc:
-          "inputCandidateCurrItem: ${debugObjHtml(
-              inputCandidateCurrItem)} not in the list items of the block.",
+              "inputCandidateCurrItem: ${debugObjHtml(inputCandidateCurrItem)} not in the list items of the block.",
         );
         candidateCurrItem = null;
       } else {
@@ -558,14 +557,11 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#028080",
         shortDesc:
-        "${debugObjHtml(
-            this)} has no item -> clear all data in child blocks and set them to <b>none</b>."
-            "${block._childBlocks.isEmpty
-            ? '\n   ** No children -> Nothing to do!'
-            : ''}",
+            "${debugObjHtml(this)} has no item -> clear all data in child blocks and set them to <b>none</b>."
+            "${block._childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
       );
 
-      // Record transition to null as there are no items available
+      // Record transition to null as there are no items available.
       blockSetCurrentItemResult.recordCurrentTransition(
         previousItem: currentItem,
         candidateItem: null,
@@ -574,7 +570,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       );
       blockSetCurrentItemResult.setCurrentItem(null);
 
-      // Record cascaded state changes for child blocks
+      // Record cascaded state changes for child blocks.
       for (final child in thisXBlock.childXBlocks) {
         blockSetCurrentItemResult.recordCascadedEviction(
           childBlockName: child.name,
@@ -588,6 +584,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       );
 
       if (formModel != null) {
+        formModel!._formModelStructure._setManualDirty(false);
         formModel!._clearDataWithDataState(formDataState: FormDataStateNone());
       }
 
@@ -600,7 +597,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     // OK, now candidateCurrItem is NOT NULL.
     //
     final bool isCandidateCurrentItemInNewQueriedList =
-    FaItemsUtils.isListContainItem<ITEM, ID>(
+        FaItemsUtils.isListContainItem<ITEM, ID>(
       targetList: newQueriedList,
       item: candidateCurrItem,
       getItemId: block._getItemIdInternal,
@@ -651,13 +648,13 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         "unifiedItemRefreshPolicy": effectiveConfig.unifiedItemRefreshPolicy,
         "setCurrentItemDirective": executionIntent.setCurrentItemDirective,
         "isCandidateCurrentItemInNewQueriedList":
-        isCandidateCurrentItemInNewQueriedList,
+            isCandidateCurrentItemInNewQueriedList,
         "isCandidateItemDifferentFromCurrent": currItemMaybeChanged,
       },
     );
     //
     final BlockCurrentItemPlan blkState =
-    BlockCurrentItemResolver.resolveCurrentItem(
+        BlockCurrentItemResolver.resolveCurrentItem(
       executionTrace: executionTrace,
       debug: false,
       thisXBlock: thisXBlock,
@@ -670,7 +667,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       unifiedItemRefreshPolicy: effectiveConfig.unifiedItemRefreshPolicy,
       setCurrentItemDirective: executionIntent.setCurrentItemDirective,
       isCandidateCurrentItemInNewQueriedList:
-      isCandidateCurrentItemInNewQueriedList,
+          isCandidateCurrentItemInNewQueriedList,
       isCandidateItemDifferentFromCurrent: currItemMaybeChanged,
     );
     //
@@ -684,9 +681,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#028670",
         shortDesc:
-        "@candidateItemAccepted: <b>false</b> --> Clean all data of child blocks and set them to none.",
+            "@candidateItemAccepted: <b>false</b> --> Clean all data of child blocks and set them to none.",
       );
-      // Record candidate rejection step
+      // Record candidate rejection step.
       blockSetCurrentItemResult.recordCurrentTransition(
         previousItem: currentItem,
         candidateItem: candidateCurrItem,
@@ -709,6 +706,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       }
 
       if (formModel != null) {
+        formModel!._formModelStructure._setManualDirty(false);
         formModel!._clearDataWithDataState(formDataState: FormDataStateNone());
       }
 
@@ -719,6 +717,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     }
     //
     // NOW candidateItemAccepted.
+    // Pending scroll is deferred until Stage 2 commits so failed loads never
+    // scroll the viewport to an unaccepted candidate item.
     //
     executionTrace.addInfo(
       codeId: "#028700",
@@ -739,7 +739,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         "candidateCurrItem": candidateCurrItem,
         "isCandidateIsCurrent": isCandidateIsCurrent,
         "isCandidateCurrentItemInNewQueriedList":
-        isCandidateCurrentItemInNewQueriedList,
+            isCandidateCurrentItemInNewQueriedList,
         "absentItemContextPolicy": effectiveConfig.absentItemContextPolicy,
       },
     );
@@ -757,32 +757,30 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#028800",
         shortDesc:
-        "The candidate ${debugObjHtml(
-            candidateCurrItem)} will not need to be reloaded.",
+            "The candidate ${debugObjHtml(candidateCurrItem)} will not need to be reloaded.",
       );
       final ITEM? candidateCurrItemInNewQueriedList =
-      FaItemsUtils.findItemInList(
+          FaItemsUtils.findItemInList(
         item: candidateCurrItem,
         targetList: executionIntent.newQueriedList,
         getItemId: block._getItemIdInternal,
       );
       if (ITEM == ITEM_DETAIL && candidateCurrItemInNewQueriedList != null) {
         refreshedCurrentItemDetail =
-        candidateCurrItemInNewQueriedList as ITEM_DETAIL;
+            candidateCurrItemInNewQueriedList as ITEM_DETAIL;
       }
     }
     // forceReloadItem
     else {
       itemRefreshed = true;
-      String? methodName;
       final _BlockCurrentData? loadedCoupleItem =
-      thisXBlock._getRecentLoadedItem(
+          thisXBlock._getRecentLoadedItem(
         itemId: candidateCurrItemId,
       );
       refreshedCurrentItemDetail = loadedCoupleItem?._itemDetail;
 
       if (refreshedCurrentItemDetail == null) {
-        methodName = "performLoadItemDetailById";
+        const String methodName = "performLoadItemDetailById";
         try {
           __refreshRefreshingCurrentItemState(
             isRefreshingCurrentItem: true,
@@ -811,8 +809,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           executionTrace.addInfo(
             codeId: "#028920",
             shortDesc:
-            "Result --> @refreshedCurrentItemDetail: ${debugObjHtml(
-                refreshedCurrentItemDetail)}.",
+                "Result --> @refreshedCurrentItemDetail: ${debugObjHtml(refreshedCurrentItemDetail)}.",
           );
         } catch (e, stackTrace) {
           final ErrorInfo errorInfo = _handleError(
@@ -824,27 +821,15 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
             tipDocument: TipDocument.blockPerformLoadItemDetailById,
           );
           //
-          blockSetCurrentItemResult._setErrorInfo(
+          _handleCurrentItemRefreshError(
+            executionTrace: executionTrace,
+            thisXBlockCurrentItemModel: thisXBlockCurrentItemModel,
+            candidateCurrItem: candidateCurrItem,
+            isCandidateIsCurrent: isCandidateIsCurrent,
+            methodName: methodName,
             errorInfo: errorInfo,
-          );
-
-          blockSetCurrentItemResult.recordItemOperationFailure(
-            item: candidateCurrItem,
-            operation: methodName,
-            errorInfo: errorInfo,
-          );
-
-          // Cancel pending form load/focus hints on item fetch failure
-          thisXBlockCurrentItemModel.xBlockFormModel?.focusFlag = false;
-          thisXBlockCurrentItemModel.xBlockFormModel
-              ?.setForceType(FormLoadHint.auto);
-
-          executionTrace.addInfo(
-            codeId: "#029000",
-            shortDesc:
-            "The ${debugObjHtml(
-                this)}.$methodName() method was called with an error!",
-            errorInfo: errorInfo,
+            traceStepCodeId: "#029000",
+            blockSetCurrentItemResult: blockSetCurrentItemResult,
           );
           return;
         } finally {
@@ -859,14 +844,13 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     // (***) STAGE 1: REMOTE NOT FOUND / EVICTION & FALLBACK HANDLING
     // ===========================================================================
     if (refreshedCurrentItemDetail == null) {
-      // Do not move focus to the form if the targeted item was evicted remotely
+      // Do not move focus to the form if the targeted item was evicted remotely.
       thisXBlockCurrentItemModel.xBlockFormModel?.focusFlag = false;
 
       executionTrace.addInfo(
         codeId: "#029040",
         shortDesc:
-        "Candidate ${debugObjHtml(
-            candidateCurrItem)} seems to have been deleted from the system "
+            "Candidate ${debugObjHtml(candidateCurrItem)} seems to have been deleted from the system "
             "--> remove it from the block..",
       );
 
@@ -874,10 +858,10 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         item: candidateCurrItem,
         reason: ItemEvictionReason.remoteNotFound,
       );
-      // Find sibling before removing..
+      // Find sibling before removing.
       final ITEM? siblingItem = block.findSiblingItem(item: candidateCurrItem);
 
-      // 1.1 Remove the evicted item from the current dataset
+      // 1.1 Remove the evicted item from the current dataset.
       executionTrace.addInfo(
         codeId: "#029060",
         shortDesc: "Remove ${debugObjHtml(candidateCurrItem)} from the list.",
@@ -894,18 +878,18 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           itemDetail: null,
         );
       }
-      // 1.2 Non-current candidate evicted with a surviving current item -> Keep current item stable
+      // 1.2 Non-current candidate evicted with a surviving current item -> keep current item stable.
       if (!isCandidateIsCurrent && currItem != null) {
+        block.ui._markPendingScrollToItem(null);
         return;
       }
 
-      // 1.3 Case A: Found a sibling to fall back to
+      // 1.3 Case A: Found a sibling to fall back to.
       if (siblingItem != null) {
         executionTrace.addInfo(
           codeId: "#029100",
           shortDesc:
-          "Found new candidate ${debugObjHtml(
-              siblingItem)} --> set it as current.",
+              "Found new candidate ${debugObjHtml(siblingItem)} --> set it as current.",
         );
 
         blockSetCurrentItemResult.recordCurrentTransition(
@@ -921,13 +905,13 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           newQueriedList: executionIntent.newQueriedList,
           inputCandidateCurrItem: siblingItem,
           forceReloadItem:
-          !isCandidateIsCurrent && executionIntent.forceReloadItem,
+              !isCandidateIsCurrent && executionIntent.forceReloadItem,
           formLoadHint: null,
         );
         return;
       }
 
-      // 1.4 Case B: No sibling available -> Clear current item and reset consumers to None
+      // 1.4 Case B: No sibling available -> clear current item and reset consumers to None.
       if (isCandidateIsCurrent) {
         executionTrace.addInfo(
           codeId: "#029180",
@@ -942,10 +926,11 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         blockSetCurrentItemResult.setCurrentItem(null);
         //
         if (formModel != null) {
+          formModel!._formModelStructure._setManualDirty(false);
           executionTrace.addInfo(
             codeId: "#029200",
             shortDesc:
-            "Set ${debugObjHtml(formModel!)} dataState to <b>none</b>.",
+                "Set ${debugObjHtml(formModel!)} dataState to <b>none</b>.",
           );
           formModel!
               ._clearDataWithDataState(formDataState: FormDataStateNone());
@@ -954,10 +939,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#029220",
           shortDesc:
-          "Clear all data in child blocks and set them to <b>none</b>."
-              "${block._childBlocks.isEmpty
-              ? '\n   ** No children -> Nothing to do!'
-              : ''}",
+              "Clear all data in child blocks and set them to <b>none</b>."
+              "${block._childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
         );
 
         for (final child in thisXBlock.childXBlocks) {
@@ -985,25 +968,27 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         },
       );
 
-      // 2.1 Convert loaded ITEM_DETAIL to domain ITEM
-      final String methodName = "convertItemDetailToItem";
+      // 2.1 Convert loaded ITEM_DETAIL to domain ITEM.
+      // Store the result in a separate final variable so `candidateCurrItem`
+      // keeps its non-null `ITEM` promotion inside the `catch` block.
+      const String methodName = "convertItemDetailToItem";
+      final ITEM convertedItem;
       try {
         executionTrace.addControllableCall(
           codeId: "#029410",
           caller: this,
           methodName: methodName,
           suffixShortDesc:
-          "To convert <b>ITEM_DETAIL</b> to <b>ITEM</b>, ${debugObjHtml(
-              refreshedCurrentItemDetail)} --> ${block._debugItemTypeHtml()}.",
+              "To convert <b>ITEM_DETAIL</b> to <b>ITEM</b>, ${debugObjHtml(refreshedCurrentItemDetail)} --> ${block._debugItemTypeHtml()}.",
         );
 
-        candidateCurrItem = block._convertItemDetailToItem(
+        convertedItem = block._convertItemDetailToItem(
           itemDetail: refreshedCurrentItemDetail,
         );
 
         executionTrace.addInfo(
           codeId: "#029420",
-          shortDesc: "Got value: ${debugObjHtml(candidateCurrItem)}.",
+          shortDesc: "Got value: ${debugObjHtml(convertedItem)}.",
         );
       } catch (e, stackTrace) {
         final ErrorInfo errorInfo = _handleError(
@@ -1015,52 +1000,40 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           tipDocument: TipDocument.blockConvertItemDetailToItem,
         );
 
-        blockSetCurrentItemResult._setErrorInfo(
+        _handleCurrentItemRefreshError(
+          executionTrace: executionTrace,
+          thisXBlockCurrentItemModel: thisXBlockCurrentItemModel,
+          candidateCurrItem: candidateCurrItem,
+          isCandidateIsCurrent: isCandidateIsCurrent,
+          methodName: methodName,
           errorInfo: errorInfo,
-        );
-
-        blockSetCurrentItemResult.recordItemOperationFailure(
-          item: candidateCurrItem,
-          operation: methodName,
-          errorInfo: errorInfo,
-        );
-
-        // Cancel pending form load/focus hints on item conversion failure
-        thisXBlockCurrentItemModel.xBlockFormModel?.focusFlag = false;
-        thisXBlockCurrentItemModel.xBlockFormModel
-            ?.setForceType(FormLoadHint.auto);
-
-        executionTrace.addInfo(
-          codeId: "#029440",
-          shortDesc:
-          "The ${debugObjHtml(
-              this)}.$methodName() method was called with an error!",
-          errorInfo: errorInfo,
+          traceStepCodeId: "#029440",
+          blockSetCurrentItemResult: blockSetCurrentItemResult,
         );
         return;
       }
 
-      // 2.2 Synchronize list data and commit current item pointer
+      // 2.2 Synchronize list data and commit current item pointer.
       executionTrace.addNonControllableCall(
         codeId: "#029480",
         caller: block._blockData,
         methodName: "_insertOrReplaceItem",
         suffixShortDesc: "",
         parameters: {
-          "item": candidateCurrItem,
+          "item": convertedItem,
         },
       );
-      block._blockData._insertOrReplaceItem(item: candidateCurrItem);
+      block._blockData._insertOrReplaceItem(item: convertedItem);
 
       executionTrace.addInfo(
         codeId: "#029500",
-        shortDesc: "Set ${debugObjHtml(candidateCurrItem)} as current.",
+        shortDesc: "Set ${debugObjHtml(convertedItem)} as current.",
       );
 
       blockSetCurrentItemResult.recordCurrentTransition(
         previousItem: currItemOrigin,
         candidateItem: inputCandidateCurrItem,
-        finalItem: candidateCurrItem,
+        finalItem: convertedItem,
         trigger: itemRefreshed
             ? CurrentItemTransitionTrigger.explicitSelect
             : CurrentItemTransitionTrigger.initialQueryDefault,
@@ -1068,23 +1041,36 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       //
       _setCurrentDataAndItemDataState(
         id: candidateCurrItemId,
-        item: candidateCurrItem,
+        item: convertedItem,
         itemDetail: refreshedCurrentItemDetail,
       );
-      blockSetCurrentItemResult.setCurrentItem(candidateCurrItem);
+      block.ui._markPendingScrollToItem(convertedItem);
+      blockSetCurrentItemResult.setCurrentItem(convertedItem);
       //
       _resetBlockItemSyncSessionState(executionTrace: executionTrace);
+    } else {
+      block.ui._markPendingScrollToItem(candidateCurrItem);
     }
 
     // ===========================================================================
     // STAGE 3: FORM MODEL LIFECYCLE COORDINATION
     // ===========================================================================
     if (formModel != null) {
+      // Reset manualDirty only after the item switch/refresh succeeds so failed
+      // transitions never clear dirty flags on the surviving currentItem.
+      const bool manualDirty = false;
+      executionTrace.addInfo(
+        codeId: "#029510",
+        shortDesc:
+            "${debugObjHtml(formModel)} -> set <b>manualDirty</b> to ${debugObjHtml(manualDirty)}.",
+      );
+      formModel!._formModelStructure._setManualDirty(manualDirty);
+
       if (currentItemChanged || isCandidateCurrentItemInNewQueriedList) {
         executionTrace.addInfo(
           codeId: "#029520",
           shortDesc:
-          "Current Item Changed/Queried --> Clear form and set to Pending.",
+              "Current Item Changed/Queried --> Clear form and set to Pending.",
         );
         formModel!._clearDataWithDataState(
           formDataState: FormDataStatePending(),
@@ -1095,7 +1081,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           shortDesc: "Current Item Refreshed --> Set Form to Stale.",
         );
         final newFormDataState =
-        BlockFormDataStateUtils.calculateNewLazyDataState(
+            BlockFormDataStateUtils.calculateNewLazyDataState(
           currentFormDataState: formModel!.dataState,
           hasCurrentItem: true,
           currentItemChanged: false,
@@ -1106,7 +1092,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         );
       }
 
-      // Explicit directive demanding immediate Form Load
+      // Explicit directive demanding immediate Form Load.
       if (executionIntent.setCurrentItemDirective ==
           BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm) {
         final FormLoadHint targetHint =
@@ -1132,10 +1118,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#029640",
         shortDesc:
-        "The <b>currentItem</b> has changed --> clear all data in child blocks and set them to <b>pending</b>."
-            "${block._childBlocks.isEmpty
-            ? '\n   ** No children -> Nothing to do!'
-            : ''}",
+            "The <b>currentItem</b> has changed --> clear all data in child blocks and set them to <b>pending</b>."
+            "${block._childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
       );
 
       for (final child in thisXBlock.childXBlocks) {
@@ -1160,23 +1144,22 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
     required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>
-    thisXBlockCurrentItemModel,
+        thisXBlockCurrentItemModel,
     required BlockCurrentItemModelClearCurrentItemIntent<
-        ID, //
-        ITEM,
-        ITEM_DETAIL>
-    executionIntent,
+            ID, //
+            ITEM,
+            ITEM_DETAIL>
+        executionIntent,
   }) async {
     __assertThisXBlockCurrentItemModel(thisXBlockCurrentItemModel);
     thisXBlockCurrentItemModel
         ._createAndSetBlockCurrentItemModelExecutionIntentDone(
-        lastIntentInfo: "Clear Current Item");
+            lastIntentInfo: "Clear Current Item");
     //
     executionTrace.addInfo(
       codeId: "#013000",
       shortDesc:
-      "${debugObjHtml(this)} -> Begin ${executionUnitType
-          .asDebugExecutionUnit()}",
+          "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()}",
     );
     //
     executionTrace.addInfo(
@@ -1199,7 +1182,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#013200",
         shortDesc:
-        "${debugObjHtml(formModel)} clear data and set state to <b>none</b>.",
+            "${debugObjHtml(formModel)} clear data and set state to <b>none</b>.",
       );
       formModel!._clearDataWithDataState(formDataState: FormDataStateNone());
     }
@@ -1207,9 +1190,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     executionTrace.addInfo(
       codeId: "#013400",
       shortDesc: "Clear data of all child blocks and set them to <b>none</b>."
-          "${block._childBlocks.isEmpty
-          ? '\n   ** No children -> Nothing to do!'
-          : ''}",
+          "${block._childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
     );
     // Test Case: [38b].
     block._clearAllChildrenBlocksToNone(
@@ -1226,11 +1207,10 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
     required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>
-    thisXBlockCurrentItemModel,
-    required BlockCurrentItemModelPrepareFormToCreateItemIntent<ID,
-        ITEM,
-        ITEM_DETAIL>
-    executionIntent,
+        thisXBlockCurrentItemModel,
+    required BlockCurrentItemModelPrepareFormToCreateItemIntent<ID, ITEM,
+            ITEM_DETAIL>
+        executionIntent,
   }) async {
     __assertThisXBlockCurrentItemModel(thisXBlockCurrentItemModel);
     thisXBlockCurrentItemModel
@@ -1270,9 +1250,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     executionTrace.addInfo(
       codeId: "#004040",
       shortDesc: "Clear all data of child blocks and set them to <b>none</b>."
-          "${block._childBlocks.isEmpty
-          ? '\n   ** No children -> Nothing to do!'
-          : ''}",
+          "${block._childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
     );
     block._clearAllChildrenBlocksToNone(
       thisXBlock: thisXBlockCurrentItemModel.xBlock,
@@ -1318,8 +1296,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#004120",
           shortDesc:
-          "${debugObjHtml(formModel)} manually set dirty to ${executionIntent
-              .initDirty}.",
+              "${debugObjHtml(formModel)} manually set dirty to ${executionIntent.initDirty}.",
         );
         formModel!._formModelStructure
             ._setManualDirty(executionIntent.initDirty);
@@ -1365,7 +1342,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @_BlockRefreshCurrentItemAnnotation()
   @_ReturnExecutionUnitResultMethodAnnotation()
   Future<BlockRefreshCurrentItemResult<ID, ITEM, ITEM_DETAIL>>
-  __refreshCurrentItem({
+      __refreshCurrentItem({
     required ExecutionTrace executionTrace,
     required FormContextAvailability formContextAvailability,
   }) async {
@@ -1383,7 +1360,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
 
     final Actionable<BlockRefreshCurrentItemPrecheck> actionable =
-    _checkBeforeRefreshCurrentItem(
+        _checkBeforeRefreshCurrentItem(
       checkBusy: checkBusyTrue,
     );
 
@@ -1406,15 +1383,14 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     }
 
     final BlockSetCurrentItemResult<ID, ITEM, ITEM_DETAIL> internalResult =
-    await __dispatchSetItemAsCurrentAfterPrecheck(
+        await __dispatchSetItemAsCurrentAfterPrecheck(
       executionTrace: executionTrace,
       item: targetItem!,
       forceLoadItem: true,
       formContextAvailability: formContextAvailability,
     );
 
-    return BlockRefreshCurrentItemResult<ID,
-        ITEM,
+    return BlockRefreshCurrentItemResult<ID, ITEM,
         ITEM_DETAIL>._fromSetCurrentItemResult(internalResult);
   }
 
@@ -1424,7 +1400,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @_BlockSetItemAsCurrentAnnotation()
   @_ReturnExecutionUnitResultMethodAnnotation()
   Future<BlockSetCurrentItemResult<ID, ITEM, ITEM_DETAIL>>
-  __refreshItemAndSetAsCurrent({
+      __refreshItemAndSetAsCurrent({
     required ExecutionTrace executionTrace,
     required String methodName,
     required ITEM? item,
@@ -1436,15 +1412,14 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         formContextAvailability == FormContextAvailability.assumeAvailable &&
             formModel != null;
     final BlockSetCurrentItemDirective setCurrentItemDirective =
-    effectiveWithFormContext
-        ? BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm
-        : BlockSetCurrentItemDirective.setAnItemAsCurrent;
+        effectiveWithFormContext
+            ? BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm
+            : BlockSetCurrentItemDirective.setAnItemAsCurrent;
 
     executionTrace.addInfo(
       codeId: "#069000",
       shortDesc:
-      "Calculated > @setCurrentItemDirective: ${debugObjHtml(
-          setCurrentItemDirective)}",
+          "Calculated > @setCurrentItemDirective: ${debugObjHtml(setCurrentItemDirective)}",
     );
 
     final bool checkBusyTrue = true;
@@ -1460,7 +1435,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
 
     final Actionable<BlockSetCurrentItemPrecheck> actionable =
-    _checkBeforeSetItemAsCurrent(
+        _checkBeforeSetItemAsCurrent(
       item: item,
       errCodeIfItemIsNull: errCodeIfItemIsNull,
       checkBusy: checkBusyTrue,
@@ -1502,7 +1477,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   /// and this block has a [formModel], the execution
   /// behaves as if a [BlockFormView] is actively visible (using [FormLoadHint.forceIfNeed]).
   Future<BlockSetCurrentItemResult<ID, ITEM, ITEM_DETAIL>>
-  __dispatchSetItemAsCurrentAfterPrecheck({
+      __dispatchSetItemAsCurrentAfterPrecheck({
     required ExecutionTrace executionTrace,
     required ITEM item,
     required bool forceLoadItem,
@@ -1512,9 +1487,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         formContextAvailability == FormContextAvailability.assumeAvailable &&
             formModel != null;
     final BlockSetCurrentItemDirective setCurrentItemDirective =
-    effectiveWithFormContext
-        ? BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm
-        : BlockSetCurrentItemDirective.setAnItemAsCurrent;
+        effectiveWithFormContext
+            ? BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm
+            : BlockSetCurrentItemDirective.setAnItemAsCurrent;
 
     executionTrace.addInfo(
       codeId: "#069300",
@@ -1523,8 +1498,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
     final XShelf xShelf = _XShelfBlockSetItemAsCurrent(block: block);
     final thisXBlockCurrentItemModel =
-    xShelf.findXBlockCurrentItemModelByName(name)
-    as XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>;
+        xShelf.findXBlockCurrentItemModelByName(name)
+            as XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>;
 
     final executionIntent = thisXBlockCurrentItemModel
         ._createAndSetBlockCurrentItemModelExecutionIntentSetCurrentItem(
@@ -1734,6 +1709,94 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
   // ***************************************************************************
   // ***************************************************************************
+
+  /// Handles failures raised while loading or converting a candidate item detail.
+  ///
+  /// - Switching `ITEM1 -> ITEM2` or picking from `null`: keeps the existing
+  ///   [currentItem], [_dataState], [formModel], and child blocks untouched.
+  /// - Refreshing `ITEM1 -> ITEM1`: preserves cached item data and transitions
+  ///   [_dataState] to [BlockItemDataStateLoadedStale] carrying [errorInfo].
+  ///   If [formModel] is currently loaded-fresh, it is demoted to loaded-stale
+  ///   while keeping its displayed values. Child blocks remain untouched.
+  void _handleCurrentItemRefreshError({
+    required ExecutionTrace executionTrace,
+    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>
+        thisXBlockCurrentItemModel,
+    required ITEM candidateCurrItem,
+    required bool isCandidateIsCurrent,
+    required String methodName,
+    required ErrorInfo errorInfo,
+    required String traceStepCodeId,
+    required BlockSetCurrentItemResult<ID, ITEM, ITEM_DETAIL>
+        blockSetCurrentItemResult,
+  }) {
+    blockSetCurrentItemResult._setErrorInfo(
+      errorInfo: errorInfo,
+    );
+
+    blockSetCurrentItemResult.recordItemOperationFailure(
+      item: candidateCurrItem,
+      operation: methodName,
+      errorInfo: errorInfo,
+    );
+
+    // Cancel pending form load/focus hints on item fetch or conversion failure.
+    thisXBlockCurrentItemModel.xBlockFormModel?.focusFlag = false;
+    thisXBlockCurrentItemModel.xBlockFormModel?.setForceType(FormLoadHint.auto);
+
+    executionTrace.addInfo(
+      codeId: traceStepCodeId,
+      shortDesc:
+          "The ${debugObjHtml(this)}.$methodName() method was called with an error!",
+      errorInfo: errorInfo,
+    );
+
+    // Preserve stable cache when refreshing the active currentItem fails.
+    if (isCandidateIsCurrent && currentItem != null) {
+      _dataState = BlockItemDataStateLoadedStale(errorInfo: errorInfo);
+
+      executionTrace.addInfo(
+        codeId: "#133100",
+        shortDesc:
+            "Keep active currentItem ${debugObjHtml(candidateCurrItem)} and transition BlockItemDataState to loadedStale(err).",
+      );
+
+      if (formModel != null && formModel!.dataState.isLoadedFresh) {
+        final FormDataState newFormDataState =
+            BlockFormDataStateUtils.calculateNewLazyDataState(
+          currentFormDataState: formModel!.dataState,
+          hasCurrentItem: true,
+          currentItemChanged: false,
+        );
+        executionTrace.addInfo(
+          codeId: "#133200",
+          shortDesc:
+              "Current item refresh failed -> mark ${debugObjHtml(formModel!)} as loadedStale while keeping displayed data.",
+        );
+        formModel!._formModelStructure._setFormDataState(
+          formDataState: newFormDataState,
+          error: null,
+        );
+      }
+    }
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  /// Opens the diagnostic error viewer dialog for the active [currentItem] error.
+  @_RootMethodAnnotation()
+  Future<void> showCurrentItemErrorViewerDialog(BuildContext context) async {
+    final ErrorInfo? activeErrorInfo = itemErrorInfo;
+    if (activeErrorInfo == null) return;
+    await ErrorViewerDialog.show(
+      context: context,
+      errorInfo: activeErrorInfo,
+    );
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
   // ***************************************************************************
 
   void __assertThisXBlockCurrentItemModel(
@@ -1741,8 +1804,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     if (thisXBlockCurrentItemModel.blockCurrentItemModel != this ||
         thisXBlockCurrentItemModel.name != name) {
       String message =
-          "Error Assert BlockCurrentItemModel: ${thisXBlockCurrentItemModel
-          .blockCurrentItemModel} - $this";
+          "Error Assert BlockCurrentItemModel: ${thisXBlockCurrentItemModel.blockCurrentItemModel} - $this";
       print("FATAL ERROR: $message");
       throw message;
     }

@@ -13,9 +13,9 @@ class LookupOptMsFormPropModel<V> extends LookupOptFormPropModel<V> {
   @override
   List<V>? get initialValue => _initialValue;
 
-  void __checkValue(dynamic value) {
+  List<V>? __normalizeValue(dynamic value) {
     if (value == null) {
-      return;
+      return null;
     }
     if (value is! List) {
       throw FormManagedOptMsMismatchError(
@@ -36,29 +36,26 @@ class LookupOptMsFormPropModel<V> extends LookupOptFormPropModel<V> {
         );
       }
     }
+    return value is List<V> ? value : List<V>.from(value);
   }
 
   @override
   set _candidateUpdateValue(dynamic value) {
-    __checkValue(value);
-    super._candidateUpdateValue = value;
+    super._candidateUpdateValue = __normalizeValue(value);
   }
 
   @override
   set _tempCurrentValue(dynamic value) {
-    __checkValue(value);
-    super._tempCurrentValue = value;
+    super._tempCurrentValue = __normalizeValue(value);
   }
 
   @override
   set _currentValue(dynamic value) {
-    __checkValue(value);
-    super._currentValue = value;
+    super._currentValue = __normalizeValue(value);
   }
 
   @override
   set _initialValue(dynamic value) {
-    __checkValue(value);
-    super._initialValue = value;
+    super._initialValue = __normalizeValue(value);
   }
 }

@@ -14,11 +14,15 @@ abstract interface class FilterConditionDef {
     required String tildeCriterionName,
     required FilterOperator operator,
     List<FilterOperator>? supportedOperators,
+    EmptyConditionPolicy emptyPolicy = EmptyConditionPolicy.omit,
+    bool treatEmptyAsNull = true,
   }) {
     return FilterSimpleConditionDef._(
       tildeCriterionName: tildeCriterionName,
       operator: operator,
       supportedOperators: supportedOperators,
+      emptyPolicy: emptyPolicy,
+      treatEmptyAsNull: treatEmptyAsNull,
     );
   }
 
@@ -44,6 +48,8 @@ class FilterSimpleConditionDef implements FilterConditionDef {
   final TildeObj _tildeObj;
   final FilterOperator operator;
   late final List<FilterOperator> _supportedOperators;
+  final EmptyConditionPolicy emptyPolicy;
+  final bool treatEmptyAsNull;
 
   //
   String get criterionName => _tildeObj.criterionName;
@@ -67,10 +73,51 @@ class FilterSimpleConditionDef implements FilterConditionDef {
     required String tildeCriterionName,
     required this.operator,
     List<FilterOperator>? supportedOperators,
+    this.emptyPolicy = EmptyConditionPolicy.omit,
+    this.treatEmptyAsNull = true,
   }) : _tildeObj = TildeObj.parse(tildeCriterionName: tildeCriterionName) {
     _supportedOperators = supportedOperators == null
         ? [operator]
         : {...supportedOperators, operator}.toList();
+
+    // Static Guard 1: Unary operators take no operand value, so non-default
+    // empty policies are contradictory.
+    if (operator.isUnary && emptyPolicy != EmptyConditionPolicy.omit) {
+      throw FilterConditionInvalidEmptyPolicyError(
+        tildeCriterionName: tildeCriterionName,
+        operator: operator,
+        emptyPolicy: emptyPolicy,
+        reason:
+            "Unary operator '${operator.text}' does not accept an operand value "
+            "and cannot be combined with '${emptyPolicy.name}'.",
+      );
+    }
+
+    // Static Guard 2: Collection operators (in / notIn) cannot emit empty
+    // collections (e.g., `IN ()`), so `treatEmptyAsNull` must remain true.
+    if (operator.isCollection && !treatEmptyAsNull) {
+      throw FilterConditionInvalidEmptyPolicyError(
+        tildeCriterionName: tildeCriterionName,
+        operator: operator,
+        emptyPolicy: emptyPolicy,
+        reason:
+            "Collection operator '${operator.text}' requires 'treatEmptyAsNull: true' "
+            "to prevent invalid empty collection predicates.",
+      );
+    }
+
+    // Static Guard 3: Range operators (between / notBetween) cannot emit empty
+    // bounds, so `treatEmptyAsNull` must remain true.
+    if (operator.isRange && !treatEmptyAsNull) {
+      throw FilterConditionInvalidEmptyPolicyError(
+        tildeCriterionName: tildeCriterionName,
+        operator: operator,
+        emptyPolicy: emptyPolicy,
+        reason:
+            "Range operator '${operator.text}' requires 'treatEmptyAsNull: true' "
+            "to prevent invalid empty range predicates.",
+      );
+    }
   }
 }
 

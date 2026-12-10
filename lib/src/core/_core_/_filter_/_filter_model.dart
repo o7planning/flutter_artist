@@ -307,11 +307,16 @@ abstract class FilterModel<
     }
   }
 
+  // ***************************************************************************
+  // ***************************************************************************
+
   /// Copies the current draft workspace state and criteria to the committed snapshot.
   ///
   /// This method faithfully mirrors whatever state the draft realm currently holds
   /// (Loaded, Pending, or Error) to the committed realm.
-  void _commitDraftSnapshotToCommitted() {
+  ///
+  /// Returns `true` if either the committed data state or criteria snapshot changed.
+  bool _commitDraftSnapshotToCommitted() {
     final bool dataStateChanged = _committedDataState != draftDataState;
     final bool criteriaChanged =
         _committedFilterCriteriaSnapshot != _draftFilterCriteriaSnapshot;
@@ -378,34 +383,11 @@ abstract class FilterModel<
         }
       }
     }
+    return anyChanged;
   }
 
-  /// Discards uncommitted draft workspace changes and restores the committed snapshot.
-  void discardDraftToCommitted() {
-    _draftFilterCriteriaSnapshot = _committedFilterCriteriaSnapshot;
-    _filterModelStructure._setDraftFilterDataState(_committedDataState);
-
-    switch (_committedFilterCriteriaSnapshot) {
-      case FilterCriteriaSnapshotSuccess(:final filterCriteriaMap):
-        // 1. Update values into temporary workspace with cascade awareness
-        _filterModelStructure._updateCriteriaTempValues(filterCriteriaMap);
-
-        // 2. Commit temporary values to real current values
-        _filterModelStructure._updateTempToReal();
-
-        // 3. Patch UI Form controls back to committed criteria values
-        _formKeyPatchValue(
-          newCurrentValue: _filterModelStructure._currentCriteriaValues,
-        );
-        break;
-
-      case FilterCriteriaSnapshotError():
-      case null:
-        // Committed realm is either uninitialized or in an error state.
-        // No valid form map exists to patch into UI controls.
-        break;
-    }
-  }
+  // ***************************************************************************
+  // ***************************************************************************
 
   FilterCriteriaSnapshot<FILTER_CRITERIA> __createFilterCriteriaSnapshot({
     required Map<String, dynamic> tildeCriteriaMap,
@@ -573,9 +555,31 @@ abstract class FilterModel<
         filterPatch: null,
         formKeyInstantValuesInUI: executionIntent.formKeyInstantValuesInUI,
       );
-      // Under instant policy, auto-commit draft snapshot to committed realm.
+      // Under instant policy, auto-commit draft snapshot and schedule bound
+      // queries within the same XShelf cycle to avoid overwriting the panel
+      // change item in _rootQueue or double-querying visible models.
       if (effectiveConfig.applyPolicy == FilterApplyPolicy.instant) {
-        _commitDraftSnapshotToCommitted();
+        final bool anyChanged = _commitDraftSnapshotToCommitted();
+        if (anyChanged) {
+          if (effectiveConfig.instantQueryMethod ==
+              InstantQueryMethod.queryAll) {
+            for (final XBlock xBlock in thisXFilterModel.xBlocks) {
+              xBlock.setQueryHintToGreater(QueryHint.force);
+            }
+            for (final XScalar xScalar in thisXFilterModel.xScalars) {
+              xScalar.setQueryHintToGreater(QueryHint.force);
+            }
+            for (final XLovModel xLovModel in thisXFilterModel.xLovModels) {
+              xLovModel.setQueryHintToGreater(QueryHint.force);
+            }
+          } else {
+            for (final XLovModel xLovModel in thisXFilterModel.xLovModels) {
+              if (xLovModel.lovModel.ui.hasLovContext()) {
+                xLovModel.setQueryHintToGreater(QueryHint.force);
+              }
+            }
+          }
+        }
       }
       return xFilterCriteria != null;
     } finally {
@@ -641,14 +645,14 @@ abstract class FilterModel<
     // Duplicate fieldName
     on FilterCriterionDuplicateFieldNameError catch (e) {
       String message =
-          "Duplicate fieldName '${e.fieldName}' (criterionBaseName: ${e.criterionBaseName}).\n"
+          "Duplicate fieldName '${e.fieldName}' (criterionBaseName:${e.criterionBaseName}).\n"
           "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
     // TildeCriterionConfig - Invalid Suffix.
     on TildeCriterionConfigInvalidSuffixError catch (e) {
       String message =
-          "Invalid TildeCriterionConfig(suffix: '${e.tildeSuffix}') (criterionBaseName: ${e.criterionBaseName}).\n"
+          "Invalid TildeCriterionConfig(suffix: '${e.tildeSuffix}') (criterionBaseName:${e.criterionBaseName}).\n"
           "The correct examples: '~', '~1', '~min'.\n"
           "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
@@ -656,7 +660,7 @@ abstract class FilterModel<
     // TildeCriterionConfig - Duplicate Suffix.
     on TildeCriterionConfigDuplicationSuffixError catch (e) {
       String message =
-          "Duplicate TildeCriterionConfig(suffix: '${e.tildeSuffix}') (criterionBaseName: ${e.criterionBaseName}).\n"
+          "Duplicate TildeCriterionConfig(suffix: '${e.tildeSuffix}') (criterionBaseName:${e.criterionBaseName}).\n"
           "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
@@ -670,6 +674,24 @@ abstract class FilterModel<
     // Duplicate groupName:
     on FilterConditionGroupDuplicateNameError catch (e) {
       String message = "Duplicate groupName '${e.groupName}'.\n"
+          "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
+      throw AppFatalErrorUtils._createFatalAppError(message);
+    }
+    // Invalid EmptyConditionPolicy configuration:
+    on FilterConditionInvalidEmptyPolicyError catch (e) {
+      String message =
+          "Invalid EmptyConditionPolicy '${e.emptyPolicy.name}' on '${e.tildeCriterionName}' "
+          "(operator: '${e.operator.text}').\n"
+          "${e.reason}\n"
+          "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
+      throw AppFatalErrorUtils._createFatalAppError(message);
+    }
+    // Invalid FilterOperator vs criterion cardinality configuration:
+    on FilterConditionInvalidOperatorError catch (e) {
+      String message =
+          "Invalid FilterOperator '${e.operator.text}' on '${e.tildeCriterionName}' "
+          "(criterion: '${e.criterionBaseName}').\n"
+          "${e.reason}\n"
           "@see the '${getClassNameWithoutGenerics(this)}.defineFilterModelStructure()' method for details.";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
@@ -689,7 +711,7 @@ abstract class FilterModel<
     catch (e, stackTrace) {
       print(stackTrace);
       String message =
-          "Unknown Error $e in ${getClassNameWithoutGenerics(this)}";
+          "Unknown Error $e in${getClassNameWithoutGenerics(this)}";
       throw AppFatalErrorUtils._createFatalAppError(message);
     }
   }
@@ -750,16 +772,46 @@ abstract class FilterModel<
   // ***************************************************************************
   // ***************************************************************************
 
-  void _formKeyPatchValue({required Map<String, dynamic> newCurrentValue}) {
+  void _formKeyPatchValue({
+    required Map<String, dynamic> newCurrentValue,
+    bool forceOverwriteFocusedFields = false,
+  }) {
     try {
       FlutterArtist._lockAddMoreQuery = true;
       __lockAddMoreQuery = true;
       final List<FormBuilderState> activeForms = ui._visibleFormBuilderStates;
 
+      // Resolve the currently focused EditableText's owning FormBuilderFieldState once.
+      final BuildContext? focusContext =
+          FocusManager.instance.primaryFocus?.context;
+      final bool isFocusedEditable = focusContext != null &&
+          (focusContext.widget is EditableText ||
+              focusContext.findAncestorStateOfType<EditableTextState>() !=
+                  null);
+      final FormBuilderFieldState? focusedEditableFieldState = isFocusedEditable
+          ? focusContext.findAncestorStateOfType<FormBuilderFieldState>()
+          : null;
+
       for (FormBuilderState formState in activeForms) {
-        // Only patch fields that this Form actually owns or allows
-        // flutter_form_builder supports safe patchValue for maps containing multiple fields
-        formState.patchValue(newCurrentValue);
+        final Map<String, dynamic> filteredPatch = {};
+        for (final entry in newCurrentValue.entries) {
+          final FormBuilderFieldState? fieldState = formState.fields[entry.key];
+          if (fieldState == null) {
+            continue;
+          }
+          if (fieldState.value == entry.value) {
+            continue;
+          }
+          // Avoid echo-back overwriting the TextField while the user is actively typing.
+          if (!forceOverwriteFocusedFields &&
+              identical(fieldState, focusedEditableFieldState)) {
+            continue;
+          }
+          filteredPatch[entry.key] = entry.value;
+        }
+        if (filteredPatch.isNotEmpty) {
+          formState.patchValue(filteredPatch);
+        }
       }
     } finally {
       FlutterArtist._lockAddMoreQuery = false;
@@ -1054,6 +1106,7 @@ abstract class FilterModel<
       //
       _formKeyPatchValue(
         newCurrentValue: _filterModelStructure._currentCriteriaValues,
+        forceOverwriteFocusedFields: activityType == FilterActivityType.newFilt,
       );
       //
       final Map<String, dynamic> newTildeCriteriaMap = {
@@ -1107,6 +1160,7 @@ abstract class FilterModel<
       //
       _formKeyPatchValue(
         newCurrentValue: _filterModelStructure._currentCriteriaValues,
+        forceOverwriteFocusedFields: activityType == FilterActivityType.newFilt,
       );
       //
       _draftFilterCriteriaSnapshot =
@@ -1650,6 +1704,8 @@ abstract class FilterModel<
 
   /// Extracts and resolves a patch value for an option tilde criterion.
   /// Returns `null` when [extractPatchValueForOptTildeCriterion] returns [OptValueWrap.ignore].
+  /// Extracts and resolves a patch value for an option tilde criterion.
+  /// Returns `null` when [extractPatchValueForOptTildeCriterion] returns [OptValueWrap.ignore].
   Future<OptValueWrap?> __extractPatchValueForOptTildeCriterion({
     required ExecutionTrace executionTrace,
     required FilterPatchSource patchSource,
@@ -1690,17 +1746,23 @@ abstract class FilterModel<
     if (!valueWrap.use) {
       return null;
     }
-    final List value = valueWrap.values;
+    return _resolveOptValueWrap(valueWrap, optTildeCriterionXData);
+  }
+
+  OptValueWrap<T> _resolveOptValueWrap<T extends Object>(
+    OptValueWrap<T> valueWrap,
+    XData? optTildeCriterionXData,
+  ) {
+    final List rawValues = valueWrap.values;
     if (optTildeCriterionXData != null) {
-      return OptValueWrap.multi(
-        optTildeCriterionXData._resolveItemsFromRawData(
-          dynamicValues: value,
-          addOrphan: false,
-          clearOrphanItems: true,
-        ),
+      final List resolved = optTildeCriterionXData._resolveItemsFromRawData(
+        dynamicValues: rawValues,
+        addOrphan: false,
+        clearOrphanItems: true,
       );
+      return OptValueWrap<T>.multi(resolved.cast<T>().toList());
     }
-    return OptValueWrap.multi(value);
+    return OptValueWrap<T>.multi(rawValues.cast<T>().toList());
   }
 
   // ***************************************************************************
@@ -1714,6 +1776,37 @@ abstract class FilterModel<
   // ***************************************************************************
   // ***************************************************************************
 
+  /// Discards uncommitted draft workspace changes and restores the committed snapshot.
+  void discardDraftToCommitted() {
+    _draftFilterCriteriaSnapshot = _committedFilterCriteriaSnapshot;
+    _filterModelStructure._setDraftFilterDataState(_committedDataState);
+
+    switch (_committedFilterCriteriaSnapshot) {
+      case FilterCriteriaSnapshotSuccess(:final filterCriteriaMap):
+        // 1. Update values into temporary workspace with cascade awareness
+        _filterModelStructure._updateCriteriaTempValues(filterCriteriaMap);
+
+        // 2. Commit temporary values to real current values
+        _filterModelStructure._updateTempToReal();
+
+        // 3. Patch UI Form controls back to committed criteria values
+        _formKeyPatchValue(
+          newCurrentValue: _filterModelStructure._currentCriteriaValues,
+          forceOverwriteFocusedFields: true,
+        );
+        break;
+
+      case FilterCriteriaSnapshotError():
+      case null:
+        // Committed realm is either uninitialized or in an error state.
+        // No valid form map exists to patch into UI controls.
+        break;
+    }
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
   /// Triggered when the user makes a change on the FilterPanel.
   @_ImportantMethodAnnotation(
       "Called when the user makes a change on the FilterPanel")
@@ -1721,13 +1814,16 @@ abstract class FilterModel<
   Future<void> _onChangeFromFilterPanel({
     required Map<String, dynamic> formKeyInstantValuesInUI,
   }) async {
-    final XShelf xShelf = _XShelfFilterPanelChange(filterModel: this);
-    final XFilterModel thisXFilterModel = xShelf.findXFilterModelByName(name)!;
+    final _XShelfFilterPanelChange xShelfChange =
+        _XShelfFilterPanelChange(filterModel: this);
+    final XFilterModel thisXFilterModel =
+        xShelfChange.findXFilterModelByName(name)!;
     thisXFilterModel._createAndSetFilterModelExecutionIntentPanelChange(
       formKeyInstantValuesInUI: formKeyInstantValuesInUI,
     );
-    FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
-    await FlutterArtist.executor._executeExecutionUnitQueue();
+
+    FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelfChange);
+    await FlutterArtist.executor._executeExecutionUnitQueue(showOverlay: false);
   }
 
   // ***************************************************************************
@@ -1848,21 +1944,21 @@ abstract class FilterModel<
       parameters: {},
     );
 
-    // Commit current draft snapshot to committed realm before query dispatch.
+    // Commit current draft snapshot to committed realm before standalone query dispatch.
     _commitDraftSnapshotToCommitted();
+
+    final _XShelfFilterModelQuery xShelfQuery = _XShelfFilterModelQuery(
+      filterModel: this,
+      filterPatch: filterPatch,
+      forceQueryAll: forceQueryAll,
+    );
 
     executionTrace.addInfo(
       codeId: "#055600",
       shortDesc: "Creating <b>$_XShelfFilterModelQuery</b>..",
     );
 
-    final XShelf xShelf = _XShelfFilterModelQuery(
-      filterModel: this,
-      filterPatch: filterPatch,
-      forceQueryAll: forceQueryAll,
-    );
-
-    FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
+    FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelfQuery);
     await FlutterArtist.executor._executeExecutionUnitQueue();
 
     return FilterModelQueryResult(

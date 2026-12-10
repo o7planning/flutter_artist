@@ -4,8 +4,8 @@ class _XShelfShelfNaturalQuery extends _XShelfBaseQuery {
   _XShelfShelfNaturalQuery({
     required super.shelf,
   }) : super(
-    xShelfType: XShelfType.naturalQuery,
-  ) {
+          xShelfType: XShelfType.naturalQuery,
+        ) {
     for (XScalar leafXScalar in allLeafXScalars) {
       XScalar? xScalar = leafXScalar;
       while (true) {
@@ -25,12 +25,14 @@ class _XShelfShelfNaturalQuery extends _XShelfBaseQuery {
       }
     }
     //
+    final Set<XBlock> visitedXBlocks = {};
     for (XBlock leafXBlock in allLeafXBlocks) {
       XBlock? xBlock = leafXBlock;
       while (true) {
         if (xBlock == null) {
           break;
         }
+        final bool isFirstVisit = visitedXBlocks.add(xBlock);
         //
         bool blockVisibleX = xBlock.block.ui.hasBlockContext(
           includeDescendants: true,
@@ -41,23 +43,63 @@ class _XShelfShelfNaturalQuery extends _XShelfBaseQuery {
             xBlock.setQueryHintToGreater(QueryHint.force);
           }
         }
-        XBlockFormModel? xBlockFormModel =
-            xBlock.xBlockCurrentItemModel.xBlockFormModel;
-        if (xBlockFormModel != null &&
-            xBlockFormModel.formModel.ui.hasVisibleViews()) {
-          if (xBlockFormModel.formModel.dataState.isPending ||
-              xBlockFormModel.formModel.dataState.isFatalError ||
-              xBlockFormModel.formModel.dataState.isNone) {
-            // Test case: [39b]
-            if (naturalMode) {
-              xBlockFormModel.setForceType(FormLoadHint.auto);
-            } else {
-              xBlockFormModel.setForceType(FormLoadHint.force);
+        if (isFirstVisit) {
+          XBlockFormModel? xBlockFormModel =
+              xBlock.xBlockCurrentItemModel.xBlockFormModel;
+          if (xBlockFormModel != null &&
+              xBlockFormModel.formModel.ui.hasVisibleViews()) {
+            if (xBlockFormModel.formModel.dataState.isPending ||
+                xBlockFormModel.formModel.dataState.isFatalError ||
+                xBlockFormModel.formModel.dataState.isNone) {
+              // Test case: [39b]
+              if (naturalMode) {
+                xBlockFormModel.setForceType(FormLoadHint.auto);
+              } else {
+                xBlockFormModel.setForceType(FormLoadHint.force);
+              }
             }
           }
         }
         xBlock = xBlock.parentXBlock;
       }
+    }
+    //
+    // Second pass: reload stale or errored currentItem in-place without
+    // requerying the entire dataset when neither this block nor any ancestor
+    // is already scheduled for a dataset query.
+    for (final XBlock xBlock in visitedXBlocks) {
+      if (_hasSelfOrAncestorForceQuery(xBlock)) {
+        continue;
+      }
+      final Block block = xBlock.block;
+      final BlockCurrentItemModel currentItemModel =
+          block.blockCurrentItemModel;
+      if (!block.dataState.isLoadedFresh ||
+          currentItemModel.currentItem == null ||
+          !currentItemModel.dataState.isLoadedStale) {
+        continue;
+      }
+
+      final XBlockFormModel? xBlockFormModel =
+          xBlock.xBlockCurrentItemModel.xBlockFormModel;
+      final bool formVisible = xBlockFormModel != null &&
+          xBlockFormModel.formModel.ui.hasVisibleViews();
+      final bool itemVisible =
+          block.ui.hasItemContext(includeDescendants: true);
+      if (!itemVisible && !formVisible) {
+        continue;
+      }
+
+      xBlock.xBlockCurrentItemModel
+          ._createAndSetBlockCurrentItemModelExecutionIntentSetCurrentItem(
+        setCurrentItemDirective: formVisible
+            ? BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm
+            : BlockSetCurrentItemDirective.setAnItemAsCurrentIfNeed,
+        newQueriedList: const [],
+        inputCandidateCurrItem: currentItemModel.currentItem,
+        forceReloadItem: true,
+        formLoadHint: formVisible ? FormLoadHint.forceIfNeed : null,
+      );
     }
     //
     for (XLovModel xLovModel in allXLovModels) {
@@ -68,5 +110,16 @@ class _XShelfShelfNaturalQuery extends _XShelfBaseQuery {
         }
       }
     }
+  }
+
+  static bool _hasSelfOrAncestorForceQuery(XBlock xBlock) {
+    XBlock? cursor = xBlock;
+    while (cursor != null) {
+      if (cursor.queryHint == QueryHint.force) {
+        return true;
+      }
+      cursor = cursor.parentXBlock;
+    }
+    return false;
   }
 }

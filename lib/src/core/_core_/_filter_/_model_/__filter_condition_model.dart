@@ -17,6 +17,8 @@ class ConditionModelImpl extends ConditionModel {
   final String tildeCriterionName;
   final FilterOperator operator;
   final FilterCriterionDef criterionDef;
+  final EmptyConditionPolicy emptyPolicy;
+  final bool treatEmptyAsNull;
 
   final List<FilterOperator> _supportedOperators;
 
@@ -34,8 +36,9 @@ class ConditionModelImpl extends ConditionModel {
     required this.criterionDef,
     required this.operator,
     required List<FilterOperator> supportedOperators,
-  })
-      : _supportedOperators = supportedOperators,
+    this.emptyPolicy = EmptyConditionPolicy.omit,
+    this.treatEmptyAsNull = true,
+  })  : _supportedOperators = supportedOperators,
         super._();
 
   @override
@@ -47,6 +50,8 @@ class ConditionModelImpl extends ConditionModel {
       criterionDef: criterionDef,
       operator: operator,
       value: value,
+      emptyPolicy: emptyPolicy,
+      treatEmptyAsNull: treatEmptyAsNull,
     );
   }
 
@@ -56,6 +61,7 @@ class ConditionModelImpl extends ConditionModel {
       tildeCriterionName: tildeCriterionName,
       operator: operator,
       value: tildeFilterCriterionModel.currentValue,
+      emptyPolicy: emptyPolicy,
     );
   }
 }
@@ -104,7 +110,7 @@ class ConditionGroupModelImpl extends ConditionModel {
       groupName: groupName,
       connector: connector,
       conditions:
-      _conditions.map((m) => m.toFilterConditionTildeVal()).toList(),
+          _conditions.map((m) => m.toFilterConditionTildeVal()).toList(),
     );
   }
 }

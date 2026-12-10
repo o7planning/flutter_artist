@@ -1,4 +1,4 @@
-import '_filter_model_register_error.dart';
+part of '_filter_model_register_error.dart';
 
 class TildeCriterionConfigDuplicationSuffixError
     extends FilterModelRegisterError {

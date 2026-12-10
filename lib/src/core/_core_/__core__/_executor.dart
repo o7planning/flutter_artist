@@ -3,6 +3,7 @@ part of '../core.dart';
 class _Executor {
   int __executionUnitCount = 0;
   int? __executingXModuleId;
+  bool __isQueueLoopRunning = false;
 
   int get executionUnitCount => __executionUnitCount;
 
@@ -32,9 +33,10 @@ class _Executor {
   // ***************************************************************************
 
   Future<void> _executeExecutionUnitQueue({bool showOverlay = true}) async {
-    if (__executingXModuleId != null) {
+    if (__isQueueLoopRunning || __executingXModuleId != null) {
       return;
     }
+    __isQueueLoopRunning = true;
     bool applyShowOverlay = showOverlay;
     if (FlutterArtist.appConfig.debugOptions.showExecutionUnitQueue) {
       applyShowOverlay = false;
@@ -80,8 +82,7 @@ class _Executor {
               );
             }
             print(
-                "\n      >>>> EXECUTE: ${getClassNameWithoutGenerics(
-                    executionUnit)} \n");
+                "\n      >>>> EXECUTE: ${getClassNameWithoutGenerics(executionUnit)} \n");
             //
             await __executeExecutionUnit(
               executionUnit: executionUnit,
@@ -106,7 +107,16 @@ class _Executor {
           }
           FlutterArtist.storage.ui.refreshAllViews();
           //
+          for (FeatureModule module in executedModuleMap.values) {
+            if (module is Shelf) {
+              for (Block block in module.blocks) {
+                block.ui._flushPendingScrollToItem();
+              }
+            }
+          }
+          //
           __executingXModuleId = null;
+          __isQueueLoopRunning = false;
           FlutterArtist.backstage._consumeSingleDeferral();
         }
       },

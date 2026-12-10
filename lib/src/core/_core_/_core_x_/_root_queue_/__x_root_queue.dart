@@ -17,9 +17,13 @@ final class _XRootQueue {
   bool hasNext() {
     for (XRootQueueItem item in __xRootQueueItemMap.values) {
       if (item is XShelf) {
-        return item._getNextExecutionUnit(debug: false) != null;
+        if (item._getNextExecutionUnit(debug: false) != null) {
+          return true;
+        }
       } else if (item is XActivity) {
-        return item._getNextExecutionUnit(debug: false) != null;
+        if (item._getNextExecutionUnit(debug: false) != null) {
+          return true;
+        }
       }
     }
     return false;
@@ -46,7 +50,7 @@ final class _XRootQueue {
 
       // XShelf or XActivity:
       final XRootQueueItem rootQueueItem =
-      __xRootQueueItemMap[firstRootQueueItemName]!;
+          __xRootQueueItemMap[firstRootQueueItemName]!;
 
       final NxtExecutionUnit? next;
       if (rootQueueItem is XShelf) {
@@ -73,7 +77,8 @@ final class _XRootQueue {
   }
 
   void _addStorageBackendActionExecutionIntent(
-      StorageBackendActionIntent executionIntent,) {
+    StorageBackendActionIntent executionIntent,
+  ) {
     _xStorage._addExecutionIntent(
       executionIntent,
     );
