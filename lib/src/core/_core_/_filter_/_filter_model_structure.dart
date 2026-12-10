@@ -1,5 +1,7 @@
 part of '../core.dart';
 
+//*** /_filter_/_filter_model_structure.dart  ***//
+
 class FilterModelStructure {
   static const rootGroupName = "#ROOT-GROUP";
 
@@ -315,6 +317,63 @@ class FilterModelStructure {
 
   // ***************************************************************************
 
+  void __validateConditionOperatorCompatibility({
+    required FilterSimpleConditionDef conditionDef,
+    required FilterCriterionDef criterionDef,
+  }) {
+    final bool isRangeCriterion =
+        criterionDef is PlainFilterCriterionDef && criterionDef.isRange;
+    final bool isMultiCriterion =
+        (criterionDef is PlainFilterCriterionDef && criterionDef.isMulti) ||
+            (criterionDef is OptFilterCriterionDef &&
+                criterionDef.selectionMode == OptSelectionMode.multi);
+
+    for (final FilterOperator op in conditionDef._supportedOperators) {
+      if (isRangeCriterion && !op.isRange) {
+        throw FilterConditionInvalidOperatorError(
+          tildeCriterionName: conditionDef.tildeCriterionName,
+          criterionBaseName: criterionDef.criterionBaseName,
+          operator: op,
+          reason:
+              "Criterion '${criterionDef.criterionBaseName}' is declared with '.range(...)' "
+              "and only supports range operators ('between', 'notBetween').",
+        );
+      }
+      if (!isRangeCriterion && op.isRange) {
+        throw FilterConditionInvalidOperatorError(
+          tildeCriterionName: conditionDef.tildeCriterionName,
+          criterionBaseName: criterionDef.criterionBaseName,
+          operator: op,
+          reason:
+              "Range operator '${op.text}' requires a criterion declared with "
+              "'PlainFilterCriterionDef.range(...)'.",
+        );
+      }
+      if (isMultiCriterion && !op.isCollection) {
+        throw FilterConditionInvalidOperatorError(
+          tildeCriterionName: conditionDef.tildeCriterionName,
+          criterionBaseName: criterionDef.criterionBaseName,
+          operator: op,
+          reason:
+              "Multi-value criterion '${criterionDef.criterionBaseName}' only supports "
+              "collection operators ('in', 'notIn').",
+        );
+      }
+      if (!isMultiCriterion && op.isCollection) {
+        throw FilterConditionInvalidOperatorError(
+          tildeCriterionName: conditionDef.tildeCriterionName,
+          criterionBaseName: criterionDef.criterionBaseName,
+          operator: op,
+          reason:
+              "Collection operator '${op.text}' requires a multi-value criterion "
+              "('PlainFilterCriterionDef.multi(...)' or '.multiSelection(...)').",
+        );
+      }
+    }
+  }
+
+  // ***************************************************************************
+
   void __initConditionCascade({
     required Set<String> allDefinedTildeCriterionNames,
     required final FilterConditionDef conditionDef,
@@ -333,6 +392,10 @@ class FilterModelStructure {
           tildeCriterionName: conditionDef.tildeCriterionName,
         );
       }
+      __validateConditionOperatorCompatibility(
+        conditionDef: conditionDef,
+        criterionDef: criterionDef,
+      );
       // LAZY Property:
       conditionDef.criterionDef = criterionDef;
       criterionDef._tildeSuffixes.add(conditionDef.tildeSuffix);
@@ -366,6 +429,8 @@ class FilterModelStructure {
         criterionDef: conditionDef.criterionDef,
         operator: conditionDef.operator,
         supportedOperators: conditionDef._supportedOperators,
+        emptyPolicy: conditionDef.emptyPolicy,
+        treatEmptyAsNull: conditionDef.treatEmptyAsNull,
       );
       parentGroupModel._conditions.add(conditionModel);
     } else if (conditionDef is FilterConditionGroupDef) {
@@ -722,7 +787,7 @@ class FilterModelStructure {
       return;
     }
     PlainTildeFilterCriterionModel? newPlainCriterion =
-        PlainTildeFilterCriterionModel(
+        PlainSvTildeFilterCriterionModel(
       tildeCriterionName: tildeCriterionName,
       criterionName: criterionName,
       tildeSuffix: tildeSuffix,

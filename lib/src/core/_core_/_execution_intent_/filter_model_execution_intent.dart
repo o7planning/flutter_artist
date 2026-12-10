@@ -1,8 +1,8 @@
 part of '../core.dart';
 
 sealed class FilterModelExecutionIntent<
-PRECHECK, //
-EXECUTION_RESULT extends ExecutionUnitResult<PRECHECK>>
+        PRECHECK, //
+        EXECUTION_RESULT extends ExecutionUnitResult<PRECHECK>>
     extends ExecutionIntent<PRECHECK, EXECUTION_RESULT> {
   //
 }
@@ -14,6 +14,17 @@ final class FilterModelFilterPanelChangeIntent
 
   FilterModelFilterPanelChangeIntent({
     required this.formKeyInstantValuesInUI,
+  });
+}
+
+/// Execution intent representing a resettable debounce delay between
+/// a [FilterPanel] text edit and its subsequent [FilterModel] query.
+final class FilterModelFilterPanelDelayIntent
+    extends FilterModelExecutionIntent<dynamic, EmptyExecutionUnitResult> {
+  final Duration delayTime;
+
+  FilterModelFilterPanelDelayIntent({
+    required this.delayTime,
   });
 }
 

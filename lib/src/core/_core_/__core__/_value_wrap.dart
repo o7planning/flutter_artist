@@ -14,9 +14,9 @@ class PlainValueWrap<VALUE extends Object> {
 
   factory PlainValueWrap.useIfNotNull(VALUE? value) {
     if (value == null) {
-      return const PlainValueWrap.ignore();
+      return PlainValueWrap<VALUE>.ignore();
     }
-    return PlainValueWrap._(value, true);
+    return PlainValueWrap<VALUE>._(value, true);
   }
 
   const PlainValueWrap.ignore()
@@ -41,27 +41,27 @@ class OptValueWrap<VALUE extends Object> {
 
   factory OptValueWrap.single(VALUE? value) {
     if (value == null) {
-      return const OptValueWrap._([], true);
+      return OptValueWrap<VALUE>._([], true);
     }
-    return OptValueWrap._([value], true);
+    return OptValueWrap<VALUE>._([value], true);
   }
 
   factory OptValueWrap.multi(List<VALUE?> values) {
-    return OptValueWrap._(values.whereType<VALUE>().toList(), true);
+    return OptValueWrap<VALUE>._(values.whereType<VALUE>().toList(), true);
   }
 
   factory OptValueWrap.useSingleIfNotNull(VALUE? value) {
     if (value == null) {
-      return const OptValueWrap.ignore();
+      return OptValueWrap<VALUE>.ignore();
     }
-    return OptValueWrap._([value], true);
+    return OptValueWrap<VALUE>._([value], true);
   }
 
   factory OptValueWrap.useMultiIfNotNull(List<VALUE?>? values) {
     if (values == null) {
-      return const OptValueWrap.ignore();
+      return OptValueWrap<VALUE>.ignore();
     }
-    return OptValueWrap._(values.whereType<VALUE>().toList(), true);
+    return OptValueWrap<VALUE>._(values.whereType<VALUE>().toList(), true);
   }
 
   const OptValueWrap.ignore()

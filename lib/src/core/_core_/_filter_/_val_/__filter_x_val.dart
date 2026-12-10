@@ -36,11 +36,13 @@ class FilterConditionTildeVal implements IConditionTildeVal {
   final String tildeCriterionName;
   final FilterOperator operator;
   final dynamic value;
+  final EmptyConditionPolicy emptyPolicy;
 
   FilterConditionTildeVal({
     required this.tildeCriterionName,
     required this.operator,
     required this.value,
+    this.emptyPolicy = EmptyConditionPolicy.omit,
   });
 
   @override
@@ -49,6 +51,7 @@ class FilterConditionTildeVal implements IConditionTildeVal {
       "tildeCriterionName": tildeCriterionName,
       "value": value,
       "operator": operator.text,
+      "emptyPolicy": emptyPolicy.name,
     };
   }
 }

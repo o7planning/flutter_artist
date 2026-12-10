@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
+import 'package:diacritic/diacritic.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/cupertino.dart' hide Action;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' hide Action;
 import 'package:flutter/material.dart' as material;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_artist/src/core/_core_/_precheck_/__precheck.dart';
@@ -74,27 +77,13 @@ import '../error/_process_error_info.dart';
 import '../error/_stage_error_info.dart';
 import '../error/_task_error_info.dart';
 import '../error/filter/filter_method_error.dart';
-import '../error/filter_register/filter_criterion_invalid_base_name_error.dart';
 import '../error/form/form_method_error.dart';
 import '../error/form_register/form_prop_duplicate_name_error.dart';
 import '../error/_form_error_info.dart';
 import '../error/_scalar_error_info.dart';
 import '../error/filter/filter_criterion_type_mismatch_error.dart';
 import '../error/filter/filter_managed_opt_ms_mismatch_error.dart';
-import '../error/filter_register/tilde_filter_criterion_base_criterion_not_found_error.dart';
-import '../error/filter_register/filter_condition_group_duplicate_name_error.dart';
-import '../error/filter_register/filter_criterion_duplicate_name_error.dart';
-import '../error/filter_register/filter_criterion_duplicate_field_name_error.dart';
-import '../error/filter_register/filter_condition_group_duplicate_tilde_error.dart';
-import '../error/filter_register/filter_criteria_duplicate_criterion_error.dart';
-import '../error/filter_register/filter_criteria_duplicate_field_error.dart';
 import '../error/filter_register/_filter_model_register_error.dart';
-import '../error/filter_register/filter_criterion_field_name_invalid_error.dart';
-import '../error/filter_register/filter_criterion_no_field_value_converter_error.dart';
-import '../error/filter_register/tilde_criterion_config_duplicate_suffix_error.dart';
-import '../error/filter_register/tilde_criterion_config_invalid_suffix_error.dart';
-import '../error/filter_register/tilde_filter_criterion_name_invalid_error.dart';
-import '../error/filter_register/tilde_filter_criterion_suffix_invalid_error.dart';
 import '../error/form/form_managed_opt_ms_mismatch_error.dart';
 import '../error/form/form_prop_type_mismatch_error.dart';
 import '../error/form_register/form_prop_invalid_name_error.dart';
@@ -350,6 +339,8 @@ part '_filter_/_val_/__filter_x_val.dart';
 
 part '_filter_/_val_/__filter_val.dart';
 
+part '_filter_/_utils_/_filter_condition_pruner_utils.dart';
+
 part '_filter_/_def_/_filter_criterion_def.dart';
 
 part '_filter_/_val_/_simple_val.dart';
@@ -514,6 +505,8 @@ part '_event_/_scalar_event_reaction.dart';
 
 part '_config_/_scalar_effective_config.dart';
 
+part '_config_/_type_ahead_search_config.dart';
+
 part '_config_/_scalar_config.dart';
 
 part '_config_/_shelf_config.dart';
@@ -559,6 +552,8 @@ part '_core_x_/_root_queue_/_x_root_queue_item.dart';
 part '_core_x_/_root_queue_/_x_shelf.dart';
 
 part '_core_x_/_root_queue_/_x_activity.dart';
+
+part '_core_x_/_root_queue_/_x_shelf_filter_panel_change_container.dart';
 
 part '_sync_/_scalar_sync_session_state.dart';
 
@@ -689,6 +684,10 @@ part '_filter_/_model_/_lookup_opt_ms_tilde_filter_criterion_model.dart';
 part '_filter_/_model_/_lookup_opt_ss_tilde_filter_criterion_model.dart';
 
 part '_filter_/_model_/_plain_tilde_filter_criterion_model.dart';
+
+part '_filter_/_model_/_plain_sv_tilde_filter_criterion_model.dart';
+
+part '_filter_/_model_/_plain_mv_tilde_filter_criterion_model.dart';
 
 part '_filter_/_model_/_opt_tilde_filter_criterion_model.dart';
 
@@ -890,6 +889,8 @@ part '_execution_unit_/shelf_member/_block_current_item_model_set_item_as_curren
 
 part '_execution_unit_/shelf_member/_filter_panel_change_execution_unit.dart';
 
+part '_execution_unit_/shelf_member/_filter_panel_delay_execution_unit.dart';
+
 part '_execution_unit_/shelf_member/_block_form_model_patch_form_fields_execution_unit.dart';
 
 part '_execution_unit_/shelf_member/_filter_model_load_data_execution_unit.dart';
@@ -1046,7 +1047,25 @@ part '_ui_/_config_/_control_bar_config_/__control_bar_config.dart';
 
 part '_ui_/_block_view_/_block_section_view.dart';
 
+part '_ui_/_block_view_/_item_view_/_item_view_anchor.dart';
+
 part '_ui_/_block_view_/_block_section_view_builder.dart';
+
+part '_ui_/_block_view_/_item_view_/_active_item_highlight_marker.dart';
+
+part '_ui_/_block_view_/_item_view_/_mounted_item_group.dart';
+
+part '_ui_/_block_view_/_item_view_/_type_ahead_matcher.dart';
+
+part '_ui_/_block_view_/_item_view_/_type_ahead_match_dot.dart';
+
+part '_ui_/_block_view_/_item_view_/_item_view_scope.dart';
+
+part '_ui_/_block_view_/_item_view_/_type_ahead_search_badge.dart';
+
+part '_ui_/_block_view_/_item_view_/_item_view_utils.dart';
+
+part '_ui_/_block_view_/_item_view_/_item_view_registry.dart';
 
 part '_ui_/_block_view_/_block_item_detail_view.dart';
 

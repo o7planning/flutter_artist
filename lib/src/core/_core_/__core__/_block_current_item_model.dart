@@ -178,8 +178,12 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     }
     if (id == null) {
       _dataState = BlockItemDataStateNone();
+      block.ui._markPendingScrollToItem(null);
     } else {
       _dataState = BlockItemDataStateLoadedFresh();
+      if (changed) {
+        block.ui._markPendingScrollToItem(item);
+      }
     }
   }
 
@@ -720,6 +724,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     //
     // NOW candidateItemAccepted.
     //
+    block.ui._markPendingScrollToItem(candidateCurrItem);
+
     executionTrace.addInfo(
       codeId: "#028700",
       shortDesc: "Calculated:",
@@ -896,6 +902,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       }
       // 1.2 Non-current candidate evicted with a surviving current item -> Keep current item stable
       if (!isCandidateIsCurrent && currItem != null) {
+        block.ui._markPendingScrollToItem(null);
         return;
       }
 
@@ -1071,6 +1078,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         item: candidateCurrItem,
         itemDetail: refreshedCurrentItemDetail,
       );
+      block.ui._markPendingScrollToItem(candidateCurrItem);
       blockSetCurrentItemResult.setCurrentItem(candidateCurrItem);
       //
       _resetBlockItemSyncSessionState(executionTrace: executionTrace);
