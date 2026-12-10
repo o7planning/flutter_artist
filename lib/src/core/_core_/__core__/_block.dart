@@ -52,11 +52,11 @@ part of '../core.dart';
 /// ```
 ///
 abstract class Block<
-ID extends Comparable,
-ITEM extends Identifiable<ID>,
-ITEM_DETAIL extends Identifiable<ID>,
-FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
-> extends _Core
+        ID extends Comparable,
+        ITEM extends Identifiable<ID>,
+        ITEM_DETAIL extends Identifiable<ID>,
+        FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
+        > extends _Core
     implements
         DatasetModel<ID, ITEM>,
         PrimaryFeatureModel,
@@ -207,11 +207,11 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
   @override
   BlockFormModel<
-      ID, //
-      ITEM_DETAIL,
-      FormOutput,
-      AdditionalFormRelatedData>?
-  get formModel => blockCurrentItemModel.formModel;
+          ID, //
+          ITEM_DETAIL,
+          FormOutput,
+          AdditionalFormRelatedData>?
+      get formModel => blockCurrentItemModel.formModel;
 
   late final BlockCurrentItemModel<
       ID, //
@@ -336,7 +336,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   /// from the currently applied dataset criteria?
   bool get hasUnappliedFilter =>
       filterModel != null &&
-          filterModel!.committedFilterCriteria != filterCriteria;
+      filterModel!.committedFilterCriteria != filterCriteria;
 
   BlockDataState get ancestralNonNoneDataState {
     if (parent == null) {
@@ -461,8 +461,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#086200",
         shortDesc:
-        "Create new ${debugObjHtml(_BlockSyncSessionState)} for ${debugObjHtml(
-            this)}",
+            "Create new ${debugObjHtml(_BlockSyncSessionState)} for ${debugObjHtml(this)}",
         parameters: {
           "parentItemId": parent?.currentItemId,
           "filterCriteria": filterCriteria,
@@ -477,8 +476,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#086300",
         shortDesc:
-        "${debugObjHtml(this)} use the current ${debugObjHtml(
-            _BlockSyncSessionState)}, no need to create.",
+            "${debugObjHtml(this)} use the current ${debugObjHtml(_BlockSyncSessionState)}, no need to create.",
       );
     }
 
@@ -520,8 +518,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#086800",
         shortDesc:
-        "Transitioned ${debugObjHtml(this)} dataState to ${debugObjHtml(
-            nextState)} due to BlockSyncSession update",
+            "Transitioned ${debugObjHtml(this)} dataState to ${debugObjHtml(nextState)} due to BlockSyncSession update",
       );
 
       _blockData._setBlockDataState(newBlockDataState: nextState);
@@ -541,7 +538,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       return false;
     }
     return blockSyncSessionState.parentBlockItemId ==
-        parentBlockCurrentItemId &&
+            parentBlockCurrentItemId &&
         blockSyncSessionState.filterCriteria == filterCriteria;
   }
 
@@ -555,15 +552,14 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     required BlockConfig config,
     required String? filterModelName,
     required BlockFormModel<
-        ID, //
-        ITEM_DETAIL,
-        FormOutput,
-        AdditionalFormRelatedData>?
-    formModel,
+            ID, //
+            ITEM_DETAIL,
+            FormOutput,
+            AdditionalFormRelatedData>?
+        formModel,
     required List<Block>? childBlocks,
     SortModelBuilder<ITEM>? sortModelBuilder,
-  })
-      : registeredFilterModelName = filterModelName,
+  })  : registeredFilterModelName = filterModelName,
         config = config.copy(),
         effectiveConfig = BlockEffectiveConfig._fromConfig(config),
         _childBlocks = childBlocks ?? [] {
@@ -577,9 +573,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     //
     _serverSideSortModel = sortModelBuilder?.createServerSideSortModel();
     _clientSideSortModel =
-    config.clientSideSortStrategy != SortStrategy.modelBased
-        ? null
-        : sortModelBuilder?.createClientSideSortModel();
+        config.clientSideSortStrategy != SortStrategy.modelBased
+            ? null
+            : sortModelBuilder?.createClientSideSortModel();
     _serverSideSortModel?.block = this;
     _clientSideSortModel?.block = this;
   }
@@ -589,7 +585,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   XBlock<ID, ITEM, ITEM_DETAIL> _createXBlock({
     required XFilterModel xFilterModel,
     required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>
-    xBlockCurrentItemModel,
+        xBlockCurrentItemModel,
   }) {
     return XBlock<ID, ITEM, ITEM_DETAIL>._(
       block: this,
@@ -692,13 +688,22 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   // ***************************************************************************
 
   bool isPendingOrStale({required bool requiresVisible}) {
-    final bool visible = ui.hasVisibleViews(includeDescendants: true);
-    if (requiresVisible) {
-      if (!visible) {
-        return false;
-      }
+    final bool blockVisible = ui.hasVisibleViews(includeDescendants: true);
+    if (requiresVisible && !blockVisible) {
+      return false;
     }
-    return dataState.isPending || dataState.isLoadedStale;
+    if (dataState.isPending || dataState.isLoadedStale) {
+      return true;
+    }
+    if (dataState.isLoadedFresh &&
+        blockCurrentItemModel.currentItem != null &&
+        blockCurrentItemModel.dataState.isLoadedStale) {
+      if (!requiresVisible) {
+        return true;
+      }
+      return ui.hasItemContext(includeDescendants: true) || ui.hasFormContext();
+    }
+    return false;
   }
 
   // ***************************************************************************
@@ -741,7 +746,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
     // 2. Resolve dataset-level reaction types
     final Set<Type> blockReactionTypes =
-    getResolvedReactionDataTypes(target: BlockReactionTarget.block);
+        getResolvedReactionDataTypes(target: BlockReactionTarget.block);
 
     if (blockReactionTypes.isEmpty) {
       return;
@@ -777,7 +782,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       eventSourceType: eventSourceType,
       mainDataTypes: eventDataKind == EventDataKind.main ? eventDataTypes : [],
       extraDataTypes:
-      eventDataKind == EventDataKind.extra ? eventDataTypes : [],
+          eventDataKind == EventDataKind.extra ? eventDataTypes : [],
       syncStrategyOnFullQueryMode: syncStrategyOnFullQueryMode,
       syncStrategyOnPageableQueryMode: syncStrategyOnPageableQueryMode,
       effectedItemIds: effectedItemIds ?? [],
@@ -922,7 +927,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     if (effectiveConfig.onHideAction == BlockHiddenAction.clear) {
       Future.delayed(
         const Duration(seconds: 0),
-            () {
+        () {
           clearItems();
         },
       );
@@ -948,17 +953,14 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     executionTrace.addInfo(
       codeId: "#007000",
       shortDesc:
-      "Begin ${debugObjHtml(this)} > ${executionUnitType
-          .asDebugExecutionUnit()}.",
+          "Begin ${debugObjHtml(this)} > ${executionUnitType.asDebugExecutionUnit()}.",
     );
     executionTrace.addInfo(
       codeId: "#007020",
       shortDesc:
-      "Clear all item of ${debugObjHtml(this)} and set to <b>pending</b>. "
+          "Clear all item of ${debugObjHtml(this)} and set to <b>pending</b>. "
           "Clear all data of child blocks and set them to <b>none</b>."
-          "${_childBlocks.isEmpty
-          ? '\n   ** No children -> Nothing to do!'
-          : ''}",
+          "${_childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
     );
     //
     executionIntent.resultWrapper._setResult(
@@ -1006,8 +1008,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     executionTrace.addInfo(
       codeId: "#003000",
       shortDesc:
-      "${debugObjHtml(this)} -> Begin ${executionUnitType
-          .asDebugExecutionUnit()}.",
+          "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()}.",
     );
 
     final executionResult = executionIntent.resultWrapper._setResult(
@@ -1019,12 +1020,12 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     final XFilterModel xFilterModel = thisXBlock.xFilterModel;
     final FilterModel filterModel = xFilterModel.filterModel;
     final FilterCriteriaSnapshot<FILTER_CRITERIA>?
-    committedFilterCriteriaSnapshot =
-    filterModel._committedFilterCriteriaSnapshot
-    as FilterCriteriaSnapshot<FILTER_CRITERIA>?;
+        committedFilterCriteriaSnapshot =
+        filterModel._committedFilterCriteriaSnapshot
+            as FilterCriteriaSnapshot<FILTER_CRITERIA>?;
 
     final bool provideItemsContext =
-    ui.hasBlockContext(includeDescendants: true);
+        ui.hasBlockContext(includeDescendants: true);
 
     executionTrace.addInfo(
       codeId: "#003020",
@@ -1039,7 +1040,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         _blockSyncSessionState;
 
     final BlockQueryPlan<ID> queryPlan =
-    BlockQueryStrategyResolver.resolveQueryPlan<ID>(
+        BlockQueryStrategyResolver.resolveQueryPlan<ID>(
       block: this,
       syncSessionState: currentSyncSessionState,
       queryHint: initialQueryHint,
@@ -1057,15 +1058,15 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       snapshot: _blockSyncSessionState == null
           ? null
           : BlockSyncDiagnosticSnapshot<ID>(
-        syncSessionState: _blockSyncSessionState,
-        blockDataState: dataState,
-        effectiveConfig: effectiveConfig,
-        itemIds: itemIds,
-        parentBlockCurrentItemId: parentBlockCurrentItemId,
-        filterCriteria: filterCriteria,
-        queryHint: initialQueryHint,
-        provideItemsContext: provideItemsContext,
-      ),
+              syncSessionState: _blockSyncSessionState,
+              blockDataState: dataState,
+              effectiveConfig: effectiveConfig,
+              itemIds: itemIds,
+              parentBlockCurrentItemId: parentBlockCurrentItemId,
+              filterCriteria: filterCriteria,
+              queryHint: initialQueryHint,
+              provideItemsContext: provideItemsContext,
+            ),
     );
 
     // =========================================================================
@@ -1075,7 +1076,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#003060",
         shortDesc:
-        "QueryPlan action is NULL -> Skip query execution and preserve active viewport.",
+            "QueryPlan action is NULL -> Skip query execution and preserve active viewport.",
       );
 
       // Reconciled successfully with zero mutations: Clear event session
@@ -1105,7 +1106,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#003260",
         shortDesc:
-        "Error in FilterModel of ${debugObjHtml(this)}, keep block data state",
+            "Error in FilterModel of ${debugObjHtml(this)}, keep block data state",
       );
       //
       executionResult._setFilterError();
@@ -1118,9 +1119,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     }
 
     committedFilterCriteriaSnapshot
-    as FilterCriteriaSnapshotSuccess<FILTER_CRITERIA>;
+        as FilterCriteriaSnapshotSuccess<FILTER_CRITERIA>;
     final bool filterCriteriaChanged =
-    _blockData._isFilterCriteriaSnapshotChanged(
+        _blockData._isFilterCriteriaSnapshotChanged(
       newFilterCriteriaSnapshot: committedFilterCriteriaSnapshot,
     );
 
@@ -1131,7 +1132,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     final BlockErrorMethod performQryMethod = switch (resolvedQueryAction) {
       BlockResolvedQueryAction.performQuery => BlockErrorMethod.performQuery,
       BlockResolvedQueryAction.performQueryByItemIds =>
-      BlockErrorMethod.performQueryByItemIds,
+        BlockErrorMethod.performQueryByItemIds,
     };
 
     executionTrace.addInfo(
@@ -1155,13 +1156,32 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     ListUpdateStrategy realListUpdateStrategy;
 
     final Pageable? willBeUsedPageable =
-    thisXBlock.getWillBeUsedPageable(thisXBlock.queryType);
+        thisXBlock.getWillBeUsedPageable(thisXBlock.queryType);
     List<ID>? itemIdsToQry;
 
     // =========================================================================
+    // 3B. CONTRADICTION SHORT-CIRCUIT (EmptyConditionPolicy.alwaysFalse)
+    // =========================================================================
+    if (thisXBlock.queryType == QueryType.realQuery &&
+        committedFilterCriteriaSnapshot.filterCriteria.isContradiction) {
+      executionTrace.addInfo(
+        codeId: "#003270",
+        shortDesc:
+            "FilterCriteria evaluated to contradiction (FALSE) -> Skip performQuery() and resolve empty dataset.",
+      );
+      _resetBlockSyncSessionState(executionTrace: executionTrace);
+      _blockData._nativeQueryMode = effectiveConfig.nativeQueryMode;
+      _lastQueryType = QueryType.realQuery;
+      realListUpdateStrategy = ListUpdateStrategy.replace;
+      newBlockDataState = const BlockDataStateLoadedFresh();
+      queriedItemList = [];
+      queriedPaginationInfo = null;
+      queryResultState = ActionResultState.success;
+    }
+    // =========================================================================
     // 4. REMOTE DATA FETCH EXECUTION
     // =========================================================================
-    if (thisXBlock.queryType == QueryType.realQuery) {
+    else if (thisXBlock.queryType == QueryType.realQuery) {
       executionTrace.addInfo(
         codeId: "#003280",
         shortDesc: "@queryType: ${debugObjHtml(thisXBlock.queryType)}.",
@@ -1279,8 +1299,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#003400",
           shortDesc:
-          "The ${debugObjHtml(this)}.${performQryMethod
-              .name}() method was called with an error!",
+              "The ${debugObjHtml(this)}.${performQryMethod.name}() method was called with an error!",
           errorInfo: errorInfo,
         );
       } finally {
@@ -1311,7 +1330,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       );
 
       final BlockQueryCalculatorResult calculationResult =
-      BlockQueryStateCalculator.calculate(calculationInput);
+          BlockQueryStateCalculator.calculate(calculationInput);
 
       realListUpdateStrategy = calculationResult.realListUpdateStrategy;
       newBlockDataState = calculationResult.newBlockDataState;
@@ -1320,8 +1339,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#003460",
           shortDesc:
-          "${debugObjHtml(
-              this)} --> Query error -> newBlockDataState: $newBlockDataState",
+              "${debugObjHtml(this)} --> Query error -> newBlockDataState: $newBlockDataState",
         );
         _blockData._updateStateAfterQueryError(
           newBlockDataState: newBlockDataState,
@@ -1378,7 +1396,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       if (itemIdsToQry != null && itemIdsToQry.isNotEmpty) {
         for (final ID itmId in itemIdsToQry) {
           final ITEM? found =
-          queriedItemList.firstWhereOrNull((it) => it.id == itmId);
+              queriedItemList.firstWhereOrNull((it) => it.id == itmId);
           if (found == null) {
             removeItemIds.add(itmId);
           }
@@ -1463,7 +1481,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#003610",
           shortDesc:
-          "Clear ${debugObjHtml(formModel)} data and set to <b>none</b>.",
+              "Clear ${debugObjHtml(formModel)} data and set to <b>none</b>.",
         );
         formModel!
             ._clearDataWithDataState(formDataState: const FormDataStateNone());
@@ -1471,10 +1489,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#003620",
         shortDesc:
-        "Clear data of all child blocks and set them to <b>none</b> state."
-            "${_childBlocks.isEmpty
-            ? '\n   ** No children -> Nothing to do!'
-            : ''}",
+            "Clear data of all child blocks and set them to <b>none</b> state."
+            "${_childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
       );
       _clearAllChildrenBlocksToNone(thisXBlock: thisXBlock);
     } else {
@@ -1492,7 +1508,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#003660",
         shortDesc:
-        "This query in naturalMode and formMode is creation --> do nothing.",
+            "This query in naturalMode and formMode is creation --> do nothing.",
       );
       return;
     }
@@ -1539,23 +1555,22 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     }
 
     final BlockSetCurrentItemDirective setCurrentItemDirective =
-    switch (afterQueryDirective) {
+        switch (afterQueryDirective) {
       BlockAfterQueryDirective.clearCurrentItem ||
       BlockAfterQueryDirective.createNewItem =>
-      throw UnimplementedError("Handled in early returns above."),
+        throw UnimplementedError("Handled in early returns above."),
       BlockAfterQueryDirective.setAnItemAsCurrentIfNeed =>
-      BlockSetCurrentItemDirective.setAnItemAsCurrentIfNeed,
+        BlockSetCurrentItemDirective.setAnItemAsCurrentIfNeed,
       BlockAfterQueryDirective.setAnItemAsCurrent =>
-      BlockSetCurrentItemDirective.setAnItemAsCurrent,
+        BlockSetCurrentItemDirective.setAnItemAsCurrent,
       BlockAfterQueryDirective.setAnItemAsCurrentThenLoadForm =>
-      BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm,
+        BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm,
     };
 
     executionTrace.addInfo(
       codeId: "#003780",
       shortDesc:
-      "Calculated >> @setCurrentItemDirective: ${debugObjHtml(
-          setCurrentItemDirective)}.",
+          "Calculated >> @setCurrentItemDirective: ${debugObjHtml(setCurrentItemDirective)}.",
     );
     executionTrace.addExecutionIntent(
       codeId: "#003800",
@@ -1574,6 +1589,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
   }
 
+  // ***************************************************************************
+  // ***************************************************************************
+
   /// Handles selection fallback when remote query is short-circuited (Action is NULL).
   void _handleSelectionWhenQuerySkipped({
     required ExecutionTrace executionTrace,
@@ -1583,7 +1601,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     BlockSetCurrentItemDirective? setCurrentItemDirective;
     final defaultAfterQueryDirective = FlutterArtist.defaultAfterQueryDirective;
     final defaultDirective =
-    defaultAfterQueryDirective.toSetCurrentItemDirective();
+        defaultAfterQueryDirective.toSetCurrentItemDirective();
 
     if (thisXBlock.xShelf.naturalMode) {
       executionTrace.addInfo(
@@ -1594,7 +1612,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#003100",
           shortDesc:
-          "The ${debugObjHtml(this)} is in creation mode --> cancel query.",
+              "The ${debugObjHtml(this)} is in creation mode --> cancel query.",
         );
         return;
       }
@@ -1609,7 +1627,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#003120",
         shortDesc:
-        "The block has no currentItem and @setCurrentItemDirective is null --> Cancel query.",
+            "The block has no currentItem and @setCurrentItemDirective is null --> Cancel query.",
       );
       return;
     }
@@ -1654,8 +1672,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     executionTrace.addInfo(
       codeId: "#008000",
       shortDesc:
-      "${debugObjHtml(this)} --> Begin ${executionUnitType
-          .asDebugExecutionUnit()} for ${debugObjHtml(this)}.",
+          "${debugObjHtml(this)} --> Begin ${executionUnitType.asDebugExecutionUnit()} for ${debugObjHtml(this)}.",
     );
 
     const bool errorIfItemNotInTheBlock = true;
@@ -1670,8 +1687,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         "errorIfItemNotInTheBlock": errorIfItemNotInTheBlock,
       },
       note: "Call this method to check before deleting an item. "
-          "(**) You can override ${debugObjHtml(
-          this)}.isItemDeletionAllowed() method.",
+          "(**) You can override ${debugObjHtml(this)}.isItemDeletionAllowed() method.",
     );
 
     final deletionResult = executionIntent.resultWrapper._setResult(
@@ -1689,10 +1705,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     executionTrace.addInfo(
       codeId: "#008060",
       shortDesc: isCurrent
-          ? "You are deleting the current item - ${debugObjHtml(
-          executionIntent.item)}."
-          : "You are deleting an item that is not the current item - ${debugObjHtml(
-          executionIntent.item)}.",
+          ? "You are deleting the current item - ${debugObjHtml(executionIntent.item)}."
+          : "You are deleting an item that is not the current item - ${debugObjHtml(executionIntent.item)}.",
     );
 
     final String methodName = "performDeleteItemById";
@@ -1719,8 +1733,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addBroadcastEvent(
         codeId: "#008180",
         shortDesc:
-        "${debugObjHtml(
-            this)} > Fire event after deleting ${_debugItemTypeHtml()}($itemId).",
+            "${debugObjHtml(this)} > Fire event after deleting ${_debugItemTypeHtml()}($itemId).",
       );
       effectedItemIds.add(itemId);
 
@@ -1757,8 +1770,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#008200",
         shortDesc:
-        "The ${debugObjHtml(
-            this)}.$methodName() method was called with an error!",
+            "The ${debugObjHtml(this)}.$methodName() method was called with an error!",
         errorInfo: errorInfo,
       );
       return;
@@ -1766,7 +1778,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       __refreshDeletingState(isDeleting: false);
     }
 
-    showDeletedSnackBar();
+    FlutterArtist.overlayFeedback.showDeletedToast();
 
     ITEM? siblingItem;
 
@@ -1775,8 +1787,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#008240",
         shortDesc:
-        "Remove ${debugObjHtml(executionIntent.item)} from ${debugObjHtml(
-            this)}. (*) This item was not current item.",
+            "Remove ${debugObjHtml(executionIntent.item)} from ${debugObjHtml(this)}. (*) This item was not current item.",
       );
       await _removeItemFromList(
         executionTrace: executionTrace,
@@ -1818,8 +1829,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#008280",
         shortDesc:
-        "Remove ${debugObjHtml(executionIntent.item)} from ${debugObjHtml(
-            this)}. (*) This item was current item.",
+            "Remove ${debugObjHtml(executionIntent.item)} from ${debugObjHtml(this)}. (*) This item was current item.",
       );
 
       await _removeItemFromList(
@@ -1841,8 +1851,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#008320",
           shortDesc:
-          "${debugObjHtml(
-              formModel)} --> clear formModel, set dataState to <b>none</b>.",
+              "${debugObjHtml(formModel)} --> clear formModel, set dataState to <b>none</b>.",
         );
         formModel!._clearDataWithDataState(
           formDataState: const FormDataStateNone(),
@@ -1852,9 +1861,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#008340",
         shortDesc: "Clear data of all child blocks and set them to <b>none</b>."
-            "${_childBlocks.isEmpty
-            ? '\n   ** No children -> Nothing to do!'
-            : ''}",
+            "${_childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
       );
 
       for (final child in thisXBlock.childXBlocks) {
@@ -1946,8 +1953,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     executionTrace.addInfo(
       codeId: "#042000",
       shortDesc:
-      "Begin ${debugObjHtml(this)} -> ${executionUnitType
-          .asDebugExecutionUnit()}.",
+          "Begin ${debugObjHtml(this)} -> ${executionUnitType.asDebugExecutionUnit()}.",
       parameters: {
         "items": executionIntent.items,
         "stopIfError": executionIntent.stopIfError,
@@ -2010,7 +2016,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#042660",
           shortDesc:
-          "The ${debugObjHtml(delItem)} item has been successfully deleted!",
+              "The ${debugObjHtml(delItem)} item has been successfully deleted!",
         );
 
         // 1. Audit journal tracking via BlockOperationStep
@@ -2035,7 +2041,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           executionTrace.addInfo(
             codeId: "#042760",
             shortDesc:
-            "The current item has been deleted! Set current item to <b>null</b>.",
+                "The current item has been deleted! Set current item to <b>null</b>.",
           );
           currentItemDeleted = true;
 
@@ -2049,7 +2055,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
             executionTrace.addInfo(
               codeId: "#042780",
               shortDesc:
-              "Clear ${debugObjHtml(formModel)} and set to <b>none</b>.",
+                  "Clear ${debugObjHtml(formModel)} and set to <b>none</b>.",
             );
             formModel!._clearDataWithDataState(
               formDataState: const FormDataStateNone(),
@@ -2059,10 +2065,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           executionTrace.addInfo(
             codeId: "#042800",
             shortDesc:
-            "Clear all data of child blocks and set them to <b>none</b>."
-                "${_childBlocks.isEmpty
-                ? '\n   ** No children -> Nothing to do!'
-                : ''}",
+                "Clear all data of child blocks and set them to <b>none</b>."
+                "${_childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
           );
 
           for (final child in thisXBlock.childXBlocks) {
@@ -2103,8 +2107,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           executionTrace.addInfo(
             codeId: "#042860",
             shortDesc:
-            "@stopIfError: ${debugObjHtml(
-                executionIntent.stopIfError)} --> Stop batch deletion!",
+                "@stopIfError: ${debugObjHtml(executionIntent.stopIfError)} --> Stop batch deletion!",
             errorInfo: errorInfo,
           );
           break;
@@ -2123,8 +2126,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addBroadcastEvent(
         codeId: "#042900",
         shortDesc:
-        "${debugObjHtml(this)} > Fire event after deleting (${deletionResult
-            .deletedItems.length} items deleted!).",
+            "${debugObjHtml(this)} > Fire event after deleting (${deletionResult.deletedItems.length} items deleted!).",
       );
 
       __broadcastEventFromBlockToOtherShelves(
@@ -2136,7 +2138,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
     // Feedback notifications derived from journal records
     if (deletionResult.failedOperations.isEmpty) {
-      showDeletedSnackBar(
+      FlutterArtist.overlayFeedback.showDeletedToast(
         customMessage: "${deletionResult.deletedItems.length} Item Deleted!",
       );
     } else {
@@ -2179,8 +2181,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           owner: this,
           executionIntentType: BlockCurrentItemModelSetCurrentItemIntent,
           suffixShortDesc:
-          "Active item was deleted in batch. Designating fallback candidate: ${debugObjHtml(
-              nextCandidateItem)}.",
+              "Active item was deleted in batch. Designating fallback candidate: ${debugObjHtml(nextCandidateItem)}.",
         );
 
         thisXBlock.xBlockCurrentItemModel
@@ -2238,7 +2239,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     required ExecutionUnitType executionUnitType,
     required XBlock<ID, ITEM, ITEM_DETAIL> thisXBlock,
     required BlockQuickItemCreationIntent<ID, ITEM, ITEM_DETAIL>
-    executionIntent,
+        executionIntent,
   }) async {
     __assertThisXBlock(thisXBlock);
     thisXBlock._createAndSetBlockExecutionIntentDone(
@@ -2247,12 +2248,11 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     executionTrace.addInfo(
       codeId: "#009000",
       shortDesc:
-      "${debugObjHtml(this)} -> Begin ${executionUnitType
-          .asDebugExecutionUnit()}",
+          "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()}",
     );
     final action = executionIntent.action;
     final BlockQuickItemCreationResult executionUnitResult =
-    executionIntent.resultWrapper._setResult(
+        executionIntent.resultWrapper._setResult(
       BlockQuickItemCreationResult<ID, ITEM, ITEM_DETAIL>(),
       objectCaller: this,
       methodName: '_unitQuickCreateItem',
@@ -2284,7 +2284,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         stackTrace: stackTrace,
         showSnackBar: true,
         tipDocument:
-        TipDocument.blockQuickItemCreationActionPerformQuickCreateItem,
+            TipDocument.blockQuickItemCreationActionPerformQuickCreateItem,
       );
       //
       executionUnitResult._setErrorInfo(
@@ -2294,8 +2294,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#009200",
         shortDesc:
-        "The ${debugObjHtml(
-            action)}.$methodName() method was called with an error!",
+            "The ${debugObjHtml(action)}.$methodName() method was called with an error!",
         errorInfo: errorInfo,
       );
       return;
@@ -2330,7 +2329,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         stackTrace: stackTrace,
         showSnackBar: true,
         tipDocument:
-        TipDocument.blockQuickItemCreationActionPerformQuickCreateItem,
+            TipDocument.blockQuickItemCreationActionPerformQuickCreateItem,
       );
       //
       executionUnitResult._setErrorInfo(
@@ -2340,8 +2339,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#009260",
         shortDesc:
-        "The ${debugObjHtml(
-            this)}._processSaveActionRestResult() method was called with an error!",
+            "The ${debugObjHtml(this)}._processSaveActionRestResult() method was called with an error!",
         errorInfo: errorInfo,
       );
     }
@@ -2366,12 +2364,11 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     executionTrace.addInfo(
       codeId: "#014000",
       shortDesc:
-      "${debugObjHtml(this)} -> Begin ${executionUnitType
-          .asDebugExecutionUnit()}",
+          "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()}",
     );
     final action = executionIntent.action;
     final BlockQuickItemUpdateResult executionUnitResult =
-    executionIntent.resultWrapper._setResult(
+        executionIntent.resultWrapper._setResult(
       BlockQuickItemUpdateResult<ID, ITEM, ITEM_DETAIL>(),
       objectCaller: this,
       methodName: '_unitQuickUpdateItem',
@@ -2407,7 +2404,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         stackTrace: stackTrace,
         showSnackBar: true,
         tipDocument:
-        TipDocument.blockQuickItemUpdateActionPerformQuickUpdateItem,
+            TipDocument.blockQuickItemUpdateActionPerformQuickUpdateItem,
       );
       //
       executionUnitResult._setErrorInfo(
@@ -2417,8 +2414,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#014060",
         shortDesc:
-        "The ${debugObjHtml(
-            action)}.performQuickUpdateItem() method was called with an error.",
+            "The ${debugObjHtml(action)}.performQuickUpdateItem() method was called with an error.",
         errorInfo: errorInfo,
       );
       return;
@@ -2453,7 +2449,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         stackTrace: stackTrace,
         showSnackBar: true,
         tipDocument:
-        TipDocument.blockQuickItemUpdateActionPerformQuickUpdateItem,
+            TipDocument.blockQuickItemUpdateActionPerformQuickUpdateItem,
       );
       //
       executionUnitResult._setErrorInfo(
@@ -2463,8 +2459,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#014100",
         shortDesc:
-        "The ${debugObjHtml(
-            this)}._processSaveActionRestResult() method was called with an error.",
+            "The ${debugObjHtml(this)}._processSaveActionRestResult() method was called with an error.",
         errorInfo: errorInfo,
       );
       return;
@@ -2489,8 +2484,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     executionTrace.addInfo(
       codeId: "#045000",
       shortDesc:
-      "Begin ${debugObjHtml(this)} ->  ${executionUnitType
-          .asDebugExecutionUnit()}.",
+          "Begin ${debugObjHtml(this)} ->  ${executionUnitType.asDebugExecutionUnit()}.",
     );
     final action = executionIntent.action;
     final executionUnitResult = executionIntent.resultWrapper._setResult(
@@ -2533,8 +2527,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#045200",
         shortDesc:
-        "The ${debugObjHtml(
-            action)}.performBackendOperation() method was called with an error!",
+            "The ${debugObjHtml(action)}.performBackendOperation() method was called with an error!",
         errorInfo: errorInfo,
       );
       return;
@@ -2556,8 +2549,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#045300",
         shortDesc:
-        "The ${debugObjHtml(
-            action)}.performBackendOperation() method was called with an error!",
+            "The ${debugObjHtml(action)}.performBackendOperation() method was called with an error!",
         errorInfo: errorInfo,
       );
       return;
@@ -2570,9 +2562,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       suffixShortDesc: "",
       parameters: {
         "syncStrategyOnFullQueryMode":
-        action.config.syncStrategyOnFullQueryMode,
+            action.config.syncStrategyOnFullQueryMode,
         "syncStrategyOnPageableQueryMode":
-        action.config.syncStrategyOnPageableQueryMode,
+            action.config.syncStrategyOnPageableQueryMode,
       },
     );
     //
@@ -2586,7 +2578,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       //
       syncStrategyOnFullQueryMode: action.config.syncStrategyOnFullQueryMode,
       syncStrategyOnPageableQueryMode:
-      action.config.syncStrategyOnPageableQueryMode,
+          action.config.syncStrategyOnPageableQueryMode,
       mainDataTypes: getDeclaredMainDataTypes().toList(),
       extraDataTypes: [],
       effectedItemIds: effectedItemIds,
@@ -2595,7 +2587,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     executionTrace.addBroadcastEvent(
       codeId: "#045500",
       shortDesc:
-      "${debugObjHtml(this)} > Fire event after execute backend action.",
+          "${debugObjHtml(this)} > Fire event after execute backend action.",
     );
     //
     __broadcastEventFromBlockToOtherShelves(
@@ -2645,7 +2637,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     final fallbackDilemmaStrategy = FallbackDilemmaStrategy.preserveStableCache;
 
     final BlockDataState newBlockDataState =
-    BlockQueryStateCalculator.calculateDataStateOnError(
+        BlockQueryStateCalculator.calculateDataStateOnError(
       currentDataState: dataState,
       blockErrorOrigin: blockErrorOrigin,
       blockErrorInfo: blockErrorInfo,
@@ -2656,7 +2648,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     _blockData._blockDataState = newBlockDataState;
 
     final List<XBlock> descendantXBlocks =
-    thisXBlock.getDescendantXBlocks(sameFilterOnly: true);
+        thisXBlock.getDescendantXBlocks(sameFilterOnly: true);
 
     __stopDescendantQueryWithError(
       descendantXBlocks: descendantXBlocks,
@@ -2677,7 +2669,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       final descendantBlock = descendantXBlock.block;
 
       final descendantState =
-      BlockQueryStateCalculator.calculateDataStateOnError(
+          BlockQueryStateCalculator.calculateDataStateOnError(
         currentDataState: descendantBlock.dataState,
         blockErrorOrigin: blockErrorOrigin,
         blockErrorInfo: null,
@@ -2715,13 +2707,13 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#016000",
         shortDesc:
-        "The <b>$callingClassName.$calledMethodName()</b> method was called with an error.",
+            "The <b>$callingClassName.$calledMethodName()</b> method was called with an error.",
         errorInfo: errorInfo,
       );
       return errorInfo;
     }
     //
-    showSavedSnackBar();
+    FlutterArtist.overlayFeedback.showSavedToast();
     //
     FILTER_CRITERIA? blockCurrentFilterCriteria = filterCriteria;
     if (blockCurrentFilterCriteria == null) {
@@ -2751,8 +2743,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         caller: this,
         methodName: "needToKeepItemInList",
         suffixShortDesc:
-        "To decide whether to keep item ${debugObjHtml(
-            savedItemDetail)} in the list or not..",
+            "To decide whether to keep item ${debugObjHtml(savedItemDetail)} in the list or not..",
         parameters: {
           "parentBlockCurrentItem": parentBlockCurrentItemId,
           "filterCriteria": filterCriteria,
@@ -2773,7 +2764,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       effectedItemId = savedItemDetail?.id;
     }
     final List<ID> effectiveItemIds =
-    effectedItemId == null ? [] : [effectedItemId];
+        effectedItemId == null ? [] : [effectedItemId];
     //
     if (broadcastExternalShelfEvent) {
       executionTrace.addSeparator();
@@ -2781,8 +2772,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addBroadcastEvent(
         codeId: "#016200",
         shortDesc:
-        "${debugObjHtml(
-            this)} > Save successful --> An event occurred --> checking if it should be broadcasted.",
+            "${debugObjHtml(this)} > Save successful --> An event occurred --> checking if it should be broadcasted.",
       );
       __broadcastEventFromBlockToOtherShelves(
         executionTrace: executionTrace,
@@ -2808,8 +2798,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         caller: this,
         methodName: "convertItemDetailToItem",
         suffixShortDesc:
-        "To convert ${debugObjHtml(
-            savedItemDetail)} to ${_debugItemTypeHtml()}.",
+            "To convert ${debugObjHtml(savedItemDetail)} to ${_debugItemTypeHtml()}.",
       );
       ITEM refreshedItem = _convertItemDetailToItem(
         itemDetail: savedItemDetail,
@@ -2817,7 +2806,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       executionTrace.addInfo(
         codeId: "#016280",
         shortDesc:
-        "Insert or replace ${debugObjHtml(refreshedItem)} into the list.",
+            "Insert or replace ${debugObjHtml(refreshedItem)} into the list.",
       );
       _blockData._insertOrReplaceItem(
         item: refreshedItem,
@@ -2844,10 +2833,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#016360",
           shortDesc:
-          "Just created an item -> clear data of all child blocks and set them to <b>pending</b>."
-              "${_childBlocks.isEmpty
-              ? '\n   ** No children -> Nothing to do!'
-              : ''}",
+              "Just created an item -> clear data of all child blocks and set them to <b>pending</b>."
+              "${_childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
         );
         _clearAllChildrenBlocksToPending(
           thisXBlock: thisXBlock,
@@ -2890,8 +2877,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           caller: this,
           methodName: "convertItemDetailToItem",
           suffixShortDesc:
-          "To convert ${debugObjHtml(
-              savedItemDetail)} to ${_debugItemTypeHtml()}.",
+              "To convert ${debugObjHtml(savedItemDetail)} to ${_debugItemTypeHtml()}.",
         );
         savedItem = _convertItemDetailToItem(
           itemDetail: savedItemDetail,
@@ -2906,8 +2892,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           executionTrace.addInfo(
             codeId: "#016560",
             shortDesc:
-            "${debugObjHtml(this)} --> remove the ${debugObjHtml(
-                removeItem)} from the list. "
+                "${debugObjHtml(this)} --> remove the ${debugObjHtml(removeItem)} from the list. "
                 "(*) This item is not current item.",
           );
           await _removeItemFromList(
@@ -2929,8 +2914,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#016600",
           shortDesc:
-          "${debugObjHtml(this)} --> remove the current item ${debugObjHtml(
-              removeItem)}.",
+              "${debugObjHtml(this)} --> remove the current item ${debugObjHtml(removeItem)}.",
         );
         await _removeItemFromList(
           executionTrace: executionTrace,
@@ -2951,8 +2935,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           executionTrace.addInfo(
             codeId: "#016660",
             shortDesc:
-            "${debugObjHtml(
-                formModel)} clear form data and set to <b>none</b>.",
+                "${debugObjHtml(formModel)} clear form data and set to <b>none</b>.",
           );
           formModel!._clearDataWithDataState(
             formDataState: FormDataStateNone(),
@@ -2962,10 +2945,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         executionTrace.addInfo(
           codeId: "#016700",
           shortDesc:
-          "Clear data of all child blocks and set them to <b>none</b>."
-              "${_childBlocks.isEmpty
-              ? '\n   ** No children -> Nothing to do!'
-              : ''}",
+              "Clear data of all child blocks and set them to <b>none</b>."
+              "${_childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
         );
         _clearAllChildrenBlocksToNone(
           thisXBlock: thisXBlock,
@@ -3085,7 +3066,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @_ReturnExecutionUnitResultMethodAnnotation()
   @_BlockClearCurrentItemAnnotation()
   Future<BlockClearCurrentItemResult<ID, ITEM, ITEM_DETAIL>>
-  clearCurrentItem() async {
+      clearCurrentItem() async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,
       methodName: "clearCurrentItem",
@@ -3102,7 +3083,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
 
     final Actionable<BlockClearCurrentItemPrecheck> actionable =
-    checkBeforeClearCurrentItem();
+        checkBeforeClearCurrentItem();
 
     if (!actionable.yes) {
       _addErrorLogActionable(
@@ -3125,10 +3106,10 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
     final XShelf xShelf = _XShelfBlockClearCurrentItem(block: this);
     final thisXBlock =
-    xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     final BlockCurrentItemModelClearCurrentItemIntent<ID, ITEM, ITEM_DETAIL>
-    executionIntent = thisXBlock.xBlockCurrentItemModel
-        ._createAndSetBlockCurrentItemModelExecutionIntentClearCurrentItem();
+        executionIntent = thisXBlock.xBlockCurrentItemModel
+            ._createAndSetBlockCurrentItemModelExecutionIntentClearCurrentItem();
 
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
     await FlutterArtist.executor._executeExecutionUnitQueue();
@@ -3202,7 +3183,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     final XShelf xShelf = _XShelfBlockItemDeletion(block: this);
     //
     final thisXBlock =
-    xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     //
     executionTrace.addExecutionIntent(
       codeId: "#076600",
@@ -3211,7 +3192,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       suffixShortDesc: "",
     );
     final BlockDeleteItemIntent<ID, ITEM, ITEM_DETAIL> executionIntent =
-    thisXBlock._createAndSetBlockExecutionIntentDeleteItem(item: item!);
+        thisXBlock._createAndSetBlockExecutionIntentDeleteItem(item: item!);
 
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
     await FlutterArtist.executor._executeExecutionUnitQueue();
@@ -3230,7 +3211,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     bool errorIfItemNotInTheBlock = true,
   }) async {
     final List<ITEM> candidateDeleteItems =
-    _blockData.moveCurrentItemToEndOfList(
+        _blockData.moveCurrentItemToEndOfList(
       itemList: items,
     );
     final bool checkAllowTrue = true;
@@ -3294,10 +3275,10 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     final XShelf xShelf = _XShelfBlockMultiItemDeletion(block: this);
     //
     final thisXBlock =
-    xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     //
     final BlockDeleteItemsIntent<ID, ITEM, ITEM_DETAIL> executionIntent =
-    thisXBlock._createAndSetBlockExecutionIntentDeleteItems(
+        thisXBlock._createAndSetBlockExecutionIntentDeleteItems(
       items: candidateDeleteItems,
       stopIfError: stopIfError,
     );
@@ -3359,9 +3340,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
     final XShelf xShelf = _XShelfBlockClearItems(block: this);
     final thisXBlock =
-    xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     final BlockClearItemsIntent<ID, ITEM, ITEM_DETAIL> executionIntent =
-    thisXBlock._createAndSetBlockExecutionIntentClearItems();
+        thisXBlock._createAndSetBlockExecutionIntentClearItems();
     //
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
     await FlutterArtist.executor._executeExecutionUnitQueue();
@@ -3512,6 +3493,13 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       },
       isLibMethod: true,
     );
+    final bool coalesceInFilterPanel =
+        _registeredOrDefaultFilterModel._shouldCoalesceInFilterPanelContainer(
+      filterPatch: filterPatch,
+      queryCaller: this,
+      queryMethodName: "queryEmpty",
+      executionTrace: executionTrace,
+    );
 
     executionTrace.addNonControllableCall(
       codeId: "#117000",
@@ -3522,7 +3510,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
 
     final Actionable<BlockQueryEmptyPrecheck> actionable =
-    checkBeforeQueryEmpty();
+        __checkBeforeQueryEmpty(
+      checkBusy: !coalesceInFilterPanel,
+    );
     if (!actionable.yes) {
       _addErrorLogActionable(
         executionTrace: executionTrace,
@@ -3549,6 +3539,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     return await __queryEmpty(
       executionTrace: executionTrace,
       filterPatch: filterPatch,
+      coalesceInFilterPanel: coalesceInFilterPanel,
     );
   }
 
@@ -3676,7 +3667,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   Object resolveParentBlockItemId({required ITEM item}) {
     throw UnimplementedError(
         'The resolveParentBlockItemId() method must be implemented when config.enforceParentLinkConstraint is true '
-            'to determine the parent reference of each item.');
+        'to determine the parent reference of each item.');
   }
 
   // ***************************************************************************
@@ -3716,6 +3707,19 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     required List<ITEM> items,
   }) {
     // Override if need.
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  /// Extracts searchable text for client-side Type-Ahead search across all
+  /// [BlockItemsView]s bound to this [Block].
+  ///
+  /// Defaults to `item.toString()`. Override in a [Block] subclass to target
+  /// specific fields (e.g., `'${item.empNumber} ${item.name}'`), or return
+  /// `null` / empty string to exclude an item from Type-Ahead matching.
+  String? getItemSearchText(covariant ITEM item) {
+    return item.toString();
   }
 
   // ***************************************************************************
@@ -3783,7 +3787,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
     //
     final Actionable<BlockBackendActionPrecheck> actionable =
-    checkBeforeExecuteBackendAction(
+        checkBeforeExecuteBackendAction(
       action: action,
       checkAllow: checkAllowTrue,
     );
@@ -3819,11 +3823,11 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     }
     //
     final viewportSyncStrategy =
-    BlockViewportSyncStrategy.resolveViewportSyncStrategy2(
+        BlockViewportSyncStrategy.resolveViewportSyncStrategy2(
       nativeQueryMode: nativeQueryMode,
       backendIntentInFullQueryMode: action.config.syncStrategyOnFullQueryMode,
       backendIntentInPageableQueryMode:
-      action.config.syncStrategyOnPageableQueryMode,
+          action.config.syncStrategyOnPageableQueryMode,
       syncConfig: effectiveConfig.viewportSyncConfig,
     );
     executionTrace.addInfo(
@@ -3838,7 +3842,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
     //
     final thisXBlock =
-    xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     //
     executionTrace.addExecutionIntent(
       codeId: "#071400",
@@ -3847,7 +3851,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       suffixShortDesc: "",
     );
     final BlockBackendActionIntent<ID, ITEM, ITEM_DETAIL> executionIntent =
-    thisXBlock._createAndSetBackendAction(action: action);
+        thisXBlock._createAndSetBackendAction(action: action);
 
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
     await FlutterArtist.executor._executeExecutionUnitQueue();
@@ -3861,7 +3865,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @_ReturnExecutionUnitResultMethodAnnotation()
   @_BlockQuickItemCreationActionAnnotation()
   Future<BlockQuickItemCreationResult<ID, ITEM, ITEM_DETAIL>>
-  executeQuickItemCreationAction({
+      executeQuickItemCreationAction({
     required BlockQuickItemCreationAction<ID, ITEM, ITEM_DETAIL> action,
   }) async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
@@ -3888,7 +3892,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
     //
     final Actionable<BlockQuickItemCreationPrecheck> actionable =
-    checkBeforeQuickCreateItem(
+        checkBeforeQuickCreateItem(
       action: action,
       checkAllow: checkAllowTrue,
     );
@@ -3925,7 +3929,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     final XShelf xShelf = _XShelfBlockQuickItemCreation(block: this);
     //
     final thisXBlock =
-    xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     //
     executionTrace.addExecutionIntent(
       codeId: "#073340",
@@ -3935,7 +3939,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
 
     final BlockQuickItemCreationIntent<ID, ITEM, ITEM_DETAIL> executionIntent =
-    thisXBlock._createAndSetBlockQuickItemCreation(action: action);
+        thisXBlock._createAndSetBlockQuickItemCreation(action: action);
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
     await FlutterArtist.executor._executeExecutionUnitQueue();
     return executionIntent.result;
@@ -3948,7 +3952,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @_ReturnExecutionUnitResultMethodAnnotation()
   @_BlockQuickItemUpdateActionAnnotation()
   Future<BlockQuickItemUpdateResult<ID, ITEM, ITEM_DETAIL>>
-  executeQuickItemUpdateAction({
+      executeQuickItemUpdateAction({
     required BlockQuickItemUpdateAction<ID, ITEM, ITEM_DETAIL> action,
   }) async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
@@ -3977,7 +3981,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
 
     final Actionable<BlockQuickItemUpdatePrecheck> actionable =
-    checkBeforeQuickUpdateItem(
+        checkBeforeQuickUpdateItem(
       action: action,
       checkAllow: checkAllowTrue,
     );
@@ -4016,7 +4020,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     final XShelf xShelf = _XShelfBlockQuickItemUpdate(block: this);
     //
     final thisXBlock =
-    xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     //
     executionTrace.addExecutionIntent(
       codeId: "#072340",
@@ -4025,7 +4029,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       suffixShortDesc: "",
     );
     final BlockQuickItemUpdateIntent<ID, ITEM, ITEM_DETAIL> executionIntent =
-    thisXBlock._createAndSetBlockQuickItemUpdate(action: action);
+        thisXBlock._createAndSetBlockQuickItemUpdate(action: action);
 
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
     await FlutterArtist.executor._executeExecutionUnitQueue();
@@ -4040,7 +4044,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @_ReturnExecutionUnitResultMethodAnnotation()
   @_BlockRefreshCurrentItemAnnotation()
   Future<BlockRefreshCurrentItemResult<ID, ITEM, ITEM_DETAIL>>
-  refreshCurrentItem({
+      refreshCurrentItem({
     FormContextAvailability formContextAvailability =
         FormContextAvailability.auto,
   }) async {
@@ -4064,7 +4068,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @_ReturnExecutionUnitResultMethodAnnotation()
   @_BlockSetItemAsCurrentAnnotation()
   Future<BlockSetCurrentItemResult<ID, ITEM, ITEM_DETAIL>>
-  refreshItemAndSetAsCurrent({
+      refreshItemAndSetAsCurrent({
     required ITEM item,
     FormContextAvailability formContextAvailability =
         FormContextAvailability.auto,
@@ -4094,7 +4098,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @_ReturnExecutionUnitResultMethodAnnotation()
   @_BlockSelectFirstItemAsCurrentAnnotation()
   Future<BlockSetCurrentItemResult<ID, ITEM, ITEM_DETAIL>>
-  refreshFirstItemAndSetAsCurrent({
+      refreshFirstItemAndSetAsCurrent({
     FormContextAvailability formContextAvailability =
         FormContextAvailability.auto,
   }) async {
@@ -4122,7 +4126,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @_ReturnExecutionUnitResultMethodAnnotation()
   @_BlockSetItemAsCurrentAnnotation()
   Future<BlockSetCurrentItemResult<ID, ITEM, ITEM_DETAIL>>
-  refreshLastItemAndSetAsCurrent({
+      refreshLastItemAndSetAsCurrent({
     FormContextAvailability formContextAvailability =
         FormContextAvailability.auto,
   }) async {
@@ -4150,7 +4154,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @_ReturnExecutionUnitResultMethodAnnotation()
   @_BlockSelectNextItemAsCurrentAnnotation()
   Future<BlockSetCurrentItemResult<ID, ITEM, ITEM_DETAIL>>
-  refreshNextItemAndSetAsCurrent({
+      refreshNextItemAndSetAsCurrent({
     FormContextAvailability formContextAvailability =
         FormContextAvailability.auto,
   }) async {
@@ -4179,7 +4183,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @_ReturnExecutionUnitResultMethodAnnotation()
   @_BlockSelectPreviousItemAsCurrentAnnotation()
   Future<BlockSetCurrentItemResult<ID, ITEM, ITEM_DETAIL>>
-  refreshPreviousItemAndSetAsCurrent({
+      refreshPreviousItemAndSetAsCurrent({
     FormContextAvailability formContextAvailability =
         FormContextAvailability.auto,
   }) async {
@@ -4209,7 +4213,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @_RootMethodAnnotation()
   @_ReturnExecutionUnitResultMethodAnnotation()
   Future<BlockPrepareItemEditResult<ID, ITEM, ITEM_DETAIL>>
-  prepareFormToEditCurrentItem({
+      prepareFormToEditCurrentItem({
     bool forceReload = false,
   }) async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
@@ -4236,7 +4240,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @_ReturnExecutionUnitResultMethodAnnotation()
   @_BlockPrepareFormToCreateItemAnnotation()
   Future<BlockPrepareItemCreationResult<ID, ITEM, ITEM_DETAIL>>
-  prepareFormToCreateItem({
+      prepareFormToCreateItem({
     FormPatch? formPatch,
     bool initDirty = false,
   }) async {
@@ -4262,7 +4266,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       },
     );
     Actionable<BlockItemCreationPrecheck> actionable =
-    checkBeforeCreateItemOnForm(
+        checkBeforeCreateItemOnForm(
       checkAllow: checkAllowTrue,
     );
     if (!actionable.yes) {
@@ -4285,7 +4289,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     //
     final XShelf xShelf = _XShelfPrepareFormToCreateItem(block: this);
     final thisXBlock =
-    xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     //
     executionTrace.addExecutionIntent(
       codeId: "#077340",
@@ -4412,7 +4416,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @_ReturnExecutionUnitResultMethodAnnotation()
   @_BlockDeleteCurrentItemAnnotation()
   Future<BlockItemDeletionResult<ID, ITEM, ITEM_DETAIL>>
-  deleteCurrentItem() async {
+      deleteCurrentItem() async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,
       methodName: "deleteCurrentItem",
@@ -4461,7 +4465,8 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   // ***************************************************************************
   // ***************************************************************************
 
-  void _processNavigationIntent(BuildContext context, {
+  void _processNavigationIntent(
+    BuildContext context, {
     required ExecutionUnitResult result,
     required NavigationIntent intent,
   }) {
@@ -4629,8 +4634,16 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     required SuggestedSelection? suggestedSelection,
     required Pageable? specifiedPageable,
   }) async {
+    final bool coalesceInFilterPanel =
+        _registeredOrDefaultFilterModel._shouldCoalesceInFilterPanelContainer(
+      filterPatch: filterPatch,
+      queryCaller: this,
+      queryMethodName: qryMethod.name,
+      executionTrace: executionTrace,
+    );
+
     final BlockQueryPrecheckResult result = __checkBeforeQuery(
-      checkBusy: true,
+      checkBusy: !coalesceInFilterPanel,
       checkAllow: true,
       qryMethod: qryMethod,
       specifiedPageable: specifiedPageable,
@@ -4643,7 +4656,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     final Pageable? applyPageable = result.applyPageable;
     final bool isQueryMoreFlow = result.isQueryMoreFlow;
     //
-    final XShelf xShelf = _XShelfBlockQuery(
+    final _XShelfBlockQuery xShelf = _XShelfBlockQuery(
       block: this,
       filterPatch: filterPatch,
       pageable: applyPageable,
@@ -4651,13 +4664,21 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       afterQueryDirective: afterQueryDirective,
       suggestedSelection: suggestedSelection,
     );
+
     final xBlock =
-    xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
 
     final BlockQueryIntent<ID, ITEM, ITEM_DETAIL> executionIntent =
-    xBlock._createAndSetBlockExecutionIntentQuery(
+        xBlock._createAndSetBlockExecutionIntentQuery(
       isQueryMoreFlow: isQueryMoreFlow,
     );
+
+    if (coalesceInFilterPanel) {
+      await _registeredOrDefaultFilterModel._enqueueQueryInFilterPanelContainer(
+        xShelfQuery: xShelf,
+      );
+      return BlockQueryResult<ID, ITEM, ITEM_DETAIL>._();
+    }
     //
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
     await FlutterArtist.executor._executeExecutionUnitQueue();
@@ -4670,13 +4691,14 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   Future<BlockQueryEmptyResult<ID, ITEM, ITEM_DETAIL>> __queryEmpty({
     required ExecutionTrace executionTrace,
     required FilterPatch? filterPatch,
+    bool coalesceInFilterPanel = false,
   }) async {
     executionTrace.addInfo(
       codeId: "#053000",
       shortDesc: "Creating <b>$_XShelfBlockQueryEmpty</b>..",
     );
 
-    final XShelf xShelf = _XShelfBlockQueryEmpty(
+    final _XShelfBlockQueryEmpty xShelf = _XShelfBlockQueryEmpty(
       block: this,
       filterPatch: filterPatch,
       pageable: pageable,
@@ -4686,11 +4708,21 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     );
 
     final thisXBlock =
-    xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
+        xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
     final BlockQueryIntent<ID, ITEM, ITEM_DETAIL> executionIntent =
-    thisXBlock._createAndSetBlockExecutionIntentQuery(
+        thisXBlock._createAndSetBlockExecutionIntentQuery(
       isQueryMoreFlow: false,
     );
+
+    if (coalesceInFilterPanel) {
+      await _registeredOrDefaultFilterModel._enqueueQueryInFilterPanelContainer(
+        xShelfQuery: xShelf,
+      );
+      return BlockQueryEmptyResult<ID, ITEM, ITEM_DETAIL>._(
+        errorInfo: null,
+        isFilterError: false,
+      );
+    }
 
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
     await FlutterArtist.executor._executeExecutionUnitQueue();
@@ -4956,7 +4988,12 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
     if (dataState.isNone || dataState.isPending || dataState.isLoadedStale) {
       return false;
     } else if (dataState.isLoadedFresh) {
-      return true;
+      // Allow form creation when no currentItem is selected; otherwise require
+      // the active currentItem detail to be loaded-fresh.
+      if (blockCurrentItemModel.currentItem == null) {
+        return true;
+      }
+      return blockCurrentItemModel.dataState.isLoadedFresh;
     } else {
       throw UnimplementedError("Block: Never run");
     }
@@ -5257,7 +5294,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
   @_PrecheckMethod()
   Actionable<BlockSetCurrentItemPrecheck>
-  checkBeforeRefreshFirstItemAndSetAsCurrent() {
+      checkBeforeRefreshFirstItemAndSetAsCurrent() {
     return blockCurrentItemModel._checkBeforeSetItemAsCurrent(
       checkBusy: true,
       item: firstItem,
@@ -5267,7 +5304,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
   @_PrecheckMethod()
   Actionable<BlockSetCurrentItemPrecheck>
-  checkBeforeRefreshLastItemAndSetAsCurrent() {
+      checkBeforeRefreshLastItemAndSetAsCurrent() {
     return blockCurrentItemModel._checkBeforeSetItemAsCurrent(
       checkBusy: true,
       item: lastItem,
@@ -5277,7 +5314,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
   @_PrecheckMethod()
   Actionable<BlockSetCurrentItemPrecheck>
-  checkBeforeRefreshNextItemAndSetAsCurrent() {
+      checkBeforeRefreshNextItemAndSetAsCurrent() {
     return blockCurrentItemModel._checkBeforeSetItemAsCurrent(
       checkBusy: true,
       item: nextSiblingItem,
@@ -5287,7 +5324,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
   @_PrecheckMethod()
   Actionable<BlockSetCurrentItemPrecheck>
-  checkBeforeRefreshPreviousItemAndSetAsCurrent() {
+      checkBeforeRefreshPreviousItemAndSetAsCurrent() {
     return blockCurrentItemModel._checkBeforeSetItemAsCurrent(
       checkBusy: true,
       item: previousSiblingItem,
@@ -5329,7 +5366,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
   bool hasCurrentItemAndCanEditOnForm() {
     Actionable<BlockItemEditPrecheck> actionable =
-    blockCurrentItemModel._checkBeforeEditCurrentItemOnForm(
+        blockCurrentItemModel._checkBeforeEditCurrentItemOnForm(
       checkBusy: true,
       checkAllow: true,
     );
@@ -5341,7 +5378,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       return false;
     }
     Actionable<BlockItemDeletionPrecheck> actionable =
-    __checkBeforeDeleteCurrentItem(
+        __checkBeforeDeleteCurrentItem(
       checkBusy: true,
       checkAllow: true,
     );
@@ -5752,8 +5789,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
       showErrorSnackBar(
         message: "Can not change the position",
         errorDetails: [
-          "You need to set block.config.clientSideSortStrategy to ${SortStrategy
-              .manual}"
+          "You need to set block.config.clientSideSortStrategy to ${SortStrategy.manual}"
         ],
       );
       return false;
@@ -5798,7 +5834,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
   _ProcessedQueryResult<ID, ITEM, FILTER_CRITERIA> __processQueryResult({
     required FilterCriteriaSnapshot<FILTER_CRITERIA>?
-    usedFilterCriteriaSnapshot,
+        usedFilterCriteriaSnapshot,
     required Pageable? usedPageable,
     required List<ITEM>? queriedItemList,
     required PaginationInfo? queriedPaginationInfo,
@@ -5848,13 +5884,9 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
           shelf: shelf,
           methodName: "resolveParentBlockItemId",
           warningMessage:
-          '${queriedItems
-              .length} items were just queried (${getClassNameWithoutGenerics(
-              this)}). '
-              '${errorItems
-              .length} items failed during the validation process, '
-              'and ${invalidItems
-              .length} items did not match the current item of the parent block.',
+              '${queriedItems.length} items were just queried (${getClassNameWithoutGenerics(this)}). '
+              '${errorItems.length} items failed during the validation process, '
+              'and ${invalidItems.length} items did not match the current item of the parent block.',
           stackTrace: null,
           showSnackBar: true,
           tipDocument: TipDocument.blockResolveParentBlockItemId,
@@ -5918,12 +5950,12 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   }
 
   BlockItemDeletionResult<ID, ITEM, ITEM_DETAIL>
-  _createEmptyItemDeletionResult() {
+      _createEmptyItemDeletionResult() {
     return BlockItemDeletionResult<ID, ITEM, ITEM_DETAIL>(candidateItem: null);
   }
 
   BlockItemsDeletionResult<ID, ITEM, ITEM_DETAIL>
-  _createEmptyItemsDeletionResult({
+      _createEmptyItemsDeletionResult({
     required List<ITEM> candidateItems,
   }) {
     return BlockItemsDeletionResult<ID, ITEM, ITEM_DETAIL>(
@@ -5932,20 +5964,20 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   }
 
   BlockPrepareItemCreationResult<ID, ITEM, ITEM_DETAIL>
-  _createEmptyItemCreationResult() {
+      _createEmptyItemCreationResult() {
     return BlockPrepareItemCreationResult<ID, ITEM, ITEM_DETAIL>();
   }
 
   @_PrecheckMethod()
   Actionable<ShowFilterModelInspectorPrecheck>
-  checkBeforeShowFilterModelInspector() {
+      checkBeforeShowFilterModelInspector() {
     return registeredOrDefaultFilterModel.checkBeforeShowFilterModelInspector();
   }
 
   @override
   @_RootMethodAnnotation()
   Future<Actionable<ShowFilterModelInspectorPrecheck>>
-  showDebugFilterModelInspector({
+      showDebugFilterModelInspector({
     bool showErrorSnackBar = true,
   }) async {
     return await registeredOrDefaultFilterModel.showDebugFilterModelInspector(
@@ -5956,7 +5988,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
 
   @_PrecheckMethod()
   Actionable<ShowFilterCriteriaInspectorPrecheck>
-  checkBeforeShowFilterCriteriaInspector() {
+      checkBeforeShowFilterCriteriaInspector() {
     return registeredOrDefaultFilterModel
         .checkBeforeShowFilterCriteriaInspector();
   }
@@ -5964,7 +5996,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @override
   @_RootMethodAnnotation()
   Future<Actionable<ShowFilterCriteriaInspectorPrecheck>>
-  showDebugFilterCriteriaInspector({
+      showDebugFilterCriteriaInspector({
     bool showErrorSnackBar = true,
   }) async {
     return await registeredOrDefaultFilterModel
@@ -5977,7 +6009,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @override
   @_PrecheckMethod()
   Actionable<ShowFormModelInspectorPrecheck>
-  checkBeforeShowFormModelInspector() {
+      checkBeforeShowFormModelInspector() {
     if (formModel == null) {
       return Actionable.no(
         errCode: ShowFormModelInspectorPrecheck.noForm,
@@ -5989,7 +6021,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
   @override
   @_RootMethodAnnotation()
   Future<Actionable<ShowFormModelInspectorPrecheck>>
-  showDebugFormModelInspector({
+      showDebugFormModelInspector({
     bool showErrorSnackBar = true,
   }) async {
     final actionable = checkBeforeShowFormModelInspector();
@@ -6052,7 +6084,7 @@ FILTER_CRITERIA extends FilterCriteria // EmptyFilterCriteria
         return DebugBlockItemSyncSessionStateDialog<ID>(
           title: title,
           itemSyncSessionState:
-          blockCurrentItemModel._blockItemSyncSessionState,
+              blockCurrentItemModel._blockItemSyncSessionState,
           block: this,
         );
       },

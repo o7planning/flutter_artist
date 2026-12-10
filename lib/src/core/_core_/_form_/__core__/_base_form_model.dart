@@ -1256,17 +1256,7 @@ abstract class BaseFormModel<
       if (!valueWrap.use) {
         return null;
       }
-      final List value = valueWrap.values;
-      if (optPropXData != null) {
-        return OptValueWrap.multi(
-          optPropXData._resolveItemsFromRawData(
-            dynamicValues: value,
-            addOrphan: true,
-            clearOrphanItems: true,
-          ),
-        );
-      }
-      return OptValueWrap.multi(value);
+      return _resolveOptValueWrap(valueWrap, optPropXData);
     } catch (e, stackTrace) {
       throw FormMethodError(
         propName: optPropName,
@@ -1276,6 +1266,25 @@ abstract class BaseFormModel<
       );
     }
   }
+
+  OptValueWrap<T> _resolveOptValueWrap<T extends Object>(
+    OptValueWrap<T> valueWrap,
+    XData? optPropXData,
+  ) {
+    final List rawValues = valueWrap.values;
+    if (optPropXData != null) {
+      final List resolved = optPropXData._resolveItemsFromRawData(
+        dynamicValues: rawValues,
+        addOrphan: true,
+        clearOrphanItems: true,
+      );
+      return OptValueWrap<T>.multi(resolved.cast<T>().toList());
+    }
+    return OptValueWrap<T>.multi(rawValues.cast<T>().toList());
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   /// Concludes form activity with a given data state, updating actual values and UI state.
   bool __endFormActivityWithDataState({

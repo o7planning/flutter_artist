@@ -14,12 +14,16 @@ class FilterConditionVal implements IConditionVal {
   final FilterCriterionDef criterionDef;
   final FilterOperator operator;
   final dynamic value;
+  final EmptyConditionPolicy emptyPolicy;
+  final bool treatEmptyAsNull;
 
   FilterConditionVal({
     required this.criterionName,
     required this.criterionDef,
     required this.operator,
     required this.value,
+    this.emptyPolicy = EmptyConditionPolicy.omit,
+    this.treatEmptyAsNull = true,
   });
 
   @override
@@ -28,6 +32,7 @@ class FilterConditionVal implements IConditionVal {
       "criterionName": criterionName,
       "value": value,
       "operator": operator.text,
+      "emptyPolicy": emptyPolicy.name,
     };
   }
 
@@ -53,6 +58,7 @@ class FilterConditionVal implements IConditionVal {
       "field": criterionDef.fieldName,
       "operator": operator.text,
       "value": fieldValue,
+      "emptyPolicy": emptyPolicy.name,
     };
   }
 }
@@ -78,7 +84,7 @@ class FilterConditionGroupVal implements IConditionVal {
     return {
       "connector": connector.text,
       "conditions":
-      conditions.map((m) => m._toCriterionBasedMapData()).toList(),
+          conditions.map((m) => m._toCriterionBasedMapData()).toList(),
     };
   }
 
@@ -88,13 +94,29 @@ class FilterConditionGroupVal implements IConditionVal {
       "connector": connector.text,
       "conditions": conditions
           .map(
-            (m) =>
-            m._toFieldBasedMapData(
+            (m) => m._toFieldBasedMapData(
               throwIfError: throwIfError,
             ),
-      )
+          )
           .toList(),
     };
+  }
+
+  /// Normalizes and prunes this condition tree into a minimal, server-ready
+  /// [FilterFieldNormalizationResult].
+  FilterFieldNormalizationResult toNormalizedFieldBasedResult({
+    required bool throwIfError,
+  }) {
+    return FilterConditionNormalizerUtils.normalize(
+      rootGroup: this,
+      throwIfError: throwIfError,
+    );
+  }
+
+  Map<String, dynamic> _toNormalizedFieldBasedMapData({
+    required bool throwIfError,
+  }) {
+    return toNormalizedFieldBasedResult(throwIfError: throwIfError).mapData;
   }
 
   String toCriterionBasedJson() {
@@ -107,6 +129,10 @@ class FilterConditionGroupVal implements IConditionVal {
       throwIfError: throwIfError,
     );
     return FaMapUtils.toJson(map: map);
+  }
+
+  String toNormalizedFieldBasedJson({required bool throwIfError}) {
+    return toNormalizedFieldBasedResult(throwIfError: throwIfError).toJson();
   }
 
   FilterConditionVal? findFilterCondition({

@@ -3,7 +3,7 @@ import 'package:flutter_artist_styles/flutter_artist_styles.dart';
 
 import '../../core/widgets/__widgets.dart';
 
-class JsonView extends StatelessWidget {
+class JsonView extends StatefulWidget {
   final String json;
 
   const JsonView({
@@ -16,6 +16,19 @@ class JsonView extends StatelessWidget {
     required Map<String, dynamic> map,
   }) {
     return JsonView(key: key, json: map.toString()); // Demo
+  }
+
+  @override
+  State<JsonView> createState() => _JsonViewState();
+}
+
+class _JsonViewState extends State<JsonView> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -35,31 +48,32 @@ class JsonView extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: TextFormField(
-              initialValue: json,
-              maxLines: null,
-              expands: true,
-              textAlignVertical: TextAlignVertical.top,
-              readOnly: true,
-              decoration: const InputDecoration(
-                contentPadding: EdgeInsets.fromLTRB(12, 12, 52, 12),
-                border: InputBorder.none,
-                isDense: true,
-              ),
-              style: TextStyle(
-                fontSize: 12,
-                fontFamily: 'Courier',
-                color: context.faColors.ink.code,
-                height: 1.5,
+            child: Scrollbar(
+              controller: _scrollController,
+              child: SingleChildScrollView(
+                controller: _scrollController,
+                padding: const EdgeInsets.fromLTRB(12, 12, 52, 12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SelectableText(
+                    widget.json,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontFamily: 'Courier',
+                      color: context.faColors.ink.code,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
           Positioned(
             top: 8,
-            right: 8,
+            right: 12,
             child: FloatingCopyButton(
               getText: () {
-                return json;
+                return widget.json;
               },
             ),
           ),

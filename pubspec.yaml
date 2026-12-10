@@ -20,6 +20,7 @@ dependencies:
   flutter_form_builder: ^10.3.0+2
   tabbed_view: ^3.1.0
   equatable: ^2.0.8
+  diacritic: ^0.1.6
   graphview: ^1.5.1
   flutter_breadcrumb: ^1.0.1
   uuid: ^4.5.1

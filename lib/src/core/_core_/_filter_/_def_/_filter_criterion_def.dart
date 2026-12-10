@@ -1,7 +1,7 @@
 part of '../../core.dart';
 
 /// Base class for all filter criterion definitions:
-/// - [PlainFilterCriterionDef]: Standalone scalar/value criteria without dynamic options.
+/// - [PlainFilterCriterionDef]: Standalone scalar, multi-value, or range criteria without dynamic options.
 /// - [OptFilterCriterionDef]: Option-backed criteria supporting parent-child cascades,
 ///   subdivided into [ManagedOptFilterCriterionDef] and [LookupOptFilterCriterionDef].
 abstract class FilterCriterionDef<V extends Object> {
@@ -12,8 +12,10 @@ abstract class FilterCriterionDef<V extends Object> {
   final String fieldName;
   final String? description;
   final SimpleValConverter<V>? __toFieldValue;
+  final SimpleRangeValConverter<V>? __toRangeFieldValue;
 
-  bool get toFieldValueProvided => __toFieldValue != null;
+  bool get toFieldValueProvided =>
+      __toFieldValue != null || __toRangeFieldValue != null;
 
   Type get dataType => V;
 
@@ -25,8 +27,10 @@ abstract class FilterCriterionDef<V extends Object> {
     required this.description,
     required String? fieldName,
     required SimpleValConverter<V>? toFieldValue,
+    SimpleRangeValConverter<V>? toRangeFieldValue,
   })  : fieldName = fieldName ?? criterionBaseName,
-        __toFieldValue = toFieldValue {
+        __toFieldValue = toFieldValue,
+        __toRangeFieldValue = toRangeFieldValue {
     // Validate criterion base name syntax:
     FilterCriterionNameObj.parse(criterionBaseName: criterionBaseName);
     if (fieldName != null) {
@@ -39,7 +43,9 @@ abstract class FilterCriterionDef<V extends Object> {
         tildeCriterionName: patchTildeCriterionName!,
       );
     }
-    if (!SimpleVal.isSimpleDataType(V) && toFieldValue == null) {
+    if (__toRangeFieldValue == null &&
+        !SimpleVal.isSimpleDataType(V) &&
+        toFieldValue == null) {
       throw FilterCriterionNoFieldValueConverterError(
         criterionBaseName: criterionBaseName,
         dataType: dataType,
@@ -48,6 +54,23 @@ abstract class FilterCriterionDef<V extends Object> {
   }
 
   Object? _convert(V? baseValue) {
+    if (__toRangeFieldValue != null) {
+      if (baseValue == null) {
+        return null;
+      }
+      final SimpleRangeVal? rangeVal = __toRangeFieldValue.call(baseValue);
+      if (rangeVal == null || rangeVal.isBothNull) {
+        return null;
+      }
+      if (rangeVal.isPartiallyNull) {
+        throw FilterConditionInvalidRangeValueError(
+          criterionName: criterionBaseName,
+          fieldName: fieldName,
+        );
+      }
+      return rangeVal.toList();
+    }
+
     if (__toFieldValue == null) {
       final isSimple = SimpleVal.isSimpleValue(baseValue);
       if (isSimple) {
@@ -87,22 +110,65 @@ abstract class FilterCriterionDef<V extends Object> {
 
 /// Value-only standalone filter criterion definition (no option dataset, no cascade).
 class PlainFilterCriterionDef<V extends Object> extends FilterCriterionDef<V> {
+  final PlainCriterionValueKind valueKind;
+
+  bool get isMulti => valueKind == PlainCriterionValueKind.multi;
+
+  bool get isRange => valueKind == PlainCriterionValueKind.range;
+
+  /// Declares a single-value plain filter criterion holding `V?`.
   PlainFilterCriterionDef({
     required super.criterionBaseName,
     super.patchTildeCriterionName,
     super.fieldName,
     super.toFieldValue,
     super.description,
-  }) : super._();
+  })  : valueKind = PlainCriterionValueKind.single,
+        super._();
+
+  /// Declares a multi-value plain filter criterion holding `List<V>?`
+  /// (for collection widgets such as filter chips or tag inputs paired with `in`/`notIn`).
+  PlainFilterCriterionDef.multi({
+    required super.criterionBaseName,
+    super.patchTildeCriterionName,
+    super.fieldName,
+    super.toFieldValue,
+    super.description,
+  })  : valueKind = PlainCriterionValueKind.multi,
+        super._();
+
+  /// Declares a two-endpoint range plain filter criterion holding `V?`
+  /// (such as `DateTimeRange` or `RangeValues`) paired with `between`/`notBetween`.
+  PlainFilterCriterionDef.range({
+    required super.criterionBaseName,
+    super.patchTildeCriterionName,
+    super.fieldName,
+    required SimpleRangeValConverter<V> toRangeFieldValue,
+    super.description,
+  })  : valueKind = PlainCriterionValueKind.range,
+        super._(
+          toFieldValue: null,
+          toRangeFieldValue: toRangeFieldValue,
+        );
 
   PlainTildeFilterCriterionModel<V> createTildeCriterionModel({
     required String tildeCriterionName,
     required String criterionName,
     required String tildeSuffix,
   }) {
-    return PlainTildeFilterCriterionModel<V>(
+    final String effectivePatchName =
+        patchTildeCriterionName ?? tildeCriterionName;
+    if (isMulti) {
+      return PlainMvTildeFilterCriterionModel<V>(
+        tildeCriterionName: tildeCriterionName,
+        patchTildeCriterionName: effectivePatchName,
+        criterionName: criterionName,
+        tildeSuffix: tildeSuffix,
+      );
+    }
+    return PlainSvTildeFilterCriterionModel<V>(
       tildeCriterionName: tildeCriterionName,
-      patchTildeCriterionName: patchTildeCriterionName ?? tildeCriterionName,
+      patchTildeCriterionName: effectivePatchName,
       criterionName: criterionName,
       tildeSuffix: tildeSuffix,
     );

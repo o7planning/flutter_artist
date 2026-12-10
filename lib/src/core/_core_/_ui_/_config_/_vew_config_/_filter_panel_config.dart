@@ -4,6 +4,7 @@ class FilterPanelConfig extends ViewConfig {
   final BlockViewContext? blockViewContext;
   final ScalarViewContext? scalarViewContext;
   final FilterScreenNavigationContext? screenNavigationContext;
+  final bool circularFocusTraversal;
 
   @override
   bool get enableRegionFocus => true;
@@ -16,9 +17,10 @@ class FilterPanelConfig extends ViewConfig {
     this.blockViewContext,
     this.scalarViewContext,
     this.screenNavigationContext,
+    this.circularFocusTraversal = true,
     super.focusIndicatorConfig,
   }) : super(
-    enableKeyboardNavigation: false,
-    mouseFocusPolicy: ViewMouseFocusPolicy.strictNavigationOnly,
-  );
+          enableKeyboardNavigation: false,
+          mouseFocusPolicy: ViewMouseFocusPolicy.strictNavigationOnly,
+        );
 }

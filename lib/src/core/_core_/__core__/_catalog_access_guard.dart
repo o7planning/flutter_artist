@@ -5,13 +5,16 @@ part of '../core.dart';
 ///
 /// - When `permittedAppCatalog` is `null`, access is allowed so apps that do
 ///   not configure a catalog continue working without disruption.
-/// - When `permittedAppCatalog` is non-null, access is granted only if a
-///   matching [CatalogItem] exists (or if the path is explicitly exempted).
+/// - Static routes (`state.isStaticRoute == true`) must exist directly in
+///   `permittedAppCatalog` (or in [exemptPaths]).
+/// - Non-static dynamic sub-routes are allowed when either explicitly listed
+///   in `permittedAppCatalog`, or when `state.inheritParentAccess == true` and
+///   `state.originStaticPath` is permitted in `permittedAppCatalog`.
 /// - When denied, it notifies the user and keeps the current route intact by
 ///   returning `null` from [redirect].
 class CatalogAccessGuard extends FaRouteGuard {
   /// Optional route paths that remain accessible even when not listed in
-  /// [AppCatalog] (e.g., `{'/login','/logout'}`).
+  /// [AppCatalog] (e.g., `{'/login', '/logout'}`).
   final Set<String> exemptPaths;
 
   /// Optional custom hook to notify the user when access is denied.
@@ -33,7 +36,10 @@ class CatalogAccessGuard extends FaRouteGuard {
     }
 
     final String normalizedTarget = _normalizePath(targetPath);
-    if (_isExemptPath(normalizedTarget)) {
+    final String? normalizedMatched = _resolveNormalizedMatchedPath(state);
+
+    if (_isExemptPath(normalizedTarget) ||
+        (normalizedMatched != null && _isExemptPath(normalizedMatched))) {
       return true;
     }
 
@@ -44,11 +50,27 @@ class CatalogAccessGuard extends FaRouteGuard {
       return true;
     }
 
-    final bool isPermitted = _isRouteInCatalog(catalog, normalizedTarget);
-    if (!isPermitted) {
-      _notifyDenied(targetPath, state);
+    // 1. Direct permission check for the target path (or its matched :param pattern).
+    if (_isRouteInCatalog(catalog, normalizedTarget, normalizedMatched)) {
+      return true;
     }
-    return isPermitted;
+
+    // 2. For non-static dynamic sub-routes only, inherit access when the
+    //    originating static route permits inheritance and is itself permitted.
+    final String? originPath = state.originStaticPath;
+    if (!state.isStaticRoute &&
+        state.inheritParentAccess &&
+        originPath != null &&
+        originPath.isNotEmpty) {
+      final String normalizedOrigin = _normalizePath(originPath);
+      if (normalizedOrigin.isNotEmpty &&
+          _isRouteInCatalog(catalog, normalizedOrigin, null)) {
+        return true;
+      }
+    }
+
+    _notifyDenied(targetPath, state);
+    return false;
   }
 
   @override
@@ -67,6 +89,14 @@ class CatalogAccessGuard extends FaRouteGuard {
     return '';
   }
 
+  String? _resolveNormalizedMatchedPath(FaRouteState state) {
+    final String? matched = state.matchedPath;
+    if (matched == null || matched.isEmpty) {
+      return null;
+    }
+    return _normalizePath(matched);
+  }
+
   bool _isExemptPath(String normalizedTarget) {
     for (final String exempt in exemptPaths) {
       if (_normalizePath(exempt) == normalizedTarget) {
@@ -76,11 +106,18 @@ class CatalogAccessGuard extends FaRouteGuard {
     return false;
   }
 
-  bool _isRouteInCatalog(AppCatalog catalog, String normalizedTarget) {
+  bool _isRouteInCatalog(
+    AppCatalog catalog,
+    String normalizedTarget,
+    String? normalizedMatched,
+  ) {
     // Check items referenced in the catalog tree (falls back to all items if
     // neither groups nor rootItemKeys are configured).
     for (final CatalogItem item in catalog.referencedItems) {
-      if (_normalizePath(item.routeKey) == normalizedTarget) {
+      final String normalizedItemRoute = _normalizePath(item.routeKey);
+      if (normalizedItemRoute == normalizedTarget ||
+          (normalizedMatched != null &&
+              normalizedItemRoute == normalizedMatched)) {
         return true;
       }
     }
@@ -89,9 +126,7 @@ class CatalogAccessGuard extends FaRouteGuard {
 
   String _normalizePath(String rawPath) {
     if (rawPath.isEmpty) return '';
-    final String parsedPath = Uri
-        .parse(rawPath)
-        .path;
+    final String parsedPath = Uri.parse(rawPath).path;
     if (parsedPath.length > 1 && parsedPath.endsWith('/')) {
       return parsedPath.substring(0, parsedPath.length - 1);
     }
@@ -99,12 +134,19 @@ class CatalogAccessGuard extends FaRouteGuard {
   }
 
   void _notifyDenied(String targetPath, FaRouteState state) {
+    final String routeKind = state.isStaticRoute
+        ? 'static'
+        : (state.isDynamic ? 'dynamic sub-route' : 'non-static');
+
     final ExecutionTrace executionTrace =
-    FlutterArtist.codeFlowLogger._addMethodCall(
+        FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,
       methodName: 'canActivate',
       parameters: {
         'targetPath': targetPath,
+        'routeKind': routeKind,
+        'originStaticPath': state.originStaticPath ?? 'none',
+        'inheritParentAccess': '${state.inheritParentAccess}',
       },
       isLibMethod: true,
     );
@@ -125,6 +167,11 @@ class CatalogAccessGuard extends FaRouteGuard {
       message: message,
       errorDetails: [
         'Target route: $targetPath',
+        'Route kind: $routeKind',
+        if (state.originStaticPath != null)
+          'Origin static route: ${state.originStaticPath}',
+        if (!state.isStaticRoute)
+          'Inherit parent access: ${state.inheritParentAccess}',
         'Current user: ${FlutterArtist.loggedInUser?.userName ?? "guest"}',
       ],
     );

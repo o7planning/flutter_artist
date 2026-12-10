@@ -33,6 +33,10 @@ class HtmlInfoView extends StatelessWidget {
         )
             : null,
         tagStyles: {
+          'code': TextStyle(
+            fontWeight: FontWeight.bold,
+            color: colorScheme.onSurface,
+          ),
           'b': TextStyle(
             fontWeight: FontWeight.bold,
             color: colorScheme.onSurface,

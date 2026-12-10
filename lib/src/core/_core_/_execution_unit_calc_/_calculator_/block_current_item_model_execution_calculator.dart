@@ -10,8 +10,7 @@ class BlockCurrentItemExecutionCalculator {
 
     String buildInfo(String branch) {
       return "$branch, (${input.modelName}), _executionIntent: $intent, "
-          "itemDataState: ${state
-          .toBriefInfo()}, forceReloadCurrItem: $forceReload, "
+          "itemDataState: ${state.toBriefInfo()}, forceReloadCurrItem: $forceReload, "
           "isVisibleX: $isVisible, blockFormMode: ${input.formMode}";
     }
 
@@ -87,11 +86,11 @@ class BlockCurrentItemExecutionCalculator {
     else if (state.isLoadedFresh) {
       if (forceReload) {
         final bool isSetIntent =
-        intent is BlockCurrentItemModelSetCurrentItemIntent;
+            intent is BlockCurrentItemModelSetCurrentItemIntent;
         return BlockCurrentItemNextUnitOutput(
           action: BlockCurrentItemExecutionAction.setCurrentItem,
           missingIntent:
-          isSetIntent ? null : MissingIntentType.setItemAsCurrent,
+              isSetIntent ? null : MissingIntentType.setItemAsCurrent,
           preserveCurrentIntent: !isSetIntent && intent != null,
           debugInfo: buildInfo("BlockCurrentItemModel (2.1)"),
         );
@@ -141,59 +140,50 @@ class BlockCurrentItemExecutionCalculator {
     // 3. DATA STATE = STALE
     // =========================================================================
     else if (state.isLoadedStale) {
-      final bool shouldReload = forceReload || isVisible;
-      if (shouldReload) {
-        final bool isSetIntent =
-        intent is BlockCurrentItemModelSetCurrentItemIntent;
-        return BlockCurrentItemNextUnitOutput(
-          action: BlockCurrentItemExecutionAction.setCurrentItem,
-          missingIntent:
-          isSetIntent ? null : MissingIntentType.setItemAsCurrent,
-          preserveCurrentIntent: !isSetIntent && intent != null,
-          debugInfo: buildInfo("BlockCurrentItemModel (3.1)"),
-        );
-      }
-
-      // IN: DATA STATE = STALE
+      // Handle explicit intents first so clearCurrentItem() or
+      // prepareFormToCreateItem() are never stashed/hijacked by an implicit
+      // stale reload (which finishes with DoneIntent and orphans _stashedIntent).
       if (intent != null) {
-        // IN: DATA STATE = STALE
-        // BlockCurrentItemModelSetCurrentItemIntent
         if (intent is BlockCurrentItemModelSetCurrentItemIntent) {
           return BlockCurrentItemNextUnitOutput(
             action: BlockCurrentItemExecutionAction.setCurrentItem,
-            debugInfo: buildInfo("BlockCurrentItemModel (3.2.1)"),
+            debugInfo: buildInfo("BlockCurrentItemModel (3.1.1)"),
           );
-        }
-        // IN: DATA STATE = STALE
-        // BlockCurrentItemModelClearCurrentItemIntent
-        else if (intent is BlockCurrentItemModelClearCurrentItemIntent) {
+        } else if (intent is BlockCurrentItemModelClearCurrentItemIntent) {
           return BlockCurrentItemNextUnitOutput(
             action: BlockCurrentItemExecutionAction.clearCurrentItem,
-            debugInfo: buildInfo("BlockCurrentItemModel (3.2.2)"),
+            debugInfo: buildInfo("BlockCurrentItemModel (3.1.2)"),
           );
-        }
-        // IN: DATA STATE = STALE
-        // BlockCurrentItemModelPrepareFormToCreateItemIntent
-        else if (intent is BlockCurrentItemModelPrepareFormToCreateItemIntent) {
+        } else if (intent
+            is BlockCurrentItemModelPrepareFormToCreateItemIntent) {
           return BlockCurrentItemNextUnitOutput(
             action: BlockCurrentItemExecutionAction.prepareFormToCreate,
-            debugInfo: buildInfo("BlockCurrentItemModel (3.2.3)"),
+            debugInfo: buildInfo("BlockCurrentItemModel (3.1.3)"),
           );
-        }
-        // IN: DATA STATE = STALE
-        // Others
-        else {
+        } else {
           return BlockCurrentItemNextUnitOutput(
             action: BlockCurrentItemExecutionAction.none,
-            debugInfo: buildInfo("BlockCurrentItemModel (3.2.4)"),
+            debugInfo: buildInfo("BlockCurrentItemModel (3.1.4)"),
           );
         }
       }
-      // intent == null
-      else {
+
+      // Auto-reload on `isVisible` only when stale is not caused by a failed
+      // refresh, preventing unrelated Shelf actions from retrying a broken item.
+      // Natural Query and explicit refresh/edit flows always supply an explicit
+      // SetCurrentItemIntent handled in branch (3.1.1) above.
+      final bool shouldReload = forceReload || (isVisible && !state.hasError);
+      if (shouldReload) {
+        return BlockCurrentItemNextUnitOutput(
+          action: BlockCurrentItemExecutionAction.setCurrentItem,
+          missingIntent: MissingIntentType.setItemAsCurrent,
+          preserveCurrentIntent: false,
+          debugInfo: buildInfo("BlockCurrentItemModel (3.2.1)"),
+        );
+      } else {
         return BlockCurrentItemNextUnitOutput(
           action: BlockCurrentItemExecutionAction.none,
-          debugInfo: buildInfo("BlockCurrentItemModel (3.3)"),
+          debugInfo: buildInfo("BlockCurrentItemModel (3.2.2)"),
         );
       }
     }

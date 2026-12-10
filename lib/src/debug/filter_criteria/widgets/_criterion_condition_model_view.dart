@@ -25,6 +25,18 @@ class FilterConditionModelView extends StatelessWidget {
         conditionModel.tildeFilterCriterionModel;
     final isPlain = criterionModel is PlainTildeFilterCriterionModel;
 
+    final IconData leadingIcon = isPlain
+        ? FaIconConstants.plainPropOrCriterionIconData
+        : (criterionModel is ManagedOptTildeFilterCriterionModel
+            ? FaIconConstants.managedPropOrCriterionIconData
+            : Icons.manage_search);
+
+    final String headerLabel = isPlain
+        ? 'Criterion: '
+        : (criterionModel is ManagedOptTildeFilterCriterionModel
+            ? 'Managed Opt Criterion: '
+            : 'Lookup Opt Criterion: ');
+
     return CustomAppContainer(
       margin: const EdgeInsets.all(5),
       padding: const EdgeInsets.all(10),
@@ -37,14 +49,12 @@ class FilterConditionModelView extends StatelessWidget {
             dense: true,
             horizontalTitleGap: 8,
             leading: Icon(
-              isPlain
-                  ? FaIconConstants.plainPropOrCriterionIconData
-                  : FaIconConstants.managedPropOrCriterionIconData,
+              leadingIcon,
               size: 20,
               color: colorScheme.primary,
             ),
             title: IconLabelSelectableText(
-              label: isPlain ? 'Criterion: ' : 'Multi Opt Criterion: ',
+              label: headerLabel,
               text: conditionModel.tildeCriterionName,
               textStyle: TextStyle(
                 color: colorScheme.primary,
@@ -58,7 +68,7 @@ class FilterConditionModelView extends StatelessWidget {
             ),
           ),
           const Divider(height: 20),
-          if (criterionModel is ManagedOptTildeFilterCriterionModel) ...[
+          if (criterionModel is OptTildeFilterCriterionModel) ...[
             _buildSelectionTypeRow(context, criterionModel),
             const Divider(height: 20),
           ],
@@ -73,9 +83,7 @@ class FilterConditionModelView extends StatelessWidget {
   }
 
   Widget _buildSubtitle(BuildContext context, TildeFilterCriterionModel model) {
-    final colorScheme = Theme
-        .of(context)
-        .colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -83,37 +91,55 @@ class FilterConditionModelView extends StatelessWidget {
           label: getClassNameWithoutGenerics(model),
           text: " <${model.dataType.toString()}>",
           labelStyle: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: colorScheme.onSurface.withValues(alpha: 0.6)),
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: colorScheme.onSurface.withValues(alpha: 0.6),
+          ),
           textStyle: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: colorScheme.tertiary),
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: colorScheme.tertiary,
+          ),
         ),
         const SizedBox(height: 6),
         _buildOperatorRow(
-            context, "Active Operator: ", conditionModel.operator.name,
-            isPrimary: true),
+          context,
+          "Active Operator: ",
+          conditionModel.operator.name,
+          isPrimary: true,
+        ),
         const SizedBox(height: 4),
-        _buildOperatorRow(context, "Supported: ",
-            conditionModel.supportedOperators.map((o) => o.text).join(", ")),
+        _buildOperatorRow(
+          context,
+          "Supported: ",
+          conditionModel.supportedOperators.map((o) => o.text).join(", "),
+        ),
+        const SizedBox(height: 4),
+        _buildOperatorRow(
+          context,
+          "Empty Policy: ",
+          "${conditionModel.emptyPolicy.name} (treatEmptyAsNull: ${conditionModel.treatEmptyAsNull})",
+          isPrimary: conditionModel.emptyPolicy != EmptyConditionPolicy.omit,
+        ),
       ],
     );
   }
 
-  Widget _buildOperatorRow(BuildContext context, String label, String text,
-      {bool isPrimary = false}) {
-    final colorScheme = Theme
-        .of(context)
-        .colorScheme;
+  Widget _buildOperatorRow(
+    BuildContext context,
+    String label,
+    String text, {
+    bool isPrimary = false,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
     return IconLabelSelectableText(
       label: label,
       text: text,
       labelStyle: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          color: colorScheme.onSurface.withValues(alpha: 0.5)),
+        fontSize: 11,
+        fontWeight: FontWeight.bold,
+        color: colorScheme.onSurface.withValues(alpha: 0.5),
+      ),
       textStyle: TextStyle(
         fontSize: 11,
         fontWeight: isPrimary ? FontWeight.bold : FontWeight.normal,
@@ -123,8 +149,10 @@ class FilterConditionModelView extends StatelessWidget {
     );
   }
 
-  Widget _buildSelectionTypeRow(BuildContext context,
-      ManagedOptTildeFilterCriterionModel model) {
+  Widget _buildSelectionTypeRow(
+    BuildContext context,
+    OptTildeFilterCriterionModel model,
+  ) {
     final isMulti = model.selectionMode == OptSelectionMode.multi;
     return Row(
       children: [
@@ -135,11 +163,13 @@ class FilterConditionModelView extends StatelessWidget {
     );
   }
 
-  Widget _buildBadge(BuildContext context, String label, bool isActive,
-      IconData icon) {
-    final colorScheme = Theme
-        .of(context)
-        .colorScheme;
+  Widget _buildBadge(
+    BuildContext context,
+    String label,
+    bool isActive,
+    IconData icon,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
       decoration: BoxDecoration(
@@ -148,32 +178,34 @@ class FilterConditionModelView extends StatelessWidget {
             : colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(4),
         border: Border.all(
-            color: isActive ? colorScheme.primary : colorScheme.outlineVariant),
+          color: isActive ? colorScheme.primary : colorScheme.outlineVariant,
+        ),
       ),
       child: Row(
         children: [
-          Icon(icon,
-              size: 14,
-              color: isActive
-                  ? colorScheme.primary
-                  : colorScheme.onSurfaceVariant),
+          Icon(
+            icon,
+            size: 14,
+            color:
+                isActive ? colorScheme.primary : colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(width: 6),
-          Text(label,
-              style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: isActive
-                      ? colorScheme.onPrimaryContainer
-                      : colorScheme.onSurfaceVariant)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+              color: isActive
+                  ? colorScheme.onPrimaryContainer
+                  : colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );
   }
 
   Widget _buildDetails(BuildContext context, TildeFilterCriterionModel model) {
-    final colorScheme = Theme
-        .of(context)
-        .colorScheme;
     return Column(
       children: [
         SimpleAccordion(
@@ -190,30 +222,37 @@ class FilterConditionModelView extends StatelessWidget {
     );
   }
 
-  SimpleAccordionSection _buildSection(BuildContext context, String title,
-      dynamic value) {
-    final colorScheme = Theme
-        .of(context)
-        .colorScheme;
+  SimpleAccordionSection _buildSection(
+    BuildContext context,
+    String title,
+    dynamic value,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
     return SimpleAccordionSection(
       initiallyExpanded: true,
-      headerTitle: Text(title,
-          style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-              color: colorScheme.onSurface)),
+      headerTitle: Text(
+        title,
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+          color: colorScheme.onSurface,
+        ),
+      ),
       headerSubtitle: value == null
           ? null
-          : Text(" - ${value.runtimeType}",
-          style: TextStyle(
-              fontSize: 10,
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-              fontStyle: FontStyle.italic)),
+          : Text(
+              " - ${value.runtimeType}",
+              style: TextStyle(
+                fontSize: 10,
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                fontStyle: FontStyle.italic,
+              ),
+            ),
       content: value is Map || value is List
           ? DynamicValueView(value: value)
           : (value is XData
-          ? XDataView(xData: value)
-          : DynamicValueView(value: value)),
+              ? XDataView(xData: value)
+              : DynamicValueView(value: value)),
     );
   }
 }

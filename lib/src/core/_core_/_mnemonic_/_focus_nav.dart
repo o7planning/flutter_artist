@@ -35,9 +35,7 @@ class FocusNavAction {
 
   /// Jumps directly to [targetName] (`propName` in Form, or `tildeCriterionName` in Filter).
   factory FocusNavAction.moveTo(String targetName) {
-    assert(targetName
-        .trim()
-        .isNotEmpty, 'targetName must not be empty.');
+    assert(targetName.trim().isNotEmpty, 'targetName must not be empty.');
     return FocusNavAction._(
       type: FocusNavType.moveTo,
       targetName: targetName,
@@ -64,9 +62,9 @@ class FocusNavAction {
 typedef _FallbackValueGetter = dynamic Function(String targetName);
 
 typedef _NextFocusResolver = FocusNavAction? Function({
-required String currentFocusTargetName,
-required dynamic currentValue,
-required bool isCurrentFieldValid,
+  required String currentFocusTargetName,
+  required dynamic currentValue,
+  required bool isCurrentFieldValid,
 });
 
 // *****************************************************************************
@@ -100,7 +98,7 @@ class _FocusNavDispatcher {
     );
   }
 
-  /// Entry point for [FilterPanelBuilder].
+  /// Entry point for [_FilterPanelBuilder].
   static KeyEventResult handleFilterKeyEvent({
     required FocusNode node,
     required KeyEvent event,
@@ -145,8 +143,8 @@ class _FocusNavDispatcher {
         return KeyEventResult.ignored;
       }
 
-      final String? currentFocusTargetName = _resolveActiveTargetName(
-          formState);
+      final String? currentFocusTargetName =
+          _resolveActiveTargetName(formState);
       if (currentFocusTargetName == null) {
         return KeyEventResult.ignored;
       }
@@ -212,9 +210,8 @@ class _FocusNavDispatcher {
 
     while (true) {
       final inspectingFieldState = formState.fields[inspectingFocusTargetName];
-      final currentValue =
-          formState.instantValue[inspectingFocusTargetName] ??
-              getFallbackValue(inspectingFocusTargetName);
+      final currentValue = formState.instantValue[inspectingFocusTargetName] ??
+          getFallbackValue(inspectingFocusTargetName);
       final bool isCurrentFieldValid = inspectingFieldState?.isValid ?? true;
 
       final FocusNavAction? action = resolveNextFocus(
@@ -231,13 +228,13 @@ class _FocusNavDispatcher {
 
       switch (action.type) {
         case FocusNavType.moveNext:
-        // Delegate to Flutter's default focus traversal
+          // Delegate to Flutter's default focus traversal
           return false;
         case FocusNavType.moveTo:
           nextFocusTargetName = action.targetName;
           break;
         case FocusNavType.stay:
-        // Only stay if this is the actively focused field; otherwise abort chain
+          // Only stay if this is the actively focused field; otherwise abort chain
           return inspectingFocusTargetName == currentFocusTargetName;
         case FocusNavType.reject:
           if (inspectingFocusTargetName == currentFocusTargetName) {

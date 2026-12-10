@@ -3,7 +3,29 @@ part of '../core.dart';
 abstract class FilterCriteria {
   late final String __fieldBasedJSON;
 
+  /// Full unpruned field-based JSON representation (retains empty values and
+  /// configured [EmptyConditionPolicy] metadata for debugging/inspection).
   String get fieldBasedJSON => __fieldBasedJSON;
+
+  late final FilterFieldNormalizationResult __normalizedFieldResult;
+  late final String __normalizedFieldBasedJSON;
+
+  /// Pruned and normalized field-based JSON representation ready to be sent
+  /// to the backend server.
+  String get normalizedFieldBasedJSON => __normalizedFieldBasedJSON;
+
+  /// `true` when the normalized condition tree collapsed to Boolean `FALSE`
+  /// (e.g., an empty criterion configured with [EmptyConditionPolicy.alwaysFalse] inside an `AND` group).
+  bool get isContradiction => __normalizedFieldResult.isContradiction;
+
+  /// `true` when all filter conditions were omitted or collapsed to Boolean `TRUE`,
+  /// meaning no `WHERE` constraints apply.
+  bool get isUnfiltered => __normalizedFieldResult.isUnfiltered;
+
+  /// Diagnostic audit log describing how conditions and groups were pruned,
+  /// rewritten, or unwrapped during normalization.
+  List<FilterNormalizationTrace> get fieldNormalizationTraces =>
+      __normalizedFieldResult.traces;
 
   late final FilterConditionGroupVal __baseCriteria;
   late final List<FilterCriterion> filterCriterionList;
@@ -22,6 +44,9 @@ abstract class FilterCriteria {
     // LAZY Property:
     __baseCriteria = baseCriteria;
     __fieldBasedJSON = baseCriteria.toFieldBasedJson(throwIfError: true);
+    __normalizedFieldResult =
+        baseCriteria.toNormalizedFieldBasedResult(throwIfError: true);
+    __normalizedFieldBasedJSON = __normalizedFieldResult.toJson();
     // LAZY Property:
     filterCriterionList = []; // registerSupportedCriteria();
 
@@ -38,10 +63,8 @@ abstract class FilterCriteria {
         } else {
           throw AppError(
             errorMessage:
-            "Duplicate criterionBaseName '${filterCriterion
-                .filterCriterionName}'. "
-                "@see the ${getClassNameWithoutGenerics(
-                this)}.registerSupportedCriteria() method for details.",
+                "Duplicate criterionBaseName '${filterCriterion.filterCriterionName}'. "
+                "@see the ${getClassNameWithoutGenerics(this)}.registerSupportedCriteria() method for details.",
           );
         }
       }
@@ -54,9 +77,8 @@ abstract class FilterCriteria {
         } else {
           throw AppError(
             errorMessage:
-            "Duplicate jsonCriterionName '${filterCriterion.filterFieldName}'. "
-                "@see the ${getClassNameWithoutGenerics(
-                this)}.registerSupportedCriteria() method for details.",
+                "Duplicate jsonCriterionName '${filterCriterion.filterFieldName}'. "
+                "@see the ${getClassNameWithoutGenerics(this)}.registerSupportedCriteria() method for details.",
           );
         }
       }
@@ -72,9 +94,9 @@ abstract class FilterCriteria {
     if (other is! FilterCriteria) {
       return false;
     }
-    return __fieldBasedJSON == other.__fieldBasedJSON;
+    return __normalizedFieldBasedJSON == other.__normalizedFieldBasedJSON;
   }
 
   @override
-  int get hashCode => __fieldBasedJSON.hashCode;
+  int get hashCode => __normalizedFieldBasedJSON.hashCode;
 }

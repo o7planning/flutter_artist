@@ -13,6 +13,12 @@ sealed class BlockItemDataState {
 
   bool get isLoadedStale => this is BlockItemDataStateLoadedStale;
 
+  /// Whether this state currently carries a refresh or conversion error.
+  bool get hasError => switch (this) {
+        BlockItemDataStateLoadedStale(errorInfo: != null) => true,
+        _ => false,
+      };
+
   String toBriefInfo();
 }
 
@@ -21,7 +27,7 @@ sealed class BlockItemDataStateLoaded extends BlockItemDataState {
 }
 
 /// No item is currently selected.
-final class BlockItemDataStateNone extends BlockItemDataStateLoaded {
+final class BlockItemDataStateNone extends BlockItemDataState {
   const BlockItemDataStateNone();
 
   @override
@@ -42,8 +48,9 @@ final class BlockItemDataStateLoadedFresh extends BlockItemDataStateLoaded {
   String toString() => 'BlockItemDataState.fresh()';
 }
 
-/// Item detail in RAM is outdated due to incoming target:currentItem events.
-final class BlockItemDataStateLoadedStale extends BlockItemDataState {
+/// Item detail in RAM is outdated due to incoming target:currentItem events
+/// or a failed in-place refresh/conversion attempt.
+final class BlockItemDataStateLoadedStale extends BlockItemDataStateLoaded {
   final ErrorInfo? errorInfo;
 
   const BlockItemDataStateLoadedStale({this.errorInfo});
