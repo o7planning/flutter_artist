@@ -1,5 +1,6 @@
 part of '../../core.dart';
 
+
 abstract class BaseFormViewBuilder<M extends BaseFormModel>
     extends _ContextProviderView {
   final M formModel;
@@ -20,6 +21,66 @@ abstract class BaseFormViewBuilder<M extends BaseFormModel>
 abstract class _BaseFormViewBuilderState<W extends BaseFormViewBuilder<M>,
 M extends BaseFormModel> extends _ContextProviderViewState<W> {
   GlobalKey<FormBuilderState> formKey = GlobalKey<FormBuilderState>();
+
+  Map<String, dynamic> _lastObservedValues = {};
+  bool _hasObservedSnapshot = false;
+
+  List<_ForbiddenOnChangedField> _forbiddenOnChangedFields = const [];
+  String? _lastViolationReportSignature;
+
+  @protected
+  bool get hasForbiddenOnChanged => _forbiddenOnChangedFields.isNotEmpty;
+
+  String get _containerLabel => switch (getRegionType()) {
+    FocusRegionType.blockFormView => 'BlockFormView',
+    FocusRegionType.taskFormView => 'TaskFormView',
+    FocusRegionType.stageFormView => 'StageFormView',
+    _ => 'FormView',
+  };
+
+  _ForbiddenOnChangedContext get _guardContext =>
+      _ForbiddenOnChangedContext.forFormView(
+        containerLabel: _containerLabel,
+        modelClassName: getClassNameWithoutGenerics(widget.formModel),
+        modelPathInfo: widget.formModel.pathInfo,
+      );
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_handleGlobalFocusChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant W oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.formModel, widget.formModel)) {
+      oldWidget.formModel._cancelPendingTextFieldDebounce(owner: this);
+      _forbiddenOnChangedFields = const [];
+      _lastViolationReportSignature = null;
+      _lastObservedValues = {};
+      _hasObservedSnapshot = false;
+    }
+  }
+
+  @override
+  void reassemble() {
+    super.reassemble();
+    widget.formModel._cancelPendingTextFieldDebounce(owner: this);
+    // Allow Hot Reload to restore the FormBuilder immediately so fixing
+    // field-level `onChanged` can be verified without a full page refresh.
+    _forbiddenOnChangedFields = const [];
+    _lastViolationReportSignature = null;
+    _lastObservedValues = {};
+    _hasObservedSnapshot = false;
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_handleGlobalFocusChanged);
+    widget.formModel._cancelPendingTextFieldDebounce(owner: this);
+    super.dispose();
+  }
 
   @override
   String getWidgetOwnerClassName() {
@@ -51,7 +112,150 @@ M extends BaseFormModel> extends _ContextProviderViewState<W> {
 
   @override
   void executeAfterBuild() {
+    if (!mounted || _forbiddenOnChangedFields.isNotEmpty) {
+      return;
+    }
+    _syncObservedSnapshotFromForm();
+    if (_checkAndLockForbiddenOnChanged()) {
+      return;
+    }
     widget.formModel._afterBuildFormView();
+  }
+
+  void _syncObservedSnapshotFromForm() {
+    final FormBuilderState? state = formKey.currentState;
+    if (state == null) return;
+    _lastObservedValues = Map<String, dynamic>.from(state.instantValue);
+    _hasObservedSnapshot = true;
+  }
+
+  _OnChangedFieldMeta _resolveFieldMeta(String propName) {
+    final FormPropModel? propModel =
+    widget.formModel.formModelStructure._allPropModelMapX[propName];
+
+    if (propModel is OptFormPropModel) {
+      final String baseType = getTypeNameWithoutGenerics(propModel.dataType);
+      return _OnChangedFieldMeta(
+        kind: _OnChangedFieldKind.opt,
+        castTypeName: propModel.selectionMode == OptSelectionMode.multi
+            ? 'List<$baseType>?'
+            : '$baseType?',
+      );
+    }
+
+    if (propModel is PlainFormPropModel) {
+      final String typeStr = propModel.dataType.toString();
+      return _OnChangedFieldMeta(
+        kind: _OnChangedFieldKind.plain,
+        castTypeName: typeStr.endsWith('?') ? typeStr : '$typeStr?',
+      );
+    }
+
+    return const _OnChangedFieldMeta.unknown();
+  }
+
+  bool _checkAndLockForbiddenOnChanged() {
+    final FormBuilderState? state = formKey.currentState;
+    if (state == null) return false;
+
+    final List<_ForbiddenOnChangedField> violations =
+    _FieldOnChangedGuard.detectViolations(
+      formState: state,
+      resolveFieldMeta: _resolveFieldMeta,
+    );
+
+    if (violations.isEmpty) {
+      return false;
+    }
+
+    widget.formModel._cancelPendingTextFieldDebounce(owner: this);
+    _lastObservedValues = {};
+    _hasObservedSnapshot = false;
+
+    final String signature =
+    violations.map((v) => '${v.fieldName}:${v.widgetTypeName}').join('|');
+    if (_lastViolationReportSignature != signature) {
+      _lastViolationReportSignature = signature;
+      _FieldOnChangedGuard.reportViolations(
+        guardContext: _guardContext,
+        violations: violations,
+      );
+    }
+
+    if (mounted) {
+      setState(() {
+        _forbiddenOnChangedFields = violations;
+      });
+    }
+    return true;
+  }
+
+  void _handleGlobalFocusChanged() {
+    if (!mounted || _forbiddenOnChangedFields.isNotEmpty) return;
+    widget.formModel._flushPendingTextFieldIfLeft(
+      owner: this,
+      formState: formKey.currentState,
+    );
+  }
+
+  bool _isFieldEditableText(
+      FormBuilderFieldState<dynamic, dynamic> fieldState,
+      ) {
+    if (!fieldState.mounted) return false;
+    final BuildContext fieldContext = fieldState.context;
+    if (fieldContext.widget is EditableText) {
+      return !(fieldContext.widget as EditableText).readOnly;
+    }
+    EditableText? found;
+    void visit(Element element) {
+      if (found != null) return;
+      if (element.widget is EditableText) {
+        found = element.widget as EditableText;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    fieldContext.visitChildElements(visit);
+    return found != null && !found!.readOnly;
+  }
+
+  Rect? _resolveActiveFieldGlobalRect(String propName) {
+    if (!mounted) return null;
+    final FormBuilderFieldState<dynamic, dynamic>? fieldState =
+    formKey.currentState?.fields[propName];
+    if (fieldState == null || !fieldState.mounted) return null;
+    final RenderObject? renderObject = fieldState.context.findRenderObject();
+    if (renderObject is! RenderBox ||
+        !renderObject.attached ||
+        !renderObject.hasSize ||
+        renderObject.size.isEmpty) {
+      return null;
+    }
+    return MatrixUtils.transformRect(
+      renderObject.getTransformTo(null),
+      Offset.zero & renderObject.size,
+    );
+  }
+
+  String? _detectChangedPropName(Map<String, dynamic> currentValues) {
+    if (!_hasObservedSnapshot) {
+      return null;
+    }
+    for (final MapEntry<String, dynamic> entry in currentValues.entries) {
+      final String key = entry.key;
+      final dynamic oldVal = _lastObservedValues[key];
+      final dynamic newVal = entry.value;
+      if (!ComparisonUtils.compareDynamicAndDynamic(oldVal, newVal)) {
+        return key;
+      }
+    }
+    for (final String oldKey in _lastObservedValues.keys) {
+      if (!currentValues.containsKey(oldKey)) {
+        return oldKey;
+      }
+    }
+    return null;
   }
 
   Future<void> _onPopInvokedWithResult(bool didPop, dynamic result) async {
@@ -65,8 +269,7 @@ M extends BaseFormModel> extends _ContextProviderViewState<W> {
       selection = await dialogs.showYesNoCancelDialog(
         context: context,
         message:
-        "Do you want to save changes to [${getClassName(
-            widget.formModel)}] before closing?",
+        "Do you want to save changes to [${getClassName(widget.formModel)}] before closing?",
         details: "",
         defaultOption: dialogs.YesNoCancel.yes,
       );
@@ -98,27 +301,57 @@ M extends BaseFormModel> extends _ContextProviderViewState<W> {
   Future<bool> handleSaveOnPop();
 
   Future<void> _onChanged() async {
-    if (FlutterArtist.executor.executingXModuleId != null) {
+    if (_forbiddenOnChangedFields.isNotEmpty) {
       return;
     }
     if (widget.formModel._changeEventLocked) {
+      _syncObservedSnapshotFromForm();
       return;
     }
-
     final bool isBuilding = widget.formModel.ui._isWidgetStateBuilding(
       widgetState: this,
     );
-    if (!isBuilding) {
-      final Map<String, dynamic> currentInstantValues =
-          formKey.currentState?.instantValue ?? {};
-      await widget.formModel._onChangeFromFormView(
-        formKeyInstantValuesInUI: currentInstantValues,
-      );
+    if (isBuilding) {
+      return;
     }
+
+    final FormBuilderState? state = formKey.currentState;
+    if (state == null) return;
+
+    final Map<String, dynamic> instantValues =
+    Map<String, dynamic>.from(state.instantValue);
+    final String? changedPropName = _detectChangedPropName(instantValues);
+    _lastObservedValues = instantValues;
+    _hasObservedSnapshot = true;
+
+    if (changedPropName == null) {
+      return;
+    }
+
+    final FormBuilderFieldState<dynamic, dynamic>? changedField =
+    state.fields[changedPropName];
+    final bool isTextInput =
+        changedField != null && _isFieldEditableText(changedField);
+
+    await widget.formModel._handleFormViewFieldChanged(
+      owner: this,
+      changedPropName: changedPropName,
+      isTextInput: isTextInput,
+      formKeyInstantValuesInUI: instantValues,
+      resolveAllowedCutoutRect: isTextInput
+          ? () => _resolveActiveFieldGlobalRect(changedPropName)
+          : null,
+    );
   }
 
   @override
   Widget buildContent(BuildContext context) {
+    if (_forbiddenOnChangedFields.isNotEmpty) {
+      return _ForbiddenOnChangedBanner(
+        guardContext: _guardContext,
+        violations: _forbiddenOnChangedFields,
+      );
+    }
     if (widget.formModel.effectivePreventUnsavedChangesLoss) {
       return PopScope(
         canPop: !widget.formModel.isDirty(),
@@ -130,8 +363,10 @@ M extends BaseFormModel> extends _ContextProviderViewState<W> {
     }
   }
 
-  KeyEventResult handleFormMnemonicKeyEvent(BuildContext context,
-      KeyEvent event,) =>
+  KeyEventResult handleFormMnemonicKeyEvent(
+      BuildContext context,
+      KeyEvent event,
+      ) =>
       KeyEventResult.ignored;
 
   bool _isCircularFocusTraversal(BuildContext context) {
@@ -144,22 +379,32 @@ M extends BaseFormModel> extends _ContextProviderViewState<W> {
   }
 
   Widget _buildFormBuilder(BuildContext context) {
+    final bool isCircular = _isCircularFocusTraversal(context);
+
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
       onKeyEvent: (node, event) {
+        // Block stray typing/repeats after Tab/Shift+Tab/Ctrl+` sealed the cutout.
+        if (widget.formModel._isSealedFieldFlushActive &&
+            (event is KeyDownEvent || event is KeyRepeatEvent)) {
+          return KeyEventResult.handled;
+        }
+
         // 1. Handle Mnemonic Shortcuts first (e.g., Alt+S / Ctrl+S, Alt+U / Ctrl+U)
         final mnemonicResult = handleFormMnemonicKeyEvent(context, event);
         if (mnemonicResult == KeyEventResult.handled) {
           return KeyEventResult.handled;
         }
 
-        // 2. Handle custom Tab / Enter field focus navigation (resolveNextFocus)
+        // 2. Handle custom Tab / Shift+Tab navigation (including seal-flush-jump)
         final navResult = _FocusNavDispatcher.handleFormKeyEvent(
+          context: context,
           node: node,
           event: event,
           formModel: widget.formModel,
           formState: formKey.currentState,
+          isCircular: isCircular,
         );
         if (navResult == KeyEventResult.handled) {
           return KeyEventResult.handled;
@@ -172,12 +417,12 @@ M extends BaseFormModel> extends _ContextProviderViewState<W> {
           return KeyEventResult.handled;
         }
 
-        // 4. Fallback: Circular focus traversal within this FormView when resolveNextFocus() returns null
+        // 4. Fallback: Circular focus traversal within this FormView when idle
         return FormFocusTraversalUtils.handleFormTabTraversal(
           context: context,
           node: node,
           event: event,
-          isCircular: _isCircularFocusTraversal(context),
+          isCircular: isCircular,
         );
       },
       child: FormBuilder(
@@ -281,7 +526,8 @@ M extends BaseFormModel> extends _ContextProviderViewState<W> {
   /// Checks [FormBuilderFieldState.effectiveFocusNode] first, and falls back to
   /// searching descendant [Focus] widgets inside [field.context].
   FocusNode? __resolveFieldFocusNode(
-      FormBuilderFieldState<dynamic, dynamic> field,) {
+      FormBuilderFieldState<dynamic, dynamic> field,
+      ) {
     final FocusNode effectiveNode = field.effectiveFocusNode;
     if (effectiveNode.canRequestFocus) {
       return effectiveNode;

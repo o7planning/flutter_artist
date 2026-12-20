@@ -7,6 +7,10 @@ abstract class AppConfiguration {
     return MaterialFlutterArtistOverlayAdapter();
   }
 
+  /// Configures cross-platform cursor visuals rendered by FlutterArtist's
+  /// blocking overlay shields across debounce and active phases.
+  OverlayCursorConfig get overlayCursorConfig => const OverlayCursorConfig();
+
   List<ProjectionFamily> projectionFamilies();
 
   void registerShelves();

@@ -36,9 +36,6 @@ abstract class TaskFormModel<
   String get name => task.name;
 
   @override
-  bool get hasError => dataState.isFatalError;
-
-  @override
   Task get host => task;
 
   @override
@@ -64,6 +61,8 @@ abstract class TaskFormModel<
   ) {
     task = parentTask;
   }
+
+  // ***************************************************************************
 
   XTaskFormModel<INIT_DATA, RESULT_DATA> _createXTaskFormModel({
     required FormPatch? formPatch,
@@ -105,6 +104,9 @@ abstract class TaskFormModel<
     await FlutterArtist.executor._executeExecutionUnitQueue(showOverlay: false);
   }
 
+  // ***************************************************************************
+  // ***************************************************************************
+
   @_ExecutionUnitMethodAnnotation()
   @_FormViewChangeAnnotation()
   Future<bool> _unitFormViewChanged({
@@ -131,6 +133,9 @@ abstract class TaskFormModel<
     return true;
   }
 
+  // ***************************************************************************
+  // ***************************************************************************
+
   @_ExecutionUnitMethodAnnotation()
   @_TaskFormModelLoadDataAnnotation()
   Future<bool> _unitLoadFormData({
@@ -140,6 +145,7 @@ abstract class TaskFormModel<
     required FormModelDataLoadIntent executionIntent,
   }) async {
     __assertThisXTaskFormModel(thisXTaskFormModel);
+
     thisXTaskFormModel._createAndSetFormModelExecutionIntentDone();
 
     final executionResult = executionIntent.resultWrapper._setResult(
@@ -168,6 +174,10 @@ abstract class TaskFormModel<
       return true;
     }
 
+    if (!_isExecutingFormHookCycle) {
+      _cancelPendingTextFieldDebounce();
+    }
+
     final FormPatch? formPatch = thisXTaskFormModel.formPatch;
     final bool success = await _startNewFormActivity(
       executionTrace: executionTrace,
@@ -186,6 +196,9 @@ abstract class TaskFormModel<
     }
     return success;
   }
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   @_ExecutionUnitMethodAnnotation()
   @_FormModelPatchFormFieldsAnnotation()
@@ -212,6 +225,9 @@ abstract class TaskFormModel<
     );
     return true;
   }
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   @_RootMethodAnnotation()
   @_FormModelPatchFormFieldsAnnotation()
@@ -264,6 +280,14 @@ abstract class TaskFormModel<
     await FlutterArtist.executor._executeExecutionUnitQueue();
     return executionIntent.result;
   }
+
+  // ***************************************************************************
+
+  @override
+  bool _checkBeforeResetForm() => task.checkBeforeResetForm().yes;
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   void __assertThisXTaskFormModel(XTaskFormModel thisXTaskFormModel) {
     if (!identical(thisXTaskFormModel.formModel, this)) {

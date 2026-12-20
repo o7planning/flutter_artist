@@ -6,6 +6,25 @@ abstract class BaseFormModel<
         FORM_OUTPUT extends FormOutput, //
         ADDITIONAL_FORM_RELATED_DATA extends AdditionalFormRelatedData>
     extends _Core implements FeatureModel, MnemonicScope, ClassDefViewable {
+  static const Duration _formTextInputDebounceDuration =
+      Duration(milliseconds: 350);
+
+  String? _pendingTextFieldName;
+  Map<String, dynamic>? _pendingTextFieldUiValues;
+  Object? _pendingTextFieldOwner;
+  Timer? _textFieldDebounceTimer;
+  bool _textFieldDebounceElapsed = false;
+  bool _isExecutingFormHookCycle = false;
+  String? _activeTextFieldInHookCycle;
+  FlutterArtistOverlayHandle? _overlayXHandle;
+  Object? _overlayXOwner;
+  bool _isSealedFlushActive = false;
+
+  bool get _hasPendingTextDebounce =>
+      _pendingTextFieldName != null && _pendingTextFieldUiValues != null;
+
+  bool get _isSealedFieldFlushActive => _isSealedFlushActive;
+
   String get name;
 
   bool get hasError => dataState.isFatalError;
@@ -158,11 +177,36 @@ abstract class BaseFormModel<
     required bool isCurrentFieldValid,
   });
 
-  // ===========================================================================
-  // ===========================================================================
+  /// Called after a plain form property changes in the Form view and Stage 1
+  /// has updated the form values (inside the active focus-safe overlay cycle).
+  ///
+  /// The runtime types of [oldValue] and [newValue] match the declaration in
+  /// `defineFormModelStructure()`:
+  /// - `PlainFormPropDef<V>(...)` -> `V?` (e.g., `String?`, `DateTime?`, `List<XFile>?`)
+  Future<OnChangeDirective> onPlainPropChanged({
+    required String propName,
+    required dynamic oldValue,
+    required dynamic newValue,
+  }) async {
+    return OnChangeDirective.continueDefault;
+  }
 
-  bool isFormValidated() {
-    throw UnimplementedError("TODO: isFormValidated");
+  /// Called after an option-backed form property ([ManagedOptFormPropDef] or
+  /// [LookupOptFormPropDef]) changes in the Form view and Stage 1 has updated
+  /// the form values and reloaded any dependent option cascades (inside the
+  /// active focus-safe overlay cycle).
+  ///
+  /// The runtime types of [oldValue] and [newValue] depend on [optSelectionMode]:
+  /// - [OptSelectionMode.single] -> `V?`
+  /// - [OptSelectionMode.multi] -> `List<V>?`
+  Future<OnChangeDirective> onOptPropChanged({
+    required String propName,
+    required OptSelectionMode optSelectionMode,
+    required XData? optPropXData,
+    required dynamic oldValue,
+    required dynamic newValue,
+  }) async {
+    return OnChangeDirective.continueDefault;
   }
 
   // ===========================================================================
@@ -192,13 +236,34 @@ abstract class BaseFormModel<
   /// Returns the type of related form data.
   Type getFormRelatedDataType() => ADDITIONAL_FORM_RELATED_DATA;
 
-  /// Returns whether the form has unsaved modifications (is dirty).
-  bool isDirty() => _formModelStructure._isDirty();
+  /// Returns whether the form has unsaved modifications (is dirty), including
+  /// any pending debounced `TextField` edit that has not flushed yet.
+  bool isDirty() {
+    if (_formModelStructure._isDirty()) {
+      return true;
+    }
+    final String? pendingName = _pendingTextFieldName;
+    final Map<String, dynamic>? pendingValues = _pendingTextFieldUiValues;
+    if (pendingName != null && pendingValues != null) {
+      final dynamic pendingVal = pendingValues[pendingName];
+      final dynamic initialVal =
+          _formModelStructure._getInitialPropValue(propName: pendingName);
+      return !ComparisonUtils.compareDynamicAndDynamic(
+        pendingVal,
+        initialVal,
+      );
+    }
+    return false;
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   /// Resets the form data back to its initial state if permitted.
   void resetForm() {
     bool canReset = _checkBeforeResetForm();
     if (!canReset) return;
+    _cancelPendingTextFieldDebounce();
     try {
       _changeEventLocked = true;
       _formModelStructure._resetFormData();
@@ -220,18 +285,36 @@ abstract class BaseFormModel<
     }
   }
 
+  // ***************************************************************************
+  // ***************************************************************************
+
   /// Patches a specific property value in the form and updates active UI views.
   void patchPropValue(String propertyName, dynamic value) {
+    if (propertyName == _pendingTextFieldName) {
+      _cancelPendingTextFieldDebounce();
+    } else if (_pendingTextFieldUiValues != null &&
+        _pendingTextFieldUiValues!.containsKey(propertyName)) {
+      // Keep the queued debounce snapshot aligned with programmatic updates.
+      _pendingTextFieldUiValues![propertyName] = value;
+    }
     _formModelStructure._setCurrentPropValue(
       propName: propertyName,
       value: value,
     );
-    final activeForms = ui._visibleFormBuilderStates;
-    for (var formState in activeForms) {
-      formState.patchValue({propertyName: value});
+    try {
+      _changeEventLocked = true;
+      final activeForms = ui._visibleFormBuilderStates;
+      for (var formState in activeForms) {
+        formState.patchValue({propertyName: value});
+      }
+    } finally {
+      _changeEventLocked = false;
     }
     ui.refreshAllViews(force: true);
   }
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   /// Retrieves the current value of a specific form property.
   dynamic getPropValue(String propName) {
@@ -258,14 +341,16 @@ abstract class BaseFormModel<
   }
 
   /// Finds and returns a managed-option form property model by its name.
-  ManagedOptFormPropModel? findManagedOptFormProp(
-      {required String managedOptPropName}) {
+  ManagedOptFormPropModel? findManagedOptFormProp({
+    required String managedOptPropName,
+  }) {
     return _formModelStructure._findManagedOptFormProp(managedOptPropName);
   }
 
   /// Finds and returns a lookup-option form property model by its name.
-  LookupOptFormPropModel? findLookupOptFormProp(
-      {required String lookupOptPropName}) {
+  LookupOptFormPropModel? findLookupOptFormProp({
+    required String lookupOptPropName,
+  }) {
     return _formModelStructure._findLookupOptFormProp(lookupOptPropName);
   }
 
@@ -384,6 +469,7 @@ abstract class BaseFormModel<
               formDataState: fatalErrorState,
               error: e,
               activityType: activityType,
+              commitTempValues: false,
             );
             executionTrace.addInfo(
               codeId: "#006250",
@@ -450,6 +536,22 @@ abstract class BaseFormModel<
       formKeyInstantValues: formKeyInstantValues,
     );
 
+    // Track only plain properties explicitly mutated by a patch so focused
+    // TextFields outside the patch are never overwritten mid-composing.
+    Set<String> patchedPlainPropNames = <String>{};
+
+    // Snapshot option values before patching so we can identify exactly which
+    // option props (including cascaded children) changed without altering
+    // `_loadOptPropDataCascade()`'s signature.
+    final Map<String, dynamic>? prePatchOptValues =
+        activityType == FormActivityType.patchFormFields
+            ? {
+                for (final OptFormPropModel optProp
+                    in _formModelStructure.allOptProps)
+                  optProp.propName: optProp._currentValue,
+              }
+            : null;
+
     // =========================================================================
     // POPULATE PLAIN PROPERTIES
     // =========================================================================
@@ -511,6 +613,7 @@ abstract class BaseFormModel<
           formDataState: fatalErrorInfo,
           activityType: activityType,
           error: e,
+          commitTempValues: false,
         );
         executionTrace.addInfo(
           codeId: "#006400",
@@ -524,7 +627,7 @@ abstract class BaseFormModel<
       // Apply external FormPatch overrides for plain properties if present
       if (patchData != null && patchData.isNotEmpty) {
         try {
-          await _applyPatchDataForPlainProps(
+          patchedPlainPropNames = await _applyPatchDataForPlainProps(
             executionTrace: executionTrace,
             patchSource: patchSource,
             patchData: patchData,
@@ -554,6 +657,7 @@ abstract class BaseFormModel<
             formDataState: fatalErrorState,
             error: e,
             activityType: activityType,
+            commitTempValues: false,
           );
           return false;
         }
@@ -565,7 +669,7 @@ abstract class BaseFormModel<
     else if (activityType == FormActivityType.patchFormFields) {
       if (patchData != null && patchData.isNotEmpty) {
         try {
-          await _applyPatchDataForPlainProps(
+          patchedPlainPropNames = await _applyPatchDataForPlainProps(
             executionTrace: executionTrace,
             patchSource: patchSource,
             patchData: patchData,
@@ -590,13 +694,14 @@ abstract class BaseFormModel<
             tipDocument: null,
           );
 
-          final formDataState = FormDataStateLoadedStale.failed(
-            errorInfo: transientErrorInfo,
+          final formDataState = FormDataStateLoadedFresh(
+            transientErrorInfo: transientErrorInfo,
           );
           __endFormActivityWithDataState(
             formDataState: formDataState,
             activityType: activityType,
             error: e,
+            commitTempValues: false,
           );
           return false;
         }
@@ -666,13 +771,15 @@ abstract class BaseFormModel<
         FormActivityType.updateFromFormView =>
           FormDataStateLoadedFresh(transientErrorInfo: errorInfo),
         FormActivityType.patchFormFields =>
-          FormDataStateLoadedFresh(transientErrorInfo: errorInfo)
+          FormDataStateLoadedFresh(transientErrorInfo: errorInfo),
       };
 
       __endFormActivityWithDataState(
         formDataState: formDataState,
         activityType: activityType,
         error: e,
+        patchedPlainPropNames: patchedPlainPropNames,
+        prePatchOptValues: prePatchOptValues,
       );
       return false;
     }
@@ -681,16 +788,143 @@ abstract class BaseFormModel<
       formDataState: FormDataStateLoadedFresh(),
       activityType: activityType,
       error: null,
+      patchedPlainPropNames: patchedPlainPropNames,
+      prePatchOptValues: prePatchOptValues,
     );
   }
 
-  /// Applies [patchData] entries targeting [PlainFormPropModel] properties.
-  Future<void> _applyPatchDataForPlainProps({
+  // ***************************************************************************
+  // ***************************************************************************
+
+  /// Concludes form activity with a given data state, updating actual values and UI state.
+  bool __endFormActivityWithDataState({
+    required FormDataState formDataState,
+    required FormActivityType activityType,
+    required dynamic error,
+    Set<String>? patchedPlainPropNames,
+    Map<String, dynamic>? prePatchOptValues,
+    bool commitTempValues = true,
+  }) {
+    final bool forceOverwriteFocusedFields =
+        activityType == FormActivityType.startCreatingOrEditing;
+    Set<String>? effectiveForceOverwriteNames = patchedPlainPropNames;
+
+    try {
+      if (commitTempValues) {
+        _formModelStructure._updateTempToReal();
+        if (activityType == FormActivityType.startCreatingOrEditing) {
+          _formModelStructure._setInitialFormDataForItemFirstLoad();
+        }
+
+        final Map<String, dynamic> patchedOnly = <String, dynamic>{};
+        if (activityType == FormActivityType.patchFormFields) {
+          if (patchedPlainPropNames != null) {
+            for (final String propName in patchedPlainPropNames) {
+              patchedOnly[propName] = _formModelStructure._getCurrentPropValue(
+                propName: propName,
+              );
+            }
+          }
+          if (prePatchOptValues != null) {
+            for (final MapEntry<String, dynamic> entry
+                in prePatchOptValues.entries) {
+              final dynamic updatedValue =
+                  _formModelStructure._getCurrentPropValue(
+                propName: entry.key,
+              );
+              if (!ComparisonUtils.compareDynamicAndDynamic(
+                entry.value,
+                updatedValue,
+              )) {
+                patchedOnly[entry.key] = updatedValue;
+              }
+            }
+          }
+          if (patchedOnly.isNotEmpty) {
+            effectiveForceOverwriteNames = patchedOnly.keys.toSet();
+          }
+        }
+
+        _formKeyPatchValue(
+          newCurrentValue: _formModelStructure._currentFormData,
+          forceOverwriteFocusedFields: forceOverwriteFocusedFields,
+          forceOverwriteFieldNames: effectiveForceOverwriteNames,
+        );
+
+        if (activityType == FormActivityType.patchFormFields &&
+            patchedOnly.isNotEmpty) {
+          _reconcilePendingDebounceWithPatch(patchedOnly);
+        }
+      }
+
+      _formModelStructure._setFormDataState(
+        formDataState: formDataState,
+        error: error,
+      );
+
+      if (activityType == FormActivityType.startCreatingOrEditing &&
+          formDataState.isLoaded) {
+        _formModelStructure._formInitialDataReady = true;
+      }
+
+      if (_formModelStructure._formInitialDataReady &&
+          activityType == FormActivityType.startCreatingOrEditing &&
+          _internalFormMode == InternalFormMode.edit) {
+        final List<FormBuilderState> activeForms = ui._visibleFormBuilderStates;
+        for (FormBuilderState formState in activeForms) {
+          formState.validate(focusOnInvalid: false);
+        }
+      }
+      return true;
+    } catch (e, stackTrace) {
+      ErrorInfo errorInfo = _handleError(
+        module: relatedModule,
+        methodName: "__endFormActivityWithDataState",
+        error: e,
+        stackTrace: stackTrace,
+        showSnackBar: true,
+        tipDocument: null,
+      );
+
+      if (commitTempValues) {
+        _formKeyPatchValue(
+          newCurrentValue: _formModelStructure._currentFormData,
+          forceOverwriteFocusedFields: forceOverwriteFocusedFields,
+          forceOverwriteFieldNames: effectiveForceOverwriteNames,
+        );
+      }
+      final fallbackState = switch (activityType) {
+        FormActivityType.startCreatingOrEditing =>
+          FormDataStateFatalError(errorInfo: errorInfo),
+        FormActivityType.updateFromFormView =>
+          FormDataStateLoadedFresh(transientErrorInfo: errorInfo),
+        FormActivityType.patchFormFields =>
+          FormDataStateLoadedFresh(transientErrorInfo: errorInfo),
+      };
+
+      _formModelStructure._setFormDataState(
+        formDataState: fallbackState,
+        error: e,
+      );
+      return false;
+    } finally {
+      _formModelStructure.__isTempMode = false;
+    }
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  /// Applies [patchData] entries targeting [PlainFormPropModel] properties
+  /// and returns the resolved `propName`s that were updated.
+  Future<Set<String>> _applyPatchDataForPlainProps({
     required ExecutionTrace executionTrace,
     required FormPatchSource patchSource,
     required Map<String, XVal<Object?>> patchData,
     required bool setForInitial,
   }) async {
+    final Set<String> patchedPropNames = {};
+
     for (final MapEntry<String, XVal<Object?>> entry in patchData.entries) {
       final String patchPropName = entry.key;
       final XVal<Object?> xVal = entry.value;
@@ -737,9 +971,15 @@ abstract class BaseFormModel<
           value: valueWrap.value,
           setForInitial: setForInitial,
         );
+        patchedPropNames.add(propModel.propName);
       }
     }
+
+    return patchedPropNames;
   }
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   // ===========================================================================
   // UNIFIED OPTION PROP DATA LOADING (CASCADE)
@@ -1190,8 +1430,11 @@ abstract class BaseFormModel<
     }
   }
 
+  // ***************************************************************************
+
   /// Clears form data associated with a specific data state.
   void _clearDataWithDataState({required FormDataState formDataState}) {
+    _cancelPendingTextFieldDebounce();
     try {
       __disableAutovalidation();
       _formModelStructure._clearFormDataWithState(
@@ -1286,63 +1529,6 @@ abstract class BaseFormModel<
   // ***************************************************************************
   // ***************************************************************************
 
-  /// Concludes form activity with a given data state, updating actual values and UI state.
-  bool __endFormActivityWithDataState({
-    required FormDataState formDataState,
-    required FormActivityType activityType,
-    required dynamic error,
-  }) {
-    try {
-      _formModelStructure._updateTempToReal();
-      if (activityType == FormActivityType.startCreatingOrEditing) {
-        _formModelStructure._setInitialFormDataForItemFirstLoad();
-      }
-      _formKeyPatchValue(newCurrentValue: _formModelStructure._currentFormData);
-      _formModelStructure._setFormDataState(
-          formDataState: formDataState, error: error);
-
-      if (activityType == FormActivityType.startCreatingOrEditing &&
-          formDataState.isLoaded) {
-        _formModelStructure._formInitialDataReady = true;
-      }
-
-      if (_formModelStructure._formInitialDataReady &&
-          activityType == FormActivityType.startCreatingOrEditing &&
-          _internalFormMode == InternalFormMode.edit) {
-        final List<FormBuilderState> activeForms = ui._visibleFormBuilderStates;
-        for (FormBuilderState formState in activeForms) {
-          formState.validate(focusOnInvalid: false);
-        }
-      }
-      return true;
-    } catch (e, stackTrace) {
-      ErrorInfo errorInfo = _handleError(
-        module: relatedModule,
-        methodName: "__endFormActivityWithDataState",
-        error: e,
-        stackTrace: stackTrace,
-        showSnackBar: true,
-        tipDocument: null,
-      );
-
-      _formKeyPatchValue(newCurrentValue: _formModelStructure._currentFormData);
-      final fallbackState = switch (activityType) {
-        FormActivityType.startCreatingOrEditing =>
-          FormDataStateFatalError(errorInfo: errorInfo),
-        FormActivityType.updateFromFormView =>
-          FormDataStateLoadedFresh(transientErrorInfo: errorInfo),
-        FormActivityType.patchFormFields =>
-          FormDataStateLoadedFresh(transientErrorInfo: errorInfo),
-      };
-
-      _formModelStructure._setFormDataState(
-          formDataState: fallbackState, error: e);
-      return false;
-    } finally {
-      _formModelStructure.__isTempMode = false;
-    }
-  }
-
   /// Throws an error if the provided property name does not correspond to a plain property.
   void __throwErrorIfNotAPlainPropName({
     required String propName,
@@ -1359,22 +1545,81 @@ abstract class BaseFormModel<
     }
   }
 
-  /// Clears active form key instant values in UI views.
+  /// Clears active form key instant values in UI views without echoing `_onChanged`.
   void __clearFormKey() {
-    final List<FormBuilderState> activeForms = ui._visibleFormBuilderStates;
-    for (FormBuilderState formState in activeForms) {
-      final Map<String, dynamic> instantValues = formState.instantValue;
-      final Map<String, dynamic> newFormData = {...instantValues}
-        ..updateAll((k, v) => null);
-      formState.patchValue(newFormData);
+    try {
+      _changeEventLocked = true;
+      final List<FormBuilderState> activeForms = ui._visibleFormBuilderStates;
+      for (FormBuilderState formState in activeForms) {
+        final Map<String, dynamic> instantValues = formState.instantValue;
+        final Map<String, dynamic> newFormData = {...instantValues}
+          ..updateAll((k, v) => null);
+        formState.patchValue(newFormData);
+      }
+    } finally {
+      _changeEventLocked = false;
     }
   }
 
-  /// Patches form key values across all visible form builder states.
-  void _formKeyPatchValue({required Map<String, dynamic> newCurrentValue}) {
-    final List<FormBuilderState> activeForms = ui._visibleFormBuilderStates;
-    for (FormBuilderState formState in activeForms) {
-      formState.patchValue(newCurrentValue);
+  // ***************************************************************************
+  // ***************************************************************************
+
+  /// Patches form key values across all visible form builder states while
+  /// suppressing echo-back events and protecting actively typed `TextField`s.
+  void _formKeyPatchValue({
+    required Map<String, dynamic> newCurrentValue,
+    bool forceOverwriteFocusedFields = false,
+    Set<String>? forceOverwriteFieldNames,
+  }) {
+    try {
+      _changeEventLocked = true;
+      final List<FormBuilderState> activeForms = ui._visibleFormBuilderStates;
+
+      // Resolve the currently focused non-readOnly EditableText's owning field once.
+      final BuildContext? focusContext =
+          FocusManager.instance.primaryFocus?.context;
+      final EditableTextState? editableState = focusContext == null
+          ? null
+          : (focusContext is StatefulElement &&
+                  focusContext.state is EditableTextState
+              ? focusContext.state as EditableTextState
+              : focusContext.findAncestorStateOfType<EditableTextState>());
+      final bool isFocusedEditable =
+          editableState != null && !editableState.widget.readOnly;
+      final FormBuilderFieldState? focusedEditableFieldState = isFocusedEditable
+          ? focusContext!.findAncestorStateOfType<FormBuilderFieldState>()
+          : null;
+
+      for (FormBuilderState formState in activeForms) {
+        final Map<String, dynamic> filteredPatch = {};
+        for (final entry in newCurrentValue.entries) {
+          final FormBuilderFieldState? fieldState = formState.fields[entry.key];
+          if (fieldState == null) {
+            continue;
+          }
+          if (ComparisonUtils.compareDynamicAndDynamic(
+            fieldState.value,
+            entry.value,
+          )) {
+            continue;
+          }
+          final bool forceField = forceOverwriteFocusedFields ||
+              (forceOverwriteFieldNames?.contains(entry.key) ?? false);
+          // Avoid echo-back overwriting the active TextField mid-composing.
+          if (!forceField &&
+              (identical(fieldState, focusedEditableFieldState) ||
+                  entry.key == _activeTextFieldInHookCycle ||
+                  entry.key == _pendingTextFieldName)) {
+            continue;
+          }
+          filteredPatch[entry.key] = entry.value;
+        }
+        if (filteredPatch.isNotEmpty) {
+          formState.patchValue(filteredPatch);
+        }
+      }
+    } finally {
+      _changeEventLocked = false;
     }
   }
 
@@ -1518,5 +1763,369 @@ abstract class BaseFormModel<
       formModel: this,
     );
     return actionable;
+  }
+
+  // ***************************************************************************
+  // FORM VIEW DEBOUNCE, OVERLAY-X & HOOK CYCLE COORDINATION
+  // ***************************************************************************
+
+  void _ensureOverlayX({
+    Object? owner,
+    required bool sealCutout,
+    required bool activePhase,
+    Rect? Function()? resolveAllowedGlobalRect,
+  }) {
+    if (owner != null) {
+      _overlayXOwner = owner;
+    }
+    final double targetOpacity =
+        activePhase ? FlutterArtistOverlayAdapter.defaultScrimOpacity : 0.0;
+    final bool subtleIndicator = !activePhase;
+    final OverlayCursorConfig cursorConfig =
+        FlutterArtist.appConfig.overlayCursorConfig;
+    final OverlayCursorStyle targetCursorStyle =
+        activePhase ? cursorConfig.activeCursor : cursorConfig.debounceCursor;
+
+    final FlutterArtistOverlayHandle? existing = _overlayXHandle;
+    if (existing != null && existing.isActive) {
+      if (sealCutout) {
+        existing.sealCutout();
+      } else if (resolveAllowedGlobalRect != null) {
+        existing.setCutout(resolveAllowedGlobalRect);
+      }
+      existing.update(
+        opacity: targetOpacity,
+        showLoadingIndicator: true,
+        subtleIndicator: subtleIndicator,
+        cursorStyle: targetCursorStyle,
+      );
+      return;
+    }
+
+    _overlayXHandle = FlutterArtist.appConfig._overlayAdapter.showOverlay(
+      opacity: targetOpacity,
+      showLoadingIndicator: true,
+      subtleIndicator: subtleIndicator,
+      cursorStyle: targetCursorStyle,
+      resolveAllowedGlobalRect: sealCutout ? null : resolveAllowedGlobalRect,
+    );
+  }
+
+  void _releaseOverlayX() {
+    final FlutterArtistOverlayHandle? handle = _overlayXHandle;
+    _overlayXHandle = null;
+    _overlayXOwner = null;
+    handle?.remove();
+  }
+
+  // ***************************************************************************
+
+  void _cancelPendingTextFieldDebounce({Object? owner}) {
+    if (owner != null) {
+      if (_pendingTextFieldOwner != null &&
+          !identical(owner, _pendingTextFieldOwner)) {
+        return;
+      }
+      if (_pendingTextFieldOwner == null &&
+          _overlayXOwner != null &&
+          !identical(owner, _overlayXOwner)) {
+        return;
+      }
+    }
+    _clearPendingTextFieldState();
+
+    if (!_isExecutingFormHookCycle ||
+        (owner != null && identical(owner, _overlayXOwner))) {
+      _releaseOverlayX();
+    }
+  }
+
+  // ***************************************************************************
+
+  /// Reconciles any queued 350ms text debounce snapshot when `patchFormFields()`
+  /// updates fields programmatically so a later flush never reverts patched values.
+  void _reconcilePendingDebounceWithPatch(Map<String, dynamic> patchedValues) {
+    final String? pendingName = _pendingTextFieldName;
+    if (pendingName == null || patchedValues.isEmpty) {
+      return;
+    }
+    if (patchedValues.containsKey(pendingName)) {
+      _clearPendingTextFieldState();
+      if (!_isExecutingFormHookCycle) {
+        _releaseOverlayX();
+      }
+      return;
+    }
+    if (_pendingTextFieldUiValues != null) {
+      for (final MapEntry<String, dynamic> entry in patchedValues.entries) {
+        if (_pendingTextFieldUiValues!.containsKey(entry.key)) {
+          _pendingTextFieldUiValues![entry.key] = entry.value;
+        }
+      }
+    }
+  }
+
+  // ***************************************************************************
+
+  void _clearPendingTextFieldState() {
+    _textFieldDebounceTimer?.cancel();
+    _textFieldDebounceTimer = null;
+    _pendingTextFieldName = null;
+    _pendingTextFieldUiValues = null;
+    _pendingTextFieldOwner = null;
+    _textFieldDebounceElapsed = false;
+    FlutterArtist._unregisterPendingFormDebounce(this);
+  }
+
+  // ***************************************************************************
+
+  /// Flushes any pending `TextField` edit immediately (optionally sealing the
+  /// `OverlayX` cutout so focus/pointer stay locked until the cycle completes).
+  ///
+  /// Returns `true` when the cycle finished without form errors.
+  Future<bool> _flushPendingTextFieldNow({
+    required bool sealCutout,
+  }) async {
+    if (_isExecutingFormHookCycle) {
+      return false;
+    }
+    if (!_hasPendingTextDebounce) {
+      return true;
+    }
+    if (FlutterArtist.executor.isBusy) {
+      return false;
+    }
+
+    final String propName = _pendingTextFieldName!;
+    final Object? owner = _pendingTextFieldOwner;
+    final Map<String, dynamic> snapshotValues =
+        Map<String, dynamic>.from(_pendingTextFieldUiValues!);
+    _clearPendingTextFieldState();
+
+    if (sealCutout) {
+      _isSealedFlushActive = true;
+    }
+    try {
+      return await _runFormHookCycle(
+        owner: owner,
+        triggerPropName: propName,
+        formKeyInstantValuesInUI: snapshotValues,
+        sealCutout: sealCutout,
+      );
+    } finally {
+      _isSealedFlushActive = false;
+    }
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  void _flushPendingTextFieldIfLeft({
+    required Object owner,
+    FormBuilderState? formState,
+  }) {
+    if (_isSealedFlushActive || _isExecutingFormHookCycle) return;
+    final String? pendingName = _pendingTextFieldName;
+    if (pendingName == null) return;
+    if (_pendingTextFieldOwner != null &&
+        !identical(owner, _pendingTextFieldOwner)) {
+      return;
+    }
+
+    final FocusNode? primaryFocus = FocusManager.instance.primaryFocus;
+    final FormBuilderFieldState<dynamic, dynamic>? pendingField =
+        formState?.fields[pendingName];
+    final bool stillInsideField = primaryFocus != null &&
+        pendingField != null &&
+        pendingField.mounted &&
+        (primaryFocus == pendingField.effectiveFocusNode ||
+            primaryFocus.context
+                    ?.findAncestorStateOfType<FormBuilderFieldState>() ==
+                pendingField);
+
+    if (stillInsideField) return;
+
+    unawaited(_flushPendingTextFieldNow(sealCutout: true));
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  Future<void> _handleFormViewFieldChanged({
+    required Object owner,
+    required String changedPropName,
+    required bool isTextInput,
+    required Map<String, dynamic> formKeyInstantValuesInUI,
+    Rect? Function()? resolveAllowedCutoutRect,
+  }) async {
+    // 1. TextField -> 1-slot 350ms debounce + OverlayX cutout shield.
+    if (isTextInput) {
+      _pendingTextFieldName = changedPropName;
+      _pendingTextFieldUiValues =
+          Map<String, dynamic>.from(formKeyInstantValuesInUI);
+      _pendingTextFieldOwner = owner;
+      _textFieldDebounceElapsed = false;
+      FlutterArtist._registerPendingFormDebounce(this);
+
+      if (!_isExecutingFormHookCycle) {
+        _ensureOverlayX(
+          owner: owner,
+          sealCutout: false,
+          activePhase: false,
+          resolveAllowedGlobalRect: resolveAllowedCutoutRect,
+        );
+      } else if ((_overlayXHandle?.hasCutout ?? false) &&
+          resolveAllowedCutoutRect != null) {
+        _overlayXHandle?.setCutout(resolveAllowedCutoutRect);
+      }
+
+      _textFieldDebounceTimer?.cancel();
+      _textFieldDebounceTimer = Timer(_formTextInputDebounceDuration, () {
+        _textFieldDebounceElapsed = true;
+        unawaited(_tryFlushPendingFormCycle());
+      });
+      return;
+    }
+
+    // 2. Discrete field -> merge pending TextField snapshot, seal, run now.
+    final Map<String, dynamic> mergedValues = {
+      if (_pendingTextFieldUiValues != null) ..._pendingTextFieldUiValues!,
+      ...formKeyInstantValuesInUI,
+    };
+    _clearPendingTextFieldState();
+
+    await _runFormHookCycle(
+      owner: owner,
+      triggerPropName: changedPropName,
+      formKeyInstantValuesInUI: mergedValues,
+      sealCutout: true,
+    );
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  Future<void> _tryFlushPendingFormCycle() async {
+    if (_isExecutingFormHookCycle ||
+        !_textFieldDebounceElapsed ||
+        !_hasPendingTextDebounce) {
+      return;
+    }
+    if (FlutterArtist.executor.isBusy) {
+      return;
+    }
+
+    final String propName = _pendingTextFieldName!;
+    final Object? owner = _pendingTextFieldOwner;
+    final Map<String, dynamic> snapshotValues =
+        Map<String, dynamic>.from(_pendingTextFieldUiValues!);
+    _clearPendingTextFieldState();
+
+    await _runFormHookCycle(
+      owner: owner,
+      triggerPropName: propName,
+      formKeyInstantValuesInUI: snapshotValues,
+      sealCutout: false,
+    );
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  Future<bool> _runFormHookCycle({
+    Object? owner,
+    required String triggerPropName,
+    required Map<String, dynamic> formKeyInstantValuesInUI,
+    required bool sealCutout,
+  }) async {
+    if (_isExecutingFormHookCycle) return false;
+    _isExecutingFormHookCycle = true;
+    _activeTextFieldInHookCycle = sealCutout ? null : triggerPropName;
+
+    _ensureOverlayX(
+      owner: owner,
+      sealCutout: sealCutout,
+      activePhase: true,
+    );
+
+    bool cycleSucceeded = true;
+    try {
+      await FlutterArtist._runWithFieldChangeCycleOverlay(
+        showLoadingIndicator: true,
+        action: () async {
+          final dynamic oldValue = _formModelStructure._getCurrentPropValue(
+            propName: triggerPropName,
+          );
+
+          // Stage 1: update current values and reload dependent option cascades.
+          await _onChangeFromFormView(
+            formKeyInstantValuesInUI: formKeyInstantValuesInUI,
+          );
+
+          final bool hasStage1Error = switch (dataState) {
+            FormDataStateFatalError() => true,
+            FormDataStateLoadedFresh(:final transientErrorInfo?) => true,
+            _ => false,
+          };
+          if (hasStage1Error) {
+            cycleSucceeded = false;
+          }
+
+          // Stage 2: dispatch hook for the user-changed property only.
+          final FormPropModel? propModel =
+              _formModelStructure._allPropModelMapX[triggerPropName];
+          final dynamic newValue = _formModelStructure._getCurrentPropValue(
+            propName: triggerPropName,
+          );
+
+          OnChangeDirective directive = OnChangeDirective.continueDefault;
+          if (propModel is OptFormPropModel) {
+            final XData? optXData = propModel is ManagedOptFormPropModel
+                ? _formModelStructure._getCurrentManagedOptPropXData(
+                    propName: triggerPropName,
+                  )
+                : null;
+            directive = await onOptPropChanged(
+              propName: triggerPropName,
+              optSelectionMode: propModel.selectionMode,
+              optPropXData: optXData,
+              oldValue: oldValue,
+              newValue: newValue,
+            );
+          } else if (propModel != null) {
+            directive = await onPlainPropChanged(
+              propName: triggerPropName,
+              oldValue: oldValue,
+              newValue: newValue,
+            );
+          }
+
+          // Stage 3: reserved extension point for future default post-change
+          // behaviors when `directive == OnChangeDirective.continueDefault`.
+          if (directive == OnChangeDirective.continueDefault) {
+            // Nothing extra required beyond Stage 1 updates and Executor refreshes.
+          }
+        },
+      );
+      return cycleSucceeded;
+    } finally {
+      _activeTextFieldInHookCycle = null;
+      _isExecutingFormHookCycle = false;
+
+      if (_hasPendingTextDebounce) {
+        if (_textFieldDebounceElapsed) {
+          unawaited(_tryFlushPendingFormCycle());
+        } else {
+          // User kept typing while Stage 1-3 ran; keep OverlayX alive in subtle mode.
+          _ensureOverlayX(
+            owner: _pendingTextFieldOwner,
+            sealCutout: false,
+            activePhase: false,
+          );
+        }
+      } else {
+        _releaseOverlayX();
+      }
+    }
   }
 }

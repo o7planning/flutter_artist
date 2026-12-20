@@ -228,14 +228,10 @@ abstract class Scalar<ID extends Comparable, VALUE extends Identifiable<ID>,
 
   Set<Type> getResolvedReactionDataTypes() {
     final declaredTypes = getDeclaredReactionDataTypes();
-    final Set<Type> allEffectiveTypes = {...declaredTypes};
-
-    for (var family in FlutterArtist.appConfig.projectionFamilies) {
-      if (declaredTypes.any((type) => family.members.contains(type))) {
-        allEffectiveTypes.addAll(family.members);
-      }
+    if (declaredTypes.isEmpty) {
+      return {};
     }
-    return allEffectiveTypes;
+    return DataTypeEventUtils.getProjectionsDataTypes(declaredTypes);
   }
 
   bool isPendingOrStale({required bool requiresVisible}) {
@@ -274,6 +270,9 @@ abstract class Scalar<ID extends Comparable, VALUE extends Identifiable<ID>,
       );
     }
   }
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   void _updateScalarSyncSessionState({
     required ExecutionTrace executionTrace,
@@ -321,7 +320,7 @@ abstract class Scalar<ID extends Comparable, VALUE extends Identifiable<ID>,
     if (_scalarSyncSessionState != null) {
       final nextState = ScalarDataStateUtils.calculateNewLazyDataState(
         currentScalarDataState: dataState,
-        hasParentValue: _parent?.value != null,
+        hasParentValue: _parent == null || _parent?.value != null,
         isRootScalar: isRoot,
         parentValueChanged: false,
         filterCriteriaChanged: false,
@@ -765,11 +764,13 @@ abstract class Scalar<ID extends Comparable, VALUE extends Identifiable<ID>,
     required bool errorInFilter,
     required bool resetSyncSessionState,
   }) {
+    // Capture prior error flag before overwriting `_scalarDataState`.
+    final bool hadError = hasError;
     _scalarDataState = scalarDataState;
     if (resetSyncSessionState) {
       _resetScalarSyncSessionState(executionTrace: null);
     }
-    if (hasError) {
+    if (hadError) {
       _lastQueryResultState = ActionResultState.fail;
       if (errorInFilter) {
         __setNewFilterCriteriaSnapshot(newXFilterCriteria: null);
@@ -996,8 +997,7 @@ abstract class Scalar<ID extends Comparable, VALUE extends Identifiable<ID>,
     required bool checkBusy,
     required bool checkAllow,
   }) {
-    // Remove condition: __lockAddMoreQuery
-    final bool isBusy = FlutterArtist.executor.isBusy;
+    final bool isBusy = FlutterArtist.isQueryLocked;
 
     return ScalarQueryPrecheckUtils.checkBeforeQuery(
       checkBusy: checkBusy,
@@ -1038,7 +1038,7 @@ abstract class Scalar<ID extends Comparable, VALUE extends Identifiable<ID>,
   }) {
     return ScalarClearValuePrecheckUtils.checkBeforeClearValue(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       hasActiveViews: ui.hasVisibleViews(includeDescendants: true),
     );
   }
@@ -1052,7 +1052,7 @@ abstract class Scalar<ID extends Comparable, VALUE extends Identifiable<ID>,
   }) {
     return ScalarLoadExtraDataPrecheckUtils.checkBeforeLoadExtraData(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
     );
   }
 

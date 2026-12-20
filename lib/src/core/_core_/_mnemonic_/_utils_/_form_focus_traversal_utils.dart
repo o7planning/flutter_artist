@@ -54,6 +54,58 @@ class FormFocusTraversalUtils {
     return KeyEventResult.ignored;
   }
 
+  /// Programmatically moves focus forward or backward inside [scopeNode] after
+  /// an async seal-and-flush completes (when the original `Tab` event has already
+  /// been consumed).
+  static bool moveFocusRelative({
+    required BuildContext context,
+    required FocusNode scopeNode,
+    required FocusNode? originFocusNode,
+    required bool forward,
+    required bool isCircular,
+  }) {
+    final FocusNode? current =
+        originFocusNode ?? FocusManager.instance.primaryFocus;
+    if (current == null || current == scopeNode) {
+      return false;
+    }
+
+    final FocusTraversalPolicy policy =
+        FocusTraversalGroup.maybeOf(context) ?? ReadingOrderTraversalPolicy();
+
+    final Iterable<FocusNode> eligibleNodes = scopeNode.traversalDescendants
+        .where((FocusNode n) => n.canRequestFocus && !n.skipTraversal);
+    final List<FocusNode> formFocusNodes =
+        policy.sortDescendants(eligibleNodes, current).toList();
+
+    if (formFocusNodes.isEmpty) {
+      return false;
+    }
+
+    final int currentIndex = formFocusNodes.indexOf(current);
+    if (currentIndex == -1) {
+      return forward ? current.nextFocus() : current.previousFocus();
+    }
+
+    if (forward) {
+      if (currentIndex == formFocusNodes.length - 1) {
+        if (!isCircular) return current.nextFocus();
+        formFocusNodes.first.requestFocus();
+        return true;
+      }
+      formFocusNodes[currentIndex + 1].requestFocus();
+      return true;
+    } else {
+      if (currentIndex == 0) {
+        if (!isCircular) return current.previousFocus();
+        formFocusNodes.last.requestFocus();
+        return true;
+      }
+      formFocusNodes[currentIndex - 1].requestFocus();
+      return true;
+    }
+  }
+
   /// Prevents single-line [TextField] widgets from triggering Flutter's default
   /// mobile-first `TextInputAction.done` (`unfocus()`) behavior on `Enter` when
   /// no custom `resolveNextFocus()` action was executed.

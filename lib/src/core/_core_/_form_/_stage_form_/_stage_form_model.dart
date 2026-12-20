@@ -26,9 +26,6 @@ abstract class StageFormModel<
   }
 
   @override
-  bool get hasError => dataState.isFatalError;
-
-  @override
   String get name => stage.name;
 
   late final Stage<
@@ -169,6 +166,7 @@ abstract class StageFormModel<
     required FormModelDataLoadIntent executionIntent,
   }) async {
     __assertThisXStageFormModel(thisXStageFormModel);
+
     thisXStageFormModel._createAndSetFormModelExecutionIntentDone();
 
     final executionResult = executionIntent.resultWrapper._setResult(
@@ -195,6 +193,10 @@ abstract class StageFormModel<
         _clearDataWithDataState(formDataState: const FormDataStatePending());
       }
       return true;
+    }
+
+    if (!_isExecutingFormHookCycle) {
+      _cancelPendingTextFieldDebounce();
     }
 
     final FormPatch? formPatch = thisXStageFormModel.formPatch;
@@ -294,6 +296,14 @@ abstract class StageFormModel<
     await FlutterArtist.executor._executeExecutionUnitQueue();
     return executionIntent.result;
   }
+
+  // ***************************************************************************
+
+  @override
+  bool _checkBeforeResetForm() => stage.checkBeforeResetForm().yes;
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   void __assertThisXStageFormModel(XStageFormModel thisXStageFormModel) {
     if (!identical(thisXStageFormModel.formModel, this)) {

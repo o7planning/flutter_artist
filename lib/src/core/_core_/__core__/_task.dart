@@ -6,12 +6,12 @@ part of '../core.dart';
 /// [TaskDataStatePending] -> (loads INIT_DATA) -> [TaskDataStateLoadedFresh]
 /// -> (submission) -> [TaskDataStateSubmissionAttempted]
 abstract class Task<
-INIT_DATA extends TaskInitData, //
-RESULT_DATA extends TaskResultData, //
-FORM_OUTPUT extends FormOutput> extends WorkNode<
-    INIT_DATA, //
-    RESULT_DATA, //
-    FORM_OUTPUT>
+        INIT_DATA extends TaskInitData, //
+        RESULT_DATA extends TaskResultData, //
+        FORM_OUTPUT extends FormOutput> extends WorkNode<
+        INIT_DATA, //
+        RESULT_DATA, //
+        FORM_OUTPUT>
     implements PrimaryFeatureModel, FormHost, MnemonicScope, ClassDefViewable {
   @override
   Map<String, Type> getGenericsInfoMap() {
@@ -125,7 +125,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
   @OverridableMethodAnnotation()
   String get restartConfirmMessage =>
       "Are you sure you want to restart this task? "
-          "All current progress and unsaved data will be cleared.";
+      "All current progress and unsaved data will be cleared.";
 
   // ===========================================================================
   // ABSTRACT CONTRACTS
@@ -189,8 +189,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
     executionTrace.addInfo(
       codeId: "#090100",
       shortDesc:
-      "${debugObjHtml(this)} -> Begin ${executionUnitType
-          .asDebugExecutionUnit()} (Restart Task)",
+          "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()} (Restart Task)",
     );
 
     final executionResult = executionIntent.resultWrapper._setResult(
@@ -198,6 +197,19 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
       objectCaller: this,
       methodName: '_unitRestart',
     );
+
+    void syncFormStateAfterTaskStateChange() {
+      if (formModel == null) return;
+      final newFormDataState = TaskFormDataStateUtils.calculateNewLazyDataState(
+        currentFormDataState: formModel!.dataState,
+        taskDataState: _dataState,
+        hasInitData: _initData != null,
+      );
+      formModel!._formModelStructure._setFormDataState(
+        formDataState: newFormDataState,
+        error: null,
+      );
+    }
 
     TaskErrorInfo? taskErrorInfo;
 
@@ -226,8 +238,8 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
         tipDocument: null,
       );
       executionResult._setErrorInfo(errorInfo: errorInfo);
-      // TODO Review
       _dataState = TaskDataStatePending.failed(errorInfo: taskErrorInfo);
+      syncFormStateAfterTaskStateChange();
       return;
     }
 
@@ -257,7 +269,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
       if (taskInitData == null) {
         throw AppError(
           errorMessage:
-          "${getClassName(this)}.performLoadInitData() return null InitData",
+              "${getClassName(this)}.performLoadInitData() return null InitData",
         );
       }
     } catch (e, stackTrace) {
@@ -278,25 +290,12 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
       executionResult._setErrorInfo(errorInfo: errorInfo);
       _dataState = TaskDataStatePending.failed(errorInfo: taskErrorInfo);
-
-      if (formModel != null) {
-        final newFormDataState =
-        TaskFormDataStateUtils.calculateNewLazyDataState(
-          currentFormDataState: formModel!.dataState,
-          taskDataState: _dataState,
-          hasInitData: _initData != null,
-        );
-        formModel!._formModelStructure._setFormDataState(
-          formDataState: newFormDataState,
-          error: null,
-        );
-      }
+      syncFormStateAfterTaskStateChange();
 
       executionTrace.addInfo(
         codeId: "#090500",
         shortDesc:
-        "The ${debugObjHtml(
-            this)}.performLoadInitData() method encountered an error!",
+            "The ${debugObjHtml(this)}.performLoadInitData() method encountered an error!",
         errorInfo: errorInfo,
       );
       __refreshLoadingInitDataState(isLoading: false);
@@ -332,6 +331,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
       executionResult._setErrorInfo(errorInfo: errorInfo);
       _dataState = TaskDataStatePending.failed(errorInfo: taskErrorInfo);
+      syncFormStateAfterTaskStateChange();
       __refreshLoadingInitDataState(isLoading: false);
       return;
     }
@@ -366,6 +366,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
       executionResult._setErrorInfo(errorInfo: errorInfo);
       _dataState = TaskDataStatePending.failed(errorInfo: taskErrorInfo);
+      syncFormStateAfterTaskStateChange();
       __refreshLoadingInitDataState(isLoading: false);
       return;
     }
@@ -388,20 +389,11 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
     // 5. Coordinate FormModel Lifecycle
     if (formModel != null) {
-      final newFormDataState = TaskFormDataStateUtils.calculateNewLazyDataState(
-        currentFormDataState: formModel!.dataState,
-        taskDataState: _dataState,
-        hasInitData: _initData != null,
-      );
       executionTrace.addInfo(
         codeId: "#090300",
-        shortDesc:
-        "Transitioning FormModel state to ${newFormDataState.toBriefInfo()}.",
+        shortDesc: "Transitioning FormModel state.",
       );
-      formModel!._formModelStructure._setFormDataState(
-        formDataState: newFormDataState,
-        error: null,
-      );
+      syncFormStateAfterTaskStateChange();
     }
   }
 
@@ -414,7 +406,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
     required ExecutionUnitType executionUnitType,
     required XTask<INIT_DATA, RESULT_DATA, FORM_OUTPUT> thisXTask,
     required TaskSubmitIntent<INIT_DATA, RESULT_DATA, FORM_OUTPUT>
-    executionIntent,
+        executionIntent,
   }) async {
     __assertThisXTask(thisXTask);
     thisXTask._createAndSetTaskIntentDone(
@@ -424,8 +416,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
     executionTrace.addInfo(
       codeId: "#093100",
       shortDesc:
-      "${debugObjHtml(this)} -> Begin ${executionUnitType
-          .asDebugExecutionUnit()} (Submit)",
+          "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()} (Submit)",
     );
 
     final executionResult = executionIntent.resultWrapper._setResult(
@@ -469,8 +460,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
       if (data == null) {
         throw ApiError(
           errorMessage:
-          "${getClassNameWithoutGenerics(
-              this)}.performSubmit() return ResultData null",
+              "${getClassNameWithoutGenerics(this)}.performSubmit() return ResultData null",
         );
       }
       _submitResultData = data;
@@ -501,10 +491,10 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
     if (this is SessionEstablisher) {
       try {
         final ILoggedInUser? authenticatedUser =
-        (this as SessionEstablisher).extractAuthenticatedUser();
+            (this as SessionEstablisher).extractAuthenticatedUser();
 
         final bool sessionSuccess =
-        await FlutterArtist.globalsManager._establishSessionFromWorkflow(
+            await FlutterArtist.globalsManager._establishSessionFromWorkflow(
           executionTrace: executionTrace,
           workflowUnit: this,
           loggedInUser: authenticatedUser,
@@ -513,7 +503,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
         if (!sessionSuccess) {
           throw AppError(
             errorMessage:
-            "Failed to initialize global user session and application data.",
+                "Failed to initialize global user session and application data.",
           );
         }
       } catch (e, stackTrace) {
@@ -619,9 +609,9 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
         RESULT_DATA,
         FORM_OUTPUT>;
     final TaskRestartIntent<
-        INIT_DATA, //
-        RESULT_DATA> executionIntent =
-    thisXTask._createAndSetTaskIntentRestart();
+            INIT_DATA, //
+            RESULT_DATA> executionIntent =
+        thisXTask._createAndSetTaskIntentRestart();
 
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xActivity);
     await FlutterArtist.executor._executeExecutionUnitQueue();
@@ -656,7 +646,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
   @_PrecheckMethod()
   Actionable<ShowTaskInitDataInspectorPrecheck>
-  checkBeforeShowInitDataInspector() {
+      checkBeforeShowInitDataInspector() {
     return ShowTaskInitDataInspectorPrecheckUtils
         .checkBeforeShowInitDataInspector(
       hasInitData: initData != null,
@@ -668,11 +658,11 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
   @_RootMethodAnnotation()
   Future<Actionable<ShowTaskInitDataInspectorPrecheck>>
-  showDebugInitDataInspector({
+      showDebugInitDataInspector({
     bool showErrorSnackBar = true,
   }) async {
     final Actionable<ShowTaskInitDataInspectorPrecheck> actionable =
-    checkBeforeShowInitDataInspector();
+        checkBeforeShowInitDataInspector();
 
     if (!actionable.yes) {
       if (showErrorSnackBar) {
@@ -697,7 +687,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
   @_PrecheckMethod()
   Actionable<ShowTaskResultDataInspectorPrecheck>
-  checkBeforeShowResultDataInspector() {
+      checkBeforeShowResultDataInspector() {
     return ShowTaskResultDataInspectorPrecheckUtils
         .checkBeforeShowResultDataInspector(
       hasResultData: submitResultData != null,
@@ -709,11 +699,11 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
   @_RootMethodAnnotation()
   Future<Actionable<ShowTaskResultDataInspectorPrecheck>>
-  showDebugResultDataInspector({
+      showDebugResultDataInspector({
     bool showErrorSnackBar = true,
   }) async {
     final Actionable<ShowTaskResultDataInspectorPrecheck> actionable =
-    checkBeforeShowResultDataInspector();
+        checkBeforeShowResultDataInspector();
 
     if (!actionable.yes) {
       if (showErrorSnackBar) {
@@ -756,7 +746,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
   bool canRestart() {
     final Actionable<TaskRestartPrecheck> actionable =
-    checkBeforeRestart(checkAllow: true);
+        checkBeforeRestart(checkAllow: true);
     return actionable.yes;
   }
 
@@ -781,7 +771,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
   }) {
     return TaskRestartPrecheckUtils.checkBeforeRestart(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       checkAllow: checkAllow,
       taskDataState: dataState,
       isReexecutionAllowed: _isReexecutionAllowed,
@@ -801,7 +791,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
   }) {
     return TaskSubmitPrecheckUtils.checkBeforeSubmit(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       checkValidate: checkValidate,
       taskDataState: dataState,
       hasForm: formModel != null,
@@ -854,7 +844,32 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
     }
   }
 
+  // ***************************************************************************
+  // ***************************************************************************
+
   Future<TaskSubmitResult<INIT_DATA, RESULT_DATA>> submit() async {
+    final BaseFormModel? currentForm = formModel;
+    if (!FlutterArtist.executor.isBusy &&
+        !FlutterArtist.isFieldChangeCycleActive &&
+        (currentForm?._hasPendingTextDebounce ?? false)) {
+      final bool flushedOk =
+          await currentForm!._flushPendingTextFieldNow(sealCutout: true);
+      if (!flushedOk) {
+        final ErrorInfo? flushErrorInfo = switch (currentForm.dataState) {
+          FormDataStateFatalError(:final errorInfo) => errorInfo,
+          FormDataStateLoadedFresh(:final transientErrorInfo?) =>
+            transientErrorInfo,
+          _ => null,
+        };
+        if (flushErrorInfo != null) {
+          final TaskSubmitResult<INIT_DATA, RESULT_DATA> failResult =
+              TaskSubmitResult<INIT_DATA, RESULT_DATA>(precheck: null);
+          failResult._setErrorInfo(errorInfo: flushErrorInfo);
+          return failResult;
+        }
+      }
+    }
+
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,
       methodName: "submit",
@@ -888,17 +903,20 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
     final XActivity xActivity = _XActivityTaskSubmit(task: this);
     final xTask = xActivity.findXTaskByName(name)
-    as XTask<INIT_DATA, RESULT_DATA, FORM_OUTPUT>;
+        as XTask<INIT_DATA, RESULT_DATA, FORM_OUTPUT>;
 
     final TaskSubmitIntent<INIT_DATA, RESULT_DATA, FORM_OUTPUT>
-    executionIntent = xTask._createAndSetTaskIntentSubmit();
+        executionIntent = xTask._createAndSetTaskIntentSubmit();
 
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xActivity);
     await FlutterArtist.executor._executeExecutionUnitQueue();
     return executionIntent.result;
   }
 
-  void _processNavigationIntent(BuildContext context, {
+  // ***************************************************************************
+
+  void _processNavigationIntent(
+    BuildContext context, {
     required void result,
     required NavigationIntent intent,
   }) {
@@ -982,7 +1000,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
   }) {
     return TaskFormResetPrecheckUtils.checkBeforeResetForm(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       hasForm: formModel != null,
       taskDataState: dataState,
       formDataState: formModel?.dataState,
@@ -1026,7 +1044,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
   @override
   @_PrecheckMethod()
   Actionable<ShowFormModelInspectorPrecheck>
-  checkBeforeShowFormModelInspector() {
+      checkBeforeShowFormModelInspector() {
     if (formModel == null) {
       return Actionable.no(
         errCode: ShowFormModelInspectorPrecheck.noForm,
@@ -1038,7 +1056,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
   @override
   @_RootMethodAnnotation()
   Future<Actionable<ShowFormModelInspectorPrecheck>>
-  showDebugFormModelInspector({
+      showDebugFormModelInspector({
     bool showErrorSnackBar = true,
   }) async {
     final actionable = checkBeforeShowFormModelInspector();

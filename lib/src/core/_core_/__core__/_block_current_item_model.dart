@@ -1256,6 +1256,9 @@ class BlockCurrentItemModel<
       thisXBlock: thisXBlockCurrentItemModel.xBlock,
     );
 
+    // Discard any pending edit-mode debounce timer before switching to creation mode.
+    formModel!._cancelPendingTextFieldDebounce();
+
     executionTrace.addInfo(
       codeId: "#004060",
       shortDesc: "${debugObjHtml(formModel)} set formMode to creation.",
@@ -1332,9 +1335,6 @@ class BlockCurrentItemModel<
     }
     return success;
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   // ***************************************************************************
   // ***************************************************************************
@@ -1526,7 +1526,7 @@ class BlockCurrentItemModel<
   }) {
     return BlockClearCurrentItemPrecheckUtils.checkBeforeClearCurrentItem<ITEM>(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       currentItem: currentItem,
     );
   }
@@ -1542,7 +1542,7 @@ class BlockCurrentItemModel<
         ITEM>(
       currentItem: currentItem,
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       findItemSameIdWith: (targetItem) =>
           block.findItemSameIdWith(item: targetItem),
     );
@@ -1576,7 +1576,6 @@ class BlockCurrentItemModel<
   // ***************************************************************************
 
   @_PrecheckPrivateMethod()
-  // @seeAlso: _checkBeforeRefreshCurrentItem()
   Actionable<BlockSetCurrentItemPrecheck> _checkBeforeSetItemAsCurrent({
     required ITEM? item,
     required bool checkBusy,
@@ -1585,7 +1584,7 @@ class BlockCurrentItemModel<
     return BlockSetCurrentItemPrecheckUtils.checkBeforeSetItemAsCurrent<ITEM>(
       item: item,
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       errCodeIfItemIsNull: errCodeIfItemIsNull,
       findItemSameIdWith: (targetItem) =>
           block.findItemSameIdWith(item: targetItem),
@@ -1602,7 +1601,7 @@ class BlockCurrentItemModel<
   }) {
     return BlockItemCreationPrecheckUtils.checkBeforeCreateItemOnForm(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       hasForm: formModel != null,
       blockDataState: block.dataState,
       checkAllow: checkAllow,
@@ -1620,7 +1619,7 @@ class BlockCurrentItemModel<
   }) {
     return BlockFormResetPrecheckUtils.checkBeforeResetForm(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       hasForm: formModel != null,
       formDataState: formModel?.dataState,
       isDirty: formModel?.isDirty() ?? false,
@@ -1660,7 +1659,7 @@ class BlockCurrentItemModel<
   }) {
     return BlockFormSavePrecheckUtils.checkBeforeSaveForm(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       hasForm: formModel != null,
       formDataState: formModel?.dataState,
       isDirty: formModel?.isDirty() ?? false,
@@ -1682,7 +1681,7 @@ class BlockCurrentItemModel<
   }) {
     return BlockItemEditPrecheckUtils.checkBeforeEditItemOnForm<ITEM>(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       hasForm: formModel != null,
       blockDataState: block.dataState,
       item: item,

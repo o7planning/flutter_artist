@@ -20,7 +20,6 @@ import 'package:flutter_artist_commons_ui/flutter_artist_commons_ui.dart'
 import 'package:flutter_artist_commons_ui/flutter_artist_commons_ui.dart';
 import 'package:flutter_artist_core/flutter_artist_core.dart'
     hide FlutterArtistLocaleAdapter;
-import 'package:flutter_artist_overlay_adapter/flutter_artist_overlay_adapter.dart';
 import 'package:flutter_artist_router/flutter_artist_router.dart';
 import 'package:flutter_artist_styles/flutter_artist_styles.dart';
 import 'package:flutter_artist_styles_inspector/flutter_artist_styles_inspector.dart';
@@ -479,6 +478,8 @@ part '_config_/_block_config.dart';
 
 part '_config_/_lov_model_config.dart';
 
+part '_config_/_overlay_cursor_config.dart';
+
 part '_config_/_coordinator_config.dart';
 
 part '_config_/_event_config.dart';
@@ -492,6 +493,14 @@ part '_event_/_block_event_reaction.dart';
 part '_dialog_/_process_restart_confirm_dialog.dart';
 
 part '_dialog_/_fa_detail_dialog.dart';
+
+part '_dialog_/_forbidden_on_changed_dialog_/_forbidden_on_changed_models.dart';
+
+part '_ui_/_field_on_changed_guard.dart';
+
+part '_dialog_/_forbidden_on_changed_dialog_/_forbidden_on_changed_banner.dart';
+
+part '_dialog_/_forbidden_on_changed_dialog_/__forbidden_on_changed_dialog.dart';
 
 part '_dialog_/_task_restart_confirm_dialog.dart';
 
@@ -746,6 +755,15 @@ part '_v1_/_login_activity_v1.dart';
 part '../notification/simple/_simple_notification_service.dart';
 
 part '_observer_/_navigator_observer.dart';
+
+part '_overlay_/material_overlay_adapter.dart';
+
+part '_overlay_/_overlay_layer.dart';
+
+part '_overlay_/_overlay_handler.dart';
+part '_overlay_/_overlay_feedback.dart';
+part '_overlay_/__overlay_adapter.dart';
+part '_overlay_/_overlay_adapter_extension.dart';
 
 part '_execution_unit_step_/block_operation_step.dart';
 

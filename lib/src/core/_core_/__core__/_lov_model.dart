@@ -126,8 +126,7 @@ abstract class LovModel<
 
   /// Indicates whether the LOV's FilterPanel has uncommitted draft changes.
   bool get hasUnappliedFilter =>
-      filterModel != null &&
-      filterModel!.committedFilterCriteria != filterCriteria;
+      filterModel != null && filterModel!.draftFilterCriteria != filterCriteria;
 
   @override
   bool get hasError => lovErrorInfo != null || filterErrorInfo != null;
@@ -321,7 +320,7 @@ abstract class LovModel<
     return LovQueryPrecheckUtils.checkBeforeQuery(
       checkBusy: checkBusy,
       checkAllow: checkAllow,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isQueryLocked,
       qryMethod: qryMethod,
       nativeQueryMode: config.nativeQueryMode,
       lastQueryType: _lastQueryType,
@@ -331,6 +330,9 @@ abstract class LovModel<
       checkQueryAllowed: _checkQueryAllowed,
     );
   }
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   /// Queries the LOV dataset using the active or patched filter criteria.
   @override
@@ -344,20 +346,18 @@ abstract class LovModel<
     if (filterModel != null && filterModel!.lockAddMoreQuery) {
       return LovQueryResult<ID, ITEM>._();
     }
-    if (filterModel != null) {
-      filterModel!._applyFilterSyncDirective(
-        filterSyncDirective: filterSyncDirective,
-        filterPatch: filterPatch,
-      );
-    }
     return await __queryInternal(
       methodName: 'query',
       qryMethod: BlockQryMethodName.query,
       filterPatch: filterPatch,
       specifiedPageable: pageable,
       listUpdateStrategy: ListUpdateStrategy.replace,
+      filterSyncDirective: filterSyncDirective,
     );
   }
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   /// Queries the next page and replaces the current visible items.
   @override
@@ -375,6 +375,9 @@ abstract class LovModel<
     );
   }
 
+  // ***************************************************************************
+  // ***************************************************************************
+
   /// Queries the previous page and replaces the current visible items.
   @override
   @_RootMethodAnnotation()
@@ -390,6 +393,9 @@ abstract class LovModel<
       listUpdateStrategy: ListUpdateStrategy.replace,
     );
   }
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   /// Queries the next page and merges/appends items to the current list.
   @override
@@ -416,6 +422,7 @@ abstract class LovModel<
     required FilterPatch? filterPatch,
     required Pageable? specifiedPageable,
     required ListUpdateStrategy listUpdateStrategy,
+    FilterSyncDirective filterSyncDirective = FilterSyncDirective.useCommitted,
   }) async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,
@@ -446,6 +453,15 @@ abstract class LovModel<
       );
       return LovQueryResult<ID, ITEM>._precheckFail(
         precheck: precheckResult.actionable.errCode!,
+      );
+    }
+
+    // Apply sync directive only after precheck succeeds so rejected queries
+    // never overwrite committed criteria or roll back draft edits.
+    if (filterModel != null && qryMethod == BlockQryMethodName.query) {
+      filterModel!._applyFilterSyncDirective(
+        filterSyncDirective: filterSyncDirective,
+        filterPatch: filterPatch,
       );
     }
 
@@ -481,6 +497,9 @@ abstract class LovModel<
     FilterSyncDirective filterSyncDirective = FilterSyncDirective.useCommitted,
   }) async {
     if (filterModel != null && filterModel!.lockAddMoreQuery) {
+      return;
+    }
+    if (FlutterArtist.isQueryLocked) {
       return;
     }
     FlutterArtist.codeFlowLogger._addMethodCall(
@@ -520,6 +539,9 @@ abstract class LovModel<
   /// Clears cached items and resets the LOV back to [LovDataStatePending.initial].
   @_RootMethodAnnotation()
   Future<void> clearItems({bool clearSelection = true}) async {
+    if (FlutterArtist.isActionLocked) {
+      return;
+    }
     _items.clear();
     _highlightedItem = null;
     if (clearSelection) {
@@ -564,8 +586,6 @@ abstract class LovModel<
     );
 
     // 1. Validate committed FilterCriteriaSnapshot from owned FilterModel.
-    //    If the FilterModel failed to load, abort immediately without fabricating
-    //    fallback criteria.
     final FilterModel fm = thisXLovModel.xFilterModel.filterModel;
     final FilterCriteriaSnapshot<FILTER_CRITERIA>?
         committedFilterCriteriaSnapshot = fm._committedFilterCriteriaSnapshot
@@ -607,8 +627,7 @@ abstract class LovModel<
       return;
     }
 
-    // 2B. Contradiction short-circuit (EmptyConditionPolicy.alwaysFalse):
-    //     Skip performQuery() and resolve an empty LOV dataset immediately.
+    // 2B. Contradiction short-circuit (EmptyConditionPolicy.alwaysFalse).
     if (committedFilterCriteriaSnapshot.filterCriteria.isContradiction) {
       executionTrace.addInfo(
         codeId: "#152080",
@@ -660,6 +679,17 @@ abstract class LovModel<
       final PageData<ITEM>? pageData = apiResult.data;
       final List<ITEM> fetchedItems = pageData?.items ?? const [];
 
+      final bool isPageChanged =
+          config.nativeQueryMode == BlockNativeQueryMode.pageableQuery &&
+              updateStrategy == ListUpdateStrategy.replace &&
+              willBeUsedPageable != null &&
+              _pageable != null &&
+              willBeUsedPageable.page != _pageable!.page;
+
+      if (isPageChanged && !config.preserveSelectionAcrossPages) {
+        _selectedItems.clear();
+      }
+
       if (updateStrategy == ListUpdateStrategy.merge) {
         FaItemsUtils.insertOrReplaceItemsInList(
           items: fetchedItems,
@@ -696,6 +726,10 @@ abstract class LovModel<
         tipDocument: null,
       );
       executionResult._setErrorInfo(errorInfo: errorInfo);
+
+      // TODO(verify lov_data_state.dart): assign LovModelErrorInfo to _dataState
+      // (pending/failed if _items.isEmpty, else loadedStale with errorInfo)
+      // so `lovErrorInfo` and `hasError` reflect performQuery() failures.
     } finally {
       __isQuerying = false;
       _refreshViews();

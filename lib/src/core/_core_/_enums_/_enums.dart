@@ -5,6 +5,8 @@ import 'package:flutter_artist_styles/flutter_artist_styles.dart';
 import '../../icon/icon_constants.dart';
 import '../core.dart';
 
+part 'toast_tone.dart';
+part 'on_change_directive.dart';
 part 'type_ahead_match_mode.dart';
 part 'type_ahead_badge_alignment.dart';
 part 'plain_criterion_value_kind.dart';

@@ -10,6 +10,7 @@ class EffectiveAppConfig {
   final int maxStoredLogEntryCount;
   final DebugOptions debugOptions;
   final ConsoleDebugOptions consoleDebugOptions;
+  final OverlayCursorConfig overlayCursorConfig;
 
   final Future<void> Function({required Locale locale}) _updateLocale;
   final Function() _registerActivities;
@@ -39,6 +40,7 @@ class EffectiveAppConfig {
     required this.maxStoredLogEntryCount,
     required this.debugOptions,
     required this.consoleDebugOptions,
+    required this.overlayCursorConfig,
     //
     required Future<void> Function({required Locale locale}) updateLocale,
     required Function() registerActivities,
@@ -51,8 +53,7 @@ class EffectiveAppConfig {
     required FlutterArtistGlobalDataAdapter globalDataAdapter,
     required FlutterArtistAppCatalogAdapter appCatalogAdapter,
     required FlutterArtistUiAdapter? uiAdapter,
-  })
-      : _updateLocale = updateLocale,
+  })  : _updateLocale = updateLocale,
         _registerActivities = registerActivities,
         _registerShelves = registerShelves,
         _showDebugNetworkInspector = showDebugNetworkInspector,
@@ -69,7 +70,7 @@ class EffectiveAppConfig {
       appName: config.appName,
       // Deep copy or freeze the list to prevent external mutations
       authorizedSessionEstablishers:
-      Set.unmodifiable(config.authorizedSessionEstablishers()),
+          Set.unmodifiable(config.authorizedSessionEstablishers()),
       projectionFamilies: List.unmodifiable(config.projectionFamilies()),
       additionalThemes: List.unmodifiable(config.additionalThemes()),
       garbageCollectionInterval: config.garbageCollectionInterval,
@@ -78,6 +79,7 @@ class EffectiveAppConfig {
       maxStoredLogEntryCount: config.maxStoredLogEntryCount,
       debugOptions: config.debugOptions,
       consoleDebugOptions: config.consoleDebugOptions,
+      overlayCursorConfig: config.overlayCursorConfig,
       //
       updateLocale: config.updateLocale,
       registerActivities: config.registerActivities,

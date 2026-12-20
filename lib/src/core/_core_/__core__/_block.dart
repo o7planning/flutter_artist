@@ -335,8 +335,7 @@ abstract class Block<
   /// Does the FilterPanel contain uncommitted draft criteria that differs
   /// from the currently applied dataset criteria?
   bool get hasUnappliedFilter =>
-      filterModel != null &&
-      filterModel!.committedFilterCriteria != filterCriteria;
+      filterModel != null && filterModel!.draftFilterCriteria != filterCriteria;
 
   BlockDataState get ancestralNonNoneDataState {
     if (parent == null) {
@@ -1917,13 +1916,6 @@ abstract class Block<
       },
     );
     //
-    executionTrace.addNonControllableCall(
-      codeId: "#008900",
-      caller: _EventDispatcher,
-      methodName: "broadcastInternal",
-      suffixShortDesc: "broadcast internal event",
-    );
-    //
     // IN: _unitDeleteItem()
     // Broadcast Internal Events.
     //
@@ -2258,10 +2250,6 @@ abstract class Block<
       methodName: '_unitQuickCreateItem',
     );
     //
-    // (No Precheck Again)
-    //
-    FILTER_CRITERIA blockCurrentFilterCriteria = filterCriteria!;
-    //
     ApiResult<ITEM_DETAIL> result;
     final String methodName = "performQuickCreateItem";
     try {
@@ -2374,9 +2362,7 @@ abstract class Block<
       methodName: '_unitQuickUpdateItem',
     );
     //
-    // No Need Precheck Again.
-    //
-    FILTER_CRITERIA blockCurrentFilterCriteria = filterCriteria!;
+    final FILTER_CRITERIA? blockCurrentFilterCriteria = filterCriteria;
     //
     ApiResult<ITEM_DETAIL> result;
     final String methodName = "performQuickUpdateItem";
@@ -2493,7 +2479,7 @@ abstract class Block<
       methodName: '_unitBackendAction',
     );
     //
-    final FILTER_CRITERIA blockCurrentFilterCriteria = filterCriteria!;
+    final FILTER_CRITERIA? blockCurrentFilterCriteria = filterCriteria;
     //
     ApiResult<ListData<ID>?> actionResult;
     try {
@@ -2604,13 +2590,6 @@ abstract class Block<
       parameters: {
         "effectiveItemIds": effectedItemIds,
       },
-    );
-    //
-    executionTrace.addNonControllableCall(
-      codeId: "#045900",
-      caller: _EventDispatcher,
-      methodName: "broadcastInternal",
-      suffixShortDesc: "broadcast internal event",
     );
     //
     // IN: _unitBackendAction()
@@ -2899,58 +2878,70 @@ abstract class Block<
             executionTrace: executionTrace,
             removeItem: removeItem,
           );
-          return null;
-        }
-        //
-        executionTrace.addControllableCall(
-          codeId: "#016580",
-          caller: this,
-          methodName: "findSiblingItem",
-          suffixShortDesc: "",
-          parameters: {"item": removeItem},
-        );
-        siblingItem = findSiblingItem(item: removeItem);
-        //
-        executionTrace.addInfo(
-          codeId: "#016600",
-          shortDesc:
-              "${debugObjHtml(this)} --> remove the current item ${debugObjHtml(removeItem)}.",
-        );
-        await _removeItemFromList(
-          executionTrace: executionTrace,
-          removeItem: removeItem,
-        );
-        //
-        executionTrace.addInfo(
-          codeId: "#016620",
-          shortDesc: "${debugObjHtml(this)} --> set current item to null.",
-        );
-        blockCurrentItemModel._setCurrentDataAndItemDataState(
-          id: null,
-          item: null,
-          itemDetail: null,
-        );
-        //
-        if (formModel != null) {
+        } else {
+          executionTrace.addControllableCall(
+            codeId: "#016580",
+            caller: this,
+            methodName: "findSiblingItem",
+            suffixShortDesc: "",
+            parameters: {"item": removeItem},
+          );
+          siblingItem = findSiblingItem(item: removeItem);
+          //
           executionTrace.addInfo(
-            codeId: "#016660",
+            codeId: "#016600",
             shortDesc:
-                "${debugObjHtml(formModel)} clear form data and set to <b>none</b>.",
+                "${debugObjHtml(this)} --> remove the current item ${debugObjHtml(removeItem)}.",
           );
-          formModel!._clearDataWithDataState(
-            formDataState: FormDataStateNone(),
+          await _removeItemFromList(
+            executionTrace: executionTrace,
+            removeItem: removeItem,
           );
+          //
+          executionTrace.addInfo(
+            codeId: "#016620",
+            shortDesc: "${debugObjHtml(this)} --> set current item to null.",
+          );
+          blockCurrentItemModel._setCurrentDataAndItemDataState(
+            id: null,
+            item: null,
+            itemDetail: null,
+          );
+          //
+          if (formModel != null) {
+            executionTrace.addInfo(
+              codeId: "#016660",
+              shortDesc:
+                  "${debugObjHtml(formModel)} clear form data and set to <b>none</b>.",
+            );
+            formModel!._clearDataWithDataState(
+              formDataState: FormDataStateNone(),
+            );
+          }
+          //
+          executionTrace.addInfo(
+            codeId: "#016700",
+            shortDesc:
+                "Clear data of all child blocks and set them to <b>none</b>."
+                "${_childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
+          );
+          _clearAllChildrenBlocksToNone(
+            thisXBlock: thisXBlock,
+          );
+          //
+          // Fall back to the surviving sibling item, matching _unitDeleteItem().
+          if (siblingItem != null) {
+            thisXBlock.xBlockCurrentItemModel
+                ._createAndSetBlockCurrentItemModelExecutionIntentSetCurrentItem(
+              setCurrentItemDirective:
+                  BlockSetCurrentItemDirective.setAnItemAsCurrentIfNeed,
+              newQueriedList: const [],
+              inputCandidateCurrItem: siblingItem,
+              forceReloadItem: false,
+              formLoadHint: null,
+            );
+          }
         }
-        //
-        executionTrace.addInfo(
-          codeId: "#016700",
-          shortDesc:
-              "Clear data of all child blocks and set them to <b>none</b>."
-              "${_childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
-        );
-        _clearAllChildrenBlocksToNone(
-          thisXBlock: thisXBlock,
-        );
       }
     }
     executionTrace.addNonControllableCall(
@@ -2958,6 +2949,9 @@ abstract class Block<
       caller: _EventDispatcher,
       methodName: "broadcastInternal",
       suffixShortDesc: "broadcast internal event",
+      parameters: {
+        "candidateCurrItem": siblingItem,
+      },
     );
     //
     // Process Internal Reaction (If Need).
@@ -3569,12 +3563,6 @@ abstract class Block<
       },
       isLibMethod: true,
     );
-    if (filterModel != null) {
-      filterModel!._applyFilterSyncDirective(
-        filterSyncDirective: filterSyncDirective,
-        filterPatch: filterPatch,
-      );
-    }
     //
     final qryMethod = BlockQryMethodName.query;
     //
@@ -3586,6 +3574,7 @@ abstract class Block<
       filterPatch: filterPatch,
       suggestedSelection: suggestedSelection,
       specifiedPageable: pageable,
+      filterSyncDirective: filterSyncDirective,
     );
   }
 
@@ -4625,6 +4614,7 @@ abstract class Block<
     required FilterPatch? filterPatch,
     required SuggestedSelection? suggestedSelection,
     required Pageable? specifiedPageable,
+    FilterSyncDirective filterSyncDirective = FilterSyncDirective.useCommitted,
   }) async {
     final BlockQueryPrecheckResult result = __checkBeforeQuery(
       checkBusy: true,
@@ -4635,6 +4625,14 @@ abstract class Block<
     if (!result.actionable.yes) {
       return BlockQueryResult._precheckFail(
         precheck: result.actionable.errCode!,
+      );
+    }
+    // Apply sync directive only after precheck succeeds so rejected queries
+    // never overwrite committed criteria or roll back draft edits.
+    if (filterModel != null && qryMethod == BlockQryMethodName.query) {
+      filterModel!._applyFilterSyncDirective(
+        filterSyncDirective: filterSyncDirective,
+        filterPatch: filterPatch,
       );
     }
     final Pageable? applyPageable = result.applyPageable;
@@ -4857,7 +4855,7 @@ abstract class Block<
   }) {
     return BlockBackendActionPrecheckUtils.checkBeforeExecuteBackendAction(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       blockDataState: dataState,
       checkAllow: checkAllow,
       checkBackendActionAllowed: () =>
@@ -4881,7 +4879,7 @@ abstract class Block<
 
     return BlockClearItemsPrecheckUtils.checkBeforeClearItems(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       hasActiveViews: hasActiveViews,
     );
   }
@@ -5000,7 +4998,7 @@ abstract class Block<
   Actionable<BlockQueryEmptyPrecheck> __checkBeforeQueryEmpty({
     required bool checkBusy,
   }) {
-    final bool isBusy = FlutterArtist.executor.isBusy;
+    final bool isBusy = FlutterArtist.isQueryLocked;
 
     return BlockQueryEmptyPrecheckUtils.checkBeforeQueryEmpty(
       checkBusy: checkBusy,
@@ -5035,7 +5033,7 @@ abstract class Block<
   }) {
     return BlockQueryPrecheckUtils.checkBeforeQuery(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isQueryLocked,
       qryMethod: qryMethod,
       nativeQueryMode: nativeQueryMode,
       lastQueryType: _lastQueryType,
@@ -5077,7 +5075,7 @@ abstract class Block<
     );
     return BlockItemsDeletionPrecheckUtils.checkBeforeDeleteItems<ITEM>(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       checkAllow: checkAllow,
       items: deleteItems,
       errorIfItemNotInTheBlock: errorIfItemNotInTheBlock,
@@ -5115,7 +5113,7 @@ abstract class Block<
   }) {
     return BlockItemDeletionPrecheckUtils.checkBeforeDeleteItem(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       errorIfItemNotInTheBlock: errorIfItemNotInTheBlock,
       item: item,
       errCodeIfItemIsNull: errCodeIfItemIsNull,
@@ -5148,7 +5146,7 @@ abstract class Block<
   }) {
     return BlockQuickItemCreationPrecheckUtils.checkBeforeQuickCreateItem(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       blockDataState: dataState,
       checkAllow: checkAllow,
       checkQuickCreateAllowed: () =>
@@ -5176,7 +5174,7 @@ abstract class Block<
   }) {
     return BlockQuickItemUpdatePrecheckUtils.checkBeforeQuickUpdateItem<ITEM>(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       blockDataState: dataState,
       item: action.item,
       errorIfItemNotInTheBlock: action.config.errorIfItemNotInTheBlock,

@@ -60,9 +60,6 @@ abstract class BlockFormModel<
 
   BlockFormModel({super.config});
 
-  @override
-  bool get hasError => dataState.isFatalError;
-
   XBlockFormModel<ID, ITEM_DETAIL> _createXBlockFormModel({
     required FormPatch? formPatch,
   }) {
@@ -292,7 +289,8 @@ abstract class BlockFormModel<
       shortDesc:
           "Begin ${debugObjHtml(this)} -> ${executionUnitType.asDebugExecutionUnit()}.",
     );
-    final executionResult = executionIntent.resultWrapper._setResult(
+
+    executionIntent.resultWrapper._setResult(
       FormModelViewChangedResult(),
       objectCaller: this,
       methodName: '_unitFormViewChanged',
@@ -316,6 +314,7 @@ abstract class BlockFormModel<
     required FormModelDataLoadIntent executionIntent,
   }) async {
     __assertThisXBlockFormModel(thisXBlockFormModel);
+
     thisXBlockFormModel._createAndSetFormModelExecutionIntentDone();
 
     executionTrace.addInfo(
@@ -349,6 +348,10 @@ abstract class BlockFormModel<
         _clearDataWithDataState(formDataState: FormDataStatePending());
       }
       return true;
+    }
+
+    if (!_isExecutingFormHookCycle) {
+      _cancelPendingTextFieldDebounce();
     }
 
     final FormPatch? formPatch = thisXBlockFormModel.formPatch;
@@ -406,6 +409,9 @@ abstract class BlockFormModel<
     return true;
   }
 
+  // ***************************************************************************
+  // ***************************************************************************
+
   @_ExecutionUnitMethodAnnotation()
   @_FormModelSaveFormAnnotation()
   Future<void> _unitSaveForm({
@@ -437,8 +443,6 @@ abstract class BlockFormModel<
       );
       executionResult._setErrorInfo(errorInfo: errorInfo);
       return;
-    } finally {
-      block._refreshSavingState(isSaving: false);
     }
 
     String calledMethodName =
@@ -581,8 +585,31 @@ abstract class BlockFormModel<
     return executionIntent.result;
   }
 
+  // ***************************************************************************
+  // ***************************************************************************
+
   @_FormModelSaveFormAnnotation()
   Future<BlockFormSaveResult> saveForm() async {
+    if (!FlutterArtist.executor.isBusy &&
+        !FlutterArtist.isFieldChangeCycleActive &&
+        _hasPendingTextDebounce) {
+      final bool flushedOk = await _flushPendingTextFieldNow(sealCutout: true);
+      if (!flushedOk) {
+        final ErrorInfo? flushErrorInfo = switch (dataState) {
+          FormDataStateFatalError(:final errorInfo) => errorInfo,
+          FormDataStateLoadedFresh(:final transientErrorInfo?) =>
+            transientErrorInfo,
+          _ => null,
+        };
+        if (flushErrorInfo != null) {
+          final BlockFormSaveResult failResult =
+              BlockFormSaveResult(precheck: null);
+          failResult._setErrorInfo(errorInfo: flushErrorInfo);
+          return failResult;
+        }
+      }
+    }
+
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,
       methodName: "saveForm",
@@ -609,7 +636,6 @@ abstract class BlockFormModel<
     );
     if (!actionable.yes) {
       if (actionable.errCode == BlockFormSavePrecheck.formInvalidated) {
-        // Send a signal to FormModel UI to locate and focus the currently displayed FormView
         block.formModel?.ui.focusFirstErrorField();
       }
       _addErrorLogActionable(
@@ -633,6 +659,10 @@ abstract class BlockFormModel<
     await FlutterArtist.executor._executeExecutionUnitQueue();
     return executionIntent.result;
   }
+
+  // ***************************************************************************
+  // ***************************************************************************
+  // ***************************************************************************
 
   void __assertThisXBlockFormModel(XBlockFormModel thisXBlockFormModel) {
     if (!identical(thisXBlockFormModel.formModel, this)) {

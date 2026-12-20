@@ -91,6 +91,9 @@ class _BlockFormViewBuilderState
 
   @override
   bool hasError() {
+    if (hasForbiddenOnChanged) {
+      return false;
+    }
     return widget.formModel.hasError ||
         widget.formModel.block.blockCurrentItemModel.hasError;
   }

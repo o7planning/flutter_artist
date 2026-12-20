@@ -39,7 +39,6 @@ class _TaskFormViewBuilderState
     return widget.formModel.task.name;
   }
 
-
   @override
   BaseFormModel? get featureModel => widget.formModel;
 
@@ -73,8 +72,10 @@ class _TaskFormViewBuilderState
   }
 
   @override
-  KeyEventResult handleFormMnemonicKeyEvent(BuildContext context,
-      KeyEvent event,) {
+  KeyEventResult handleFormMnemonicKeyEvent(
+    BuildContext context,
+    KeyEvent event,
+  ) {
     return _TaskMnemonicHandler.handleKeyEvent(
       context: context,
       task: widget.formModel.task,
@@ -90,12 +91,16 @@ class _TaskFormViewBuilderState
 
   @override
   bool hasError() {
+    if (hasForbiddenOnChanged) {
+      return false;
+    }
     return widget.formModel.hasError;
   }
 
   @override
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-      BuildContext context) {
+    BuildContext context,
+  ) {
     return [
       QuickSuggestionBarUtils.createTaskFormModelErrorButton(
         context,

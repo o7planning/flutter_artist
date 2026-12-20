@@ -7,15 +7,14 @@ part of '../core.dart';
 /// -> (resolves INIT_DATA) -> [StageDataStateLoadedFresh]
 /// -> (submission) -> [StageDataStateSubmissionAttempted]
 abstract class Stage<
-STAGE_ENUM extends StageEnum, //
-INIT_DATA extends StageInitData,
-RESULT_DATA extends StageResultData,
-PROZESS_CONTEXT_DATA extends ProzessContextData,
-FORM_OUTPUT extends FormOutput> extends WorkNode<
+    STAGE_ENUM extends StageEnum, //
+    INIT_DATA extends StageInitData,
+    RESULT_DATA extends StageResultData,
+    PROZESS_CONTEXT_DATA extends ProzessContextData,
+    FORM_OUTPUT extends FormOutput> extends WorkNode<
     INIT_DATA, //
     RESULT_DATA,
-    FORM_OUTPUT>
-    implements FeatureModel, FormHost, ClassDefViewable {
+    FORM_OUTPUT> implements FeatureModel, FormHost, ClassDefViewable {
   @override
   Map<String, Type> getGenericsInfoMap() {
     return {
@@ -123,13 +122,10 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
   XStage _createXStage({
     required XProzess<STAGE_ENUM, ProzessInitData, PROZESS_CONTEXT_DATA>
-    xProzess,
-    required XStageFormModel<STAGE_ENUM,
-        INIT_DATA,
-        RESULT_DATA,
-        PROZESS_CONTEXT_DATA,
-        FORM_OUTPUT>?
-    xStageFormModel,
+        xProzess,
+    required XStageFormModel<STAGE_ENUM, INIT_DATA, RESULT_DATA,
+            PROZESS_CONTEXT_DATA, FORM_OUTPUT>?
+        xStageFormModel,
   }) {
     return XStage<
         STAGE_ENUM, //
@@ -145,8 +141,9 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
   // ===========================================================================
 
-  void _bindToProzess(Prozess<STAGE_ENUM, ProzessInitData, PROZESS_CONTEXT_DATA>
-  parentProzess) {
+  void _bindToProzess(
+    Prozess<STAGE_ENUM, ProzessInitData, PROZESS_CONTEXT_DATA> parentProzess,
+  ) {
     prozess = parentProzess;
   }
 
@@ -197,7 +194,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
   // ***************************************************************************
 
   Future<StageSubmitResult<INIT_DATA, RESULT_DATA>>
-  _submitAfterPrecheckSuccessful() async {
+      _submitAfterPrecheckSuccessful() async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,
       methodName: "_submitAfterPrecheckSuccessful",
@@ -213,11 +210,9 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
         PROZESS_CONTEXT_DATA,
         FORM_OUTPUT>;
 
-    final StageSubmitIntent<STAGE_ENUM,
-        INIT_DATA,
-        RESULT_DATA,
-        PROZESS_CONTEXT_DATA> executionIntent =
-    xStage._createAndSetStageIntentSubmit();
+    final StageSubmitIntent<STAGE_ENUM, INIT_DATA, RESULT_DATA,
+            PROZESS_CONTEXT_DATA> executionIntent =
+        xStage._createAndSetStageIntentSubmit();
 
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xActivity);
     await FlutterArtist.executor._executeExecutionUnitQueue();
@@ -237,11 +232,11 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
     required ExecutionUnitType executionUnitType,
     required XStage thisXStage,
     required StageRestartIntent<
-        STAGE_ENUM, //
-        INIT_DATA,
-        RESULT_DATA,
-        PROZESS_CONTEXT_DATA>
-    executionIntent,
+            STAGE_ENUM, //
+            INIT_DATA,
+            RESULT_DATA,
+            PROZESS_CONTEXT_DATA>
+        executionIntent,
   }) async {
     __assertThisXStage(thisXStage);
     thisXStage._createAndSetStageIntentDone(
@@ -251,8 +246,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
     executionTrace.addInfo(
       codeId: "#092100",
       shortDesc:
-      "${debugObjHtml(this)} -> Begin ${executionUnitType
-          .asDebugExecutionUnit()} (Stage Load InitData)",
+          "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()} (Stage Load InitData)",
     );
 
     final executionResult = executionIntent.resultWrapper._setResult(
@@ -291,15 +285,13 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
       executionTrace.addInfo(
         codeId: "#092140",
         shortDesc:
-        "${debugObjHtml(
-            this)} -> Successfully resolved Stage INIT_DATA: ${debugObjHtml(
-            _initData)}.",
+            "${debugObjHtml(this)} -> Successfully resolved Stage INIT_DATA: ${debugObjHtml(_initData)}.",
       );
 
       // Coordinate StageFormModel data state transition
       if (formModel != null) {
         final newFormDataState =
-        BlockFormDataStateUtils.calculateNewLazyDataState(
+            BlockFormDataStateUtils.calculateNewLazyDataState(
           currentFormDataState: formModel!.dataState,
           hasCurrentItem: _initData != null,
           currentItemChanged: true,
@@ -336,8 +328,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
       executionTrace.addInfo(
         codeId: "#092160",
         shortDesc:
-        "The ${debugObjHtml(
-            this)}.performLoadInitData() method encountered an error!",
+            "The ${debugObjHtml(this)}.performLoadInitData() method encountered an error!",
         errorInfo: errorInfo,
       );
     } finally {
@@ -352,17 +343,12 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
   Future<void> _unitSubmit({
     required ExecutionTrace executionTrace,
     required ExecutionUnitType executionUnitType,
-    required XStage<STAGE_ENUM,
-        INIT_DATA,
-        RESULT_DATA,
-        PROZESS_CONTEXT_DATA,
-        FORM_OUTPUT>
-    thisXStage,
-    required StageSubmitIntent<STAGE_ENUM,
-        INIT_DATA,
-        RESULT_DATA,
-        PROZESS_CONTEXT_DATA>
-    executionIntent,
+    required XStage<STAGE_ENUM, INIT_DATA, RESULT_DATA, PROZESS_CONTEXT_DATA,
+            FORM_OUTPUT>
+        thisXStage,
+    required StageSubmitIntent<STAGE_ENUM, INIT_DATA, RESULT_DATA,
+            PROZESS_CONTEXT_DATA>
+        executionIntent,
   }) async {
     __assertThisXStage(thisXStage);
     thisXStage._createAndSetStageIntentDone(
@@ -372,8 +358,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
     executionTrace.addInfo(
       codeId: "#121100",
       shortDesc:
-      "${debugObjHtml(this)} -> Begin ${executionUnitType
-          .asDebugExecutionUnit()} (Submit)",
+          "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()} (Submit)",
     );
 
     final executionResult = executionIntent.resultWrapper._setResult(
@@ -424,8 +409,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
         } else {
           throw AppError(
             errorMessage:
-            '${getClassName(this)}.performSubmit() return null (${getClassName(
-                RESULT_DATA)}).',
+                '${getClassName(this)}.performSubmit() return null (${getClassName(RESULT_DATA)}).',
           );
         }
       }
@@ -466,9 +450,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
   /// Triggers resolution of stage baseline data through the execution queue.
   Future<
-      StageRestartResult<STAGE_ENUM,
-          INIT_DATA,
-          RESULT_DATA,
+      StageRestartResult<STAGE_ENUM, INIT_DATA, RESULT_DATA,
           PROZESS_CONTEXT_DATA>> _restartAfterPrecheckSuccessful() async {
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,
@@ -479,16 +461,13 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
     final XActivity xActivity = _XActivityStageRestart(stage: this);
     final thisXStage = xActivity.findXStageByName(name) as XStage<STAGE_ENUM,
-        INIT_DATA,
-        RESULT_DATA,
-        PROZESS_CONTEXT_DATA,
-        FORM_OUTPUT>;
+        INIT_DATA, RESULT_DATA, PROZESS_CONTEXT_DATA, FORM_OUTPUT>;
     final StageRestartIntent<
-        STAGE_ENUM, //
-        INIT_DATA,
-        RESULT_DATA,
-        PROZESS_CONTEXT_DATA> executionIntent =
-    thisXStage._createAndSetStageIntentRestart();
+            STAGE_ENUM, //
+            INIT_DATA,
+            RESULT_DATA,
+            PROZESS_CONTEXT_DATA> executionIntent =
+        thisXStage._createAndSetStageIntentRestart();
 
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xActivity);
     await FlutterArtist.executor._executeExecutionUnitQueue();
@@ -518,7 +497,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
   @_PrecheckMethod()
   Actionable<ShowStageInitDataInspectorPrecheck>
-  checkBeforeShowInitDataInspector() {
+      checkBeforeShowInitDataInspector() {
     return ShowStageInitDataInspectorPrecheckUtils
         .checkBeforeShowInitDataInspector(
       stageRouteStatus: stageRouteStatus,
@@ -551,7 +530,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
   @override
   @_PrecheckMethod()
   Actionable<ShowFormModelInspectorPrecheck>
-  checkBeforeShowFormModelInspector() {
+      checkBeforeShowFormModelInspector() {
     if (formModel == null) {
       return Actionable.no(
         errCode: ShowFormModelInspectorPrecheck.noForm,
@@ -563,7 +542,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
   @override
   @_RootMethodAnnotation()
   Future<Actionable<ShowFormModelInspectorPrecheck>>
-  showDebugFormModelInspector({
+      showDebugFormModelInspector({
     bool showErrorSnackBar = true,
   }) async {
     final actionable = checkBeforeShowFormModelInspector();
@@ -585,7 +564,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
   @_RootMethodAnnotation()
   Future<Actionable<ShowStageInitDataInspectorPrecheck>>
-  showDebugInitDataInspector({
+      showDebugInitDataInspector({
     bool showErrorSnackBar = true,
   }) async {
     final actionable = checkBeforeShowInitDataInspector();
@@ -610,7 +589,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
   @_RootMethodAnnotation()
   Future<Actionable<ShowStageResultDataInspectorPrecheck>>
-  showDebugResultDataInspector({
+      showDebugResultDataInspector({
     bool showErrorSnackBar = true,
   }) async {
     final actionable = checkBeforeShowResultDataInspector();
@@ -661,7 +640,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
   @_PrecheckMethod()
   Actionable<ShowStageResultDataInspectorPrecheck>
-  checkBeforeShowResultDataInspector() {
+      checkBeforeShowResultDataInspector() {
     return ShowStageResultDataInspectorPrecheckUtils
         .checkBeforeShowResultDataInspector(
       stageRouteStatus: stageRouteStatus,
@@ -680,7 +659,7 @@ FORM_OUTPUT extends FormOutput> extends WorkNode<
 
     return StageFormResetPrecheckUtils.checkBeforeResetForm(
       checkBusy: checkBusy,
-      isBusy: FlutterArtist.executor.isBusy,
+      isBusy: FlutterArtist.isActionLocked,
       targetStageOrder: targetStageOrder,
       viewingStageOrder: viewingStageOrder,
       hasForm: hasForm,

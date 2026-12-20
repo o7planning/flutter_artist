@@ -10,18 +10,38 @@ class _FilterMnemonicHandler {
   }) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
 
-    if (_MnemonicDispatcher.tryTriggerRegisteredControl(
+    final bool isCycleLocked =
+        FlutterArtist.executor.isBusy || FlutterArtist.isFieldChangeCycleActive;
+    final bool isDebounceLocked = FlutterArtist.hasPendingFieldTextDebounce;
+    final List<MnemonicScope> scopes = [filterModel];
+
+    if (isCycleLocked || isDebounceLocked) {
+      if (_MnemonicDispatcher.hasMatchingRegisteredControl(
+        event,
+        scopes: scopes,
+      )) {
+        if (isDebounceLocked) {
+          FlutterArtist._notifyFieldDebounceBlocked();
+        }
+        return KeyEventResult.handled;
+      }
+    } else if (_MnemonicDispatcher.tryTriggerRegisteredControl(
       event,
-      scopes: [filterModel],
+      scopes: scopes,
     )) {
       return KeyEventResult.handled;
     }
 
     final MnemonicShortcut? shortcut =
-    _MnemonicDispatcher.resolveShortcut(event);
+        _MnemonicDispatcher.resolveShortcut(event);
     if (shortcut == null) return KeyEventResult.ignored;
 
-    if (FlutterArtist.executor.isBusy) return KeyEventResult.handled;
+    if (isCycleLocked || isDebounceLocked) {
+      if (isDebounceLocked) {
+        FlutterArtist._notifyFieldDebounceBlocked();
+      }
+      return KeyEventResult.handled;
+    }
 
     switch (shortcut) {
       case MnemonicShortcut.back:

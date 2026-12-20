@@ -69,20 +69,28 @@ typedef _NextFocusResolver = FocusNavAction? Function({
 
 // *****************************************************************************
 
-/// Central dispatcher that intercepts TAB key events on FormView and FilterPanel
-/// and executes custom focus navigation rules.
+/// Central dispatcher that intercepts TAB / Shift+TAB key events on FormView
+/// and FilterPanel, performing seal-flush-jump when a text debounce is pending.
 class _FocusNavDispatcher {
   /// Entry point for [BaseFormViewBuilder].
   static KeyEventResult handleFormKeyEvent({
+    required BuildContext context,
     required FocusNode node,
     required KeyEvent event,
     required BaseFormModel formModel,
     required FormBuilderState? formState,
+    required bool isCircular,
   }) {
-    return _handleKeyEventCommon(
+    return _handleEntry(
+      context: context,
       node: node,
       event: event,
       formState: formState,
+      isCircular: isCircular,
+      hasOwnPendingDebounce: formModel._hasPendingTextDebounce,
+      flushOwnPending: () => formModel._flushPendingTextFieldNow(
+        sealCutout: true,
+      ),
       getFallbackValue: (propName) => formModel.getPropValue(propName),
       resolveNextFocus: ({
         required String currentFocusTargetName,
@@ -98,17 +106,27 @@ class _FocusNavDispatcher {
     );
   }
 
+  // ***************************************************************************
+
   /// Entry point for [_FilterPanelBuilder].
   static KeyEventResult handleFilterKeyEvent({
+    required BuildContext context,
     required FocusNode node,
     required KeyEvent event,
     required FilterModel filterModel,
     required FormBuilderState? formState,
+    required bool isCircular,
   }) {
-    return _handleKeyEventCommon(
+    return _handleEntry(
+      context: context,
       node: node,
       event: event,
       formState: formState,
+      isCircular: isCircular,
+      hasOwnPendingDebounce: filterModel._hasPendingTextDebounce,
+      flushOwnPending: () => filterModel._flushPendingTextFieldNow(
+        sealCutout: true,
+      ),
       getFallbackValue: (tildeCriterionName) =>
           filterModel.getTildeCriterionValue(tildeCriterionName),
       resolveNextFocus: ({
@@ -124,6 +142,129 @@ class _FocusNavDispatcher {
       },
     );
   }
+
+  // ***************************************************************************
+
+  static KeyEventResult _handleEntry({
+    required BuildContext context,
+    required FocusNode node,
+    required KeyEvent event,
+    required FormBuilderState? formState,
+    required bool isCircular,
+    required bool hasOwnPendingDebounce,
+    required Future<bool> Function() flushOwnPending,
+    required _FallbackValueGetter getFallbackValue,
+    required _NextFocusResolver resolveNextFocus,
+  }) {
+    final bool isTabKey = (event is KeyDownEvent || event is KeyRepeatEvent) &&
+        event.logicalKey == LogicalKeyboardKey.tab;
+    final HardwareKeyboard keyboard = HardwareKeyboard.instance;
+    final bool hasNonShiftModifier = keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed;
+
+    final bool isCycleLocked =
+        FlutterArtist.executor.isBusy || FlutterArtist.isFieldChangeCycleActive;
+
+    if (isCycleLocked) {
+      if (isTabKey && !hasNonShiftModifier) {
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
+
+    // Intercept Tab / Shift+Tab while any text debounce is pending.
+    if (isTabKey &&
+        !hasNonShiftModifier &&
+        FlutterArtist.hasPendingFieldTextDebounce) {
+      if (event is KeyRepeatEvent) {
+        return KeyEventResult.handled;
+      }
+      if (!hasOwnPendingDebounce) {
+        FlutterArtist._notifyFieldDebounceBlocked();
+        return KeyEventResult.handled;
+      }
+
+      final bool isShiftPressed = keyboard.isShiftPressed;
+      final FocusNode? originFocusNode = FocusManager.instance.primaryFocus;
+      final String? currentTargetName =
+          formState != null ? _resolveActiveTargetName(formState) : null;
+
+      unawaited(
+        _flushAndAdvanceFocus(
+          context: context,
+          node: node,
+          formState: formState,
+          originFocusNode: originFocusNode,
+          currentTargetName: currentTargetName,
+          isShiftPressed: isShiftPressed,
+          isCircular: isCircular,
+          flush: flushOwnPending,
+          getFallbackValue: getFallbackValue,
+          resolveNextFocus: resolveNextFocus,
+        ),
+      );
+      return KeyEventResult.handled;
+    }
+
+    return _handleKeyEventCommon(
+      node: node,
+      event: event,
+      formState: formState,
+      getFallbackValue: getFallbackValue,
+      resolveNextFocus: resolveNextFocus,
+    );
+  }
+
+  static Future<void> _flushAndAdvanceFocus({
+    required BuildContext context,
+    required FocusNode node,
+    required FormBuilderState? formState,
+    required FocusNode? originFocusNode,
+    required String? currentTargetName,
+    required bool isShiftPressed,
+    required bool isCircular,
+    required Future<bool> Function() flush,
+    required _FallbackValueGetter getFallbackValue,
+    required _NextFocusResolver resolveNextFocus,
+  }) async {
+    final bool flushedOk = await flush();
+    if (!flushedOk) {
+      return;
+    }
+
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted || node.context == null || !node.context!.mounted) {
+        return;
+      }
+      if (originFocusNode != null &&
+          FocusManager.instance.primaryFocus != originFocusNode) {
+        return;
+      }
+
+      if (!isShiftPressed && formState != null && currentTargetName != null) {
+        final bool handled = _dispatchFocusFlow(
+          formState: formState,
+          currentFocusTargetName: currentTargetName,
+          getFallbackValue: getFallbackValue,
+          resolveNextFocus: resolveNextFocus,
+        );
+        if (handled) {
+          return;
+        }
+      }
+
+      FormFocusTraversalUtils.moveFocusRelative(
+        context: context,
+        scopeNode: node,
+        originFocusNode: originFocusNode,
+        forward: !isShiftPressed,
+        isCircular: isCircular,
+      );
+    });
+  }
+
+  // ***************************************************************************
 
   static KeyEventResult _handleKeyEventCommon({
     required FocusNode node,
@@ -161,6 +302,8 @@ class _FocusNavDispatcher {
     return KeyEventResult.ignored;
   }
 
+  // ***************************************************************************
+
   /// Identifies which FormBuilderField currently owns the primary focus.
   static String? _resolveActiveTargetName(FormBuilderState formState) {
     final FocusNode? primaryFocus = FocusManager.instance.primaryFocus;
@@ -197,6 +340,8 @@ class _FocusNavDispatcher {
     return null;
   }
 
+  // ***************************************************************************
+
   /// Executes custom focus navigation and automatically hops over disabled/unmounted
   /// target fields if chained rules are defined in `resolveNextFocus`.
   static bool _dispatchFocusFlow({
@@ -228,18 +373,15 @@ class _FocusNavDispatcher {
 
       switch (action.type) {
         case FocusNavType.moveNext:
-          // Delegate to Flutter's default focus traversal
           return false;
         case FocusNavType.moveTo:
           nextFocusTargetName = action.targetName;
           break;
         case FocusNavType.stay:
-          // Only stay if this is the actively focused field; otherwise abort chain
           return inspectingFocusTargetName == currentFocusTargetName;
         case FocusNavType.reject:
           if (inspectingFocusTargetName == currentFocusTargetName) {
             if (action.message != null && action.message!.isNotEmpty) {
-              // TODO: Trigger toast/snackbar via FlutterArtist UI manager
               print("[FocusNavDispatcher] Rejected: ${action.message}");
             }
             return true;
@@ -256,7 +398,6 @@ class _FocusNavDispatcher {
       if (targetField != null && targetField.mounted && targetField.enabled) {
         targetField.focus();
 
-        // Ensure the screen scrolls to the target widget if inside a ScrollView
         SchedulerBinding.instance.addPostFrameCallback((_) {
           if (targetField.mounted) {
             Scrollable.ensureVisible(

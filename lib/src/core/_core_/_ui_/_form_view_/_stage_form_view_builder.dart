@@ -66,7 +66,7 @@ class _StageFormViewBuilderState
     if (!isValid) {
       return const ErrorMessageView(
         message:
-        'StageFormView and StageFormViewBuilder must be child widgets of ProzessStageFormViewSwitcher!',
+            'StageFormView and StageFormViewBuilder must be child widgets of ProzessStageFormViewSwitcher!',
       );
     }
     return super.buildContent(context);
@@ -79,12 +79,16 @@ class _StageFormViewBuilderState
 
   @override
   bool hasError() {
+    if (hasForbiddenOnChanged) {
+      return false;
+    }
     return widget.formModel.hasError;
   }
 
   @override
   List<_QuickSuggestionButton> createQuickSuggestionButtons(
-      BuildContext context) {
+    BuildContext context,
+  ) {
     return [
       QuickSuggestionBarUtils.createStageFormModelErrorButton(
         context,
@@ -105,8 +109,10 @@ class _StageFormViewBuilderState
   }
 
   @override
-  KeyEventResult handleFormMnemonicKeyEvent(BuildContext context,
-      KeyEvent event,) {
+  KeyEventResult handleFormMnemonicKeyEvent(
+    BuildContext context,
+    KeyEvent event,
+  ) {
     final switcherScope = _StageFormViewSwitcherScope.maybeOf(context);
     return _ProzessMnemonicHandler.handleKeyEvent(
       context: context,

@@ -71,8 +71,6 @@ class _GlobalFocusGuard {
 
   // ***************************************************************************
 
-  /// Single global keyboard entry point for application-wide launchers,
-  /// region traversal, and custom screen control mnemonic shortcuts.
   static bool _handleKeyEvent(KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return false;
@@ -84,6 +82,9 @@ class _GlobalFocusGuard {
     }
 
     final HardwareKeyboard keyboard = HardwareKeyboard.instance;
+    final bool isCycleLocked =
+        FlutterArtist.executor.isBusy || FlutterArtist.isFieldChangeCycleActive;
+    final bool isDebounceLocked = FlutterArtist.hasPendingFieldTextDebounce;
 
     // 1. Global F1 shortcut -> Open Quick Launcher HUD (works on any screen).
     if (event is KeyDownEvent &&
@@ -92,7 +93,12 @@ class _GlobalFocusGuard {
         !keyboard.isAltPressed &&
         !keyboard.isMetaPressed &&
         !keyboard.isShiftPressed) {
-      if (!_isQuickLauncherOpen &&
+      if (isDebounceLocked) {
+        FlutterArtist._notifyFieldDebounceBlocked();
+        return true;
+      }
+      if (!isCycleLocked &&
+          !_isQuickLauncherOpen &&
           !_isLaunchpadOpen &&
           !_isWorkspaceSwitcherOpen &&
           !FlutterArtist.navigatorObserver.topRouteIsPopupRoute) {
@@ -104,7 +110,12 @@ class _GlobalFocusGuard {
 
     // 2. Global Launchpad shortcut -> F2 or Cmd+K (macOS) / Ctrl+K (Win/Linux).
     if (event is KeyDownEvent && _isLaunchpadShortcut(event, keyboard)) {
-      if (!_isLaunchpadOpen &&
+      if (isDebounceLocked) {
+        FlutterArtist._notifyFieldDebounceBlocked();
+        return true;
+      }
+      if (!isCycleLocked &&
+          !_isLaunchpadOpen &&
           !_isQuickLauncherOpen &&
           !_isWorkspaceSwitcherOpen &&
           !FlutterArtist.navigatorObserver.topRouteIsPopupRoute) {
@@ -121,7 +132,12 @@ class _GlobalFocusGuard {
         !keyboard.isAltPressed &&
         !keyboard.isMetaPressed &&
         !keyboard.isShiftPressed) {
-      if (!_isWorkspaceSwitcherOpen &&
+      if (isDebounceLocked) {
+        FlutterArtist._notifyFieldDebounceBlocked();
+        return true;
+      }
+      if (!isCycleLocked &&
+          !_isWorkspaceSwitcherOpen &&
           !_isQuickLauncherOpen &&
           !_isLaunchpadOpen &&
           !FlutterArtist.navigatorObserver.topRouteIsPopupRoute) {
@@ -144,28 +160,69 @@ class _GlobalFocusGuard {
     }
 
     // 5. Cycle between active regions on the top-most route (Ctrl + ` / Ctrl + Shift + `).
-    if (MnemonicRegionDirection.next.matches(event, keyboard)) {
-      return RegionTraversalUtils.cycleRegion(forward: true);
-    }
-    if (MnemonicRegionDirection.previous.matches(event, keyboard)) {
-      return RegionTraversalUtils.cycleRegion(forward: false);
+    final bool isNextRegion =
+        MnemonicRegionDirection.next.matches(event, keyboard);
+    final bool isPrevRegion =
+        MnemonicRegionDirection.previous.matches(event, keyboard);
+
+    if (isNextRegion || isPrevRegion) {
+      if (isCycleLocked) {
+        return true;
+      }
+      if (isDebounceLocked) {
+        if (event is KeyRepeatEvent) {
+          return true;
+        }
+        final FilterModel? pendingFilter =
+            FlutterArtist._activeFilterDebounceModel;
+        final BaseFormModel? pendingForm =
+            FlutterArtist._activeFormDebounceModel;
+        if (pendingFilter != null) {
+          unawaited(
+            pendingFilter
+                ._flushPendingTextFieldNow(sealCutout: true)
+                .then((bool flushedOk) {
+              if (!flushedOk) return;
+              SchedulerBinding.instance.addPostFrameCallback((_) {
+                RegionTraversalUtils.cycleRegion(forward: isNextRegion);
+              });
+            }),
+          );
+        } else if (pendingForm != null) {
+          unawaited(
+            pendingForm
+                ._flushPendingTextFieldNow(sealCutout: true)
+                .then((bool flushedOk) {
+              if (!flushedOk) return;
+              SchedulerBinding.instance.addPostFrameCallback((_) {
+                RegionTraversalUtils.cycleRegion(forward: isNextRegion);
+              });
+            }),
+          );
+        }
+        return true;
+      }
+      return RegionTraversalUtils.cycleRegion(forward: isNextRegion);
     }
 
-    // 6. Highlight active MnemonicControls (Ctrl + Shift + ? on Windows/Linux,
-    //    Cmd + Shift + ? on macOS).
+    // 6. Highlight active MnemonicControls (Ctrl/Cmd + Shift + ?).
     if (!_isQuickLauncherOpen &&
         !_isLaunchpadOpen &&
         !_isWorkspaceSwitcherOpen &&
         MnemonicControlShortcut.isPeekShortcut(event, keyboard)) {
-      FlutterArtist.mnemonicRegistry.triggerPeekPulse();
+      if (isDebounceLocked) {
+        if (event is KeyDownEvent) {
+          FlutterArtist._notifyFieldDebounceBlocked();
+        }
+        return true;
+      }
+      if (!isCycleLocked) {
+        FlutterArtist.mnemonicRegistry.triggerPeekPulse();
+      }
       return true;
     }
 
-    // 7. Screen-level custom controls wrapped with [MnemonicControl]
-    //    (Ctrl + Shift + <Key> on Windows/Linux, Cmd + Shift + <Key> on macOS).
-    //    Always consumes the shortcut when matched so obscured or disabled
-    //    controls never leak the key event to the browser (e.g. Chrome's
-    //    `Cmd + Shift + A` Search Tabs).
+    // 7. Screen-level custom controls wrapped with [MnemonicControl].
     if (!_isQuickLauncherOpen &&
         !_isLaunchpadOpen &&
         !_isWorkspaceSwitcherOpen) {
@@ -174,6 +231,15 @@ class _GlobalFocusGuard {
         keyboard,
       );
       if (pressedMnemonic != null) {
+        if (isDebounceLocked) {
+          if (event is KeyDownEvent) {
+            FlutterArtist._notifyFieldDebounceBlocked();
+          }
+          return true;
+        }
+        if (isCycleLocked) {
+          return true;
+        }
         FlutterArtist.mnemonicRegistry.dispatch(
           FlutterArtistCore.context,
           pressedMnemonic,
@@ -187,8 +253,10 @@ class _GlobalFocusGuard {
 
   // ***************************************************************************
 
-  static bool _isLaunchpadShortcut(KeyDownEvent event,
-      HardwareKeyboard keyboard,) {
+  static bool _isLaunchpadShortcut(
+    KeyDownEvent event,
+    HardwareKeyboard keyboard,
+  ) {
     if (event.logicalKey == LogicalKeyboardKey.f2 &&
         !keyboard.isControlPressed &&
         !keyboard.isAltPressed &&
@@ -459,9 +527,9 @@ class _GlobalFocusGuard {
       if (activeRegion != null) {
         _lastValidRegion = activeRegion;
         _lastLeafFocusNode =
-        (primary != null && primary != activeRegion.focusNode)
-            ? primary
-            : null;
+            (primary != null && primary != activeRegion.focusNode)
+                ? primary
+                : null;
         _lastLeafOrdinalIndex = _resolveOrdinalIndex(
           focusableRegionState: activeRegion,
           targetFocusNode: primary,
@@ -526,7 +594,7 @@ class _GlobalFocusGuard {
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (explicitRegion != null) {
         final _FocusableViewRegionState? targetState =
-        _RegionDispatcher.findEligibleRegion(explicitRegion);
+            _RegionDispatcher.findEligibleRegion(explicitRegion);
         if (targetState != null) {
           targetState.requestRegionFocus();
         }
@@ -554,7 +622,7 @@ class _GlobalFocusGuard {
       return null;
     }
     final List<FocusNode> nodes =
-    focusableRegionState.getStableDescendantNodes();
+        focusableRegionState.getStableDescendantNodes();
     final int idx = nodes.indexOf(targetFocusNode);
     return idx >= 0 ? idx : null;
   }

@@ -172,7 +172,8 @@ abstract class WorkNodeFormModel<
       FlutterArtist.storage._lazyUiComponentTriggerQueue.addActivity(activity);
 
   @override
-  bool _checkBeforeResetForm() => isEnabled() && isDirty();
+  bool _checkBeforeResetForm() =>
+      !FlutterArtist.isActionLocked && isEnabled() && isDirty();
 
   @override
   void _refreshAllViews() => activity.ui.refreshAllViews();

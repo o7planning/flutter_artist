@@ -11,11 +11,25 @@ class _BlockMnemonicHandler {
   }) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
 
+    final bool isCycleLocked =
+        FlutterArtist.executor.isBusy || FlutterArtist.isFieldChangeCycleActive;
+    final bool isDebounceLocked = FlutterArtist.hasPendingFieldTextDebounce;
+
     final List<MnemonicScope> scopes = [
       if (block.formModel != null) block.formModel!,
       block,
     ];
-    if (_MnemonicDispatcher.tryTriggerRegisteredControl(
+    if (isCycleLocked || isDebounceLocked) {
+      if (_MnemonicDispatcher.hasMatchingRegisteredControl(
+        event,
+        scopes: scopes,
+      )) {
+        if (isDebounceLocked) {
+          FlutterArtist._notifyFieldDebounceBlocked();
+        }
+        return KeyEventResult.handled;
+      }
+    } else if (_MnemonicDispatcher.tryTriggerRegisteredControl(
       event,
       scopes: scopes,
     )) {
@@ -23,11 +37,16 @@ class _BlockMnemonicHandler {
     }
 
     final MnemonicShortcut? shortcut =
-    _MnemonicDispatcher.resolveShortcut(event);
+        _MnemonicDispatcher.resolveShortcut(event);
     if (shortcut == null) {
       return KeyEventResult.ignored;
     }
-    if (FlutterArtist.executor.isBusy) return KeyEventResult.handled;
+    if (isCycleLocked || isDebounceLocked) {
+      if (isDebounceLocked) {
+        FlutterArtist._notifyFieldDebounceBlocked();
+      }
+      return KeyEventResult.handled;
+    }
 
     final bool isDataNav = DataGridNavigationUtils.handleBlockDataNavigation(
       context: context,
@@ -61,8 +80,7 @@ class _BlockMnemonicHandler {
         return false;
 
       case MnemonicShortcut.create:
-        () async
-        {
+        () async {
           final result = await block.prepareFormToCreateItem();
           final NavigationIntent? intent =
               screenNavigationContext?.createNavigationIntent;
@@ -73,13 +91,11 @@ class _BlockMnemonicHandler {
               intent: intent,
             );
           }
-        }
-        ();
+        }();
         return true;
 
       case MnemonicShortcut.edit:
-        () async
-        {
+        () async {
           final result = await block.prepareFormToEditCurrentItem();
           final NavigationIntent? intent =
               screenNavigationContext?.editNavigationIntent;
@@ -90,13 +106,11 @@ class _BlockMnemonicHandler {
               intent: intent,
             );
           }
-        }
-        ();
+        }();
         return true;
 
       case MnemonicShortcut.delete:
-        () async
-        {
+        () async {
           final result = await block.deleteCurrentItem();
           final NavigationIntent? intent =
               screenNavigationContext?.deleteNavigationIntent;
@@ -107,13 +121,11 @@ class _BlockMnemonicHandler {
               intent: intent,
             );
           }
-        }
-        ();
+        }();
         return true;
 
       case MnemonicShortcut.save:
-        () async
-        {
+        () async {
           final result = await block.saveForm();
           final NavigationIntent? intent =
               screenNavigationContext?.saveNavigationIntent;
@@ -124,8 +136,7 @@ class _BlockMnemonicHandler {
               intent: intent,
             );
           }
-        }
-        ();
+        }();
         return true;
 
       case MnemonicShortcut.refresh:

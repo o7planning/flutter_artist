@@ -5,16 +5,69 @@ final FlutterArtist = _FlutterArtist();
 const _isOverlayMode = false;
 
 class _FlutterArtist extends _Core {
+  /// Whether a full-screen blocking overlay shield is currently active.
+  bool get isOverlayOpen => appConfig._overlayAdapter.isOverlayOpen;
+
+  /// Whether a cutout overlay shield (`OverlayX`) is currently active.
+  bool get isCutoutOverlayOpen => appConfig._overlayAdapter.isCutoutOverlayOpen;
+
+  /// Whether any overlay shield (full-screen or cutout) is currently active.
+  bool get isAnyOverlayOpen => appConfig._overlayAdapter.isAnyOverlayOpen;
+
   bool __appStarted = false;
   bool _navigatorStated = false;
   bool _lockAddMoreQuery = false;
+  int _activeFieldChangeCycleCount = 0;
+
+  /// Locks user-initiated mutations, form transitions, and stage navigation
+  /// while the executor is busy, a field change cycle (Stage 1-3) is running,
+  /// or any filter/form text debounce is pending.
+  bool get isActionLocked =>
+      executor.isBusy ||
+      isFieldChangeCycleActive ||
+      hasPendingFieldTextDebounce;
+
+  /// Locks standalone queries while the executor is busy or a filter text
+  /// debounce is pending outside an active hook cycle (so Stage 2 hooks can
+  /// still call `query()` / `queryAll()` even if the user keeps typing through
+  /// the cutout hole).
+  bool get isQueryLocked =>
+      executor.isBusy ||
+      (_pendingFilterDebounceModels.isNotEmpty && !isFieldChangeCycleActive);
+
+  final Set<FilterModel> _pendingFilterDebounceModels = <FilterModel>{};
+  DateTime? _lastDebounceBlockedNoticeAt;
+
+  /// True while a [FilterModel] or [BaseFormModel] `onChanged` cycle
+  /// (Stage 1 + hook + Stage 3) is actively running, even during phases
+  /// outside `_Executor`.
+  bool get isFieldChangeCycleActive => _activeFieldChangeCycleCount > 0;
+
+  FilterModel? get _activeFilterDebounceModel =>
+      _pendingFilterDebounceModels.isEmpty
+          ? null
+          : _pendingFilterDebounceModels.last;
+
+  final Set<BaseFormModel> _pendingFormDebounceModels = <BaseFormModel>{};
+
+  /// True while any [BaseFormModel] text input is waiting for its 350ms
+  /// debounce timer behind an `OverlayX` cutout shield.
+  bool get hasPendingFormTextDebounce => _pendingFormDebounceModels.isNotEmpty;
+
+  /// True while either a [FilterModel] or [BaseFormModel] text input has an
+  /// active 350ms debounce waiting behind an `OverlayX` cutout shield.
+  bool get hasPendingFieldTextDebounce =>
+      _pendingFilterDebounceModels.isNotEmpty ||
+      _pendingFormDebounceModels.isNotEmpty;
+
+  BaseFormModel? get _activeFormDebounceModel =>
+      _pendingFormDebounceModels.isEmpty
+          ? null
+          : _pendingFormDebounceModels.last;
 
   /// Public notification gateway for SnackBars and compact root-overlay toasts.
   FlutterArtistOverlayFeedback get overlayFeedback =>
       _OverlayFeedbackProxy(appConfig._overlayAdapter);
-
-  /// Whether a global loading overlay mask is currently active.
-  bool get isOverlayOpen => appConfig._overlayAdapter.isOverlayOpen;
 
   final deskV1 = _DeskCoreV1();
 
@@ -88,6 +141,74 @@ class _FlutterArtist extends _Core {
   // ***************************************************************************
 
   _FlutterArtist();
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  void _registerPendingFilterDebounce(FilterModel filterModel) {
+    _pendingFilterDebounceModels.add(filterModel);
+  }
+
+  void _unregisterPendingFilterDebounce(FilterModel filterModel) {
+    _pendingFilterDebounceModels.remove(filterModel);
+  }
+
+  void _registerPendingFormDebounce(BaseFormModel formModel) {
+    _pendingFormDebounceModels.add(formModel);
+  }
+
+  void _unregisterPendingFormDebounce(BaseFormModel formModel) {
+    _pendingFormDebounceModels.remove(formModel);
+  }
+
+  /// Wakes up any filter or form debounce whose 350ms timer elapsed while
+  /// [executor] was busy executing another unit.
+  void _notifyExecutorIdle() {
+    if (_pendingFilterDebounceModels.isNotEmpty) {
+      final List<FilterModel> filterSnapshot =
+          _pendingFilterDebounceModels.toList();
+      for (final FilterModel fm in filterSnapshot) {
+        unawaited(fm._tryFlushPendingFilterCycle());
+      }
+    }
+    if (_pendingFormDebounceModels.isNotEmpty) {
+      final List<BaseFormModel> formSnapshot =
+          _pendingFormDebounceModels.toList();
+      for (final BaseFormModel form in formSnapshot) {
+        unawaited(form._tryFlushPendingFormCycle());
+      }
+    }
+  }
+
+  // ***************************************************************************
+
+  /// Notifies the user when a keyboard shortcut is rejected during an active
+  /// 350ms filter or form debounce window, throttled to prevent toast spam.
+  void _notifyFieldDebounceBlocked() {
+    final DateTime now = DateTime.now();
+    if (_lastDebounceBlockedNoticeAt != null &&
+        now.difference(_lastDebounceBlockedNoticeAt!) <
+            const Duration(milliseconds: 800)) {
+      return;
+    }
+    _lastDebounceBlockedNoticeAt = now;
+
+    final String message = _pendingFilterDebounceModels.isNotEmpty
+        ? 'Applying filter changes, please wait...'
+        : 'Applying form changes, please wait...';
+
+    // On Flutter Web, browsers generally ignore or mute SystemSound.play;
+    // the warning toast serves as the primary visible feedback.
+    unawaited(
+      SystemSound.play(SystemSoundType.alert).catchError((_) {}),
+    );
+    overlayFeedback.showToast(
+      message: message,
+      icon: Icons.hourglass_top_rounded,
+      tone: ToastTone.warning,
+      duration: const Duration(milliseconds: 1200),
+    );
+  }
 
   // ***************************************************************************
   // ***************************************************************************
@@ -402,14 +523,15 @@ class _FlutterArtist extends _Core {
   }
 
   void _showOverlayIfNeed() {
-    if (isOverlayOpen) {
+    // Skip adding a second stacked shield when a full overlay or an active
+    // OverlayX session is already guarding the screen.
+    if (isAnyOverlayOpen) {
       return;
     }
     _runWithOverlay(
       asyncFunction: () async {
         await Future.doWhile(
           () => Future.delayed(
-            // Default?
             const Duration(milliseconds: 0),
           ).then(
             (_) {
@@ -425,9 +547,40 @@ class _FlutterArtist extends _Core {
     required Future<dynamic> Function() asyncFunction,
   }) async {
     await appConfig._overlayAdapter.runWithOverlay(
-      opacity: _isOverlayMode ? 0.3 : 0.02,
+      opacity: _isOverlayMode
+          ? 0.3
+          : FlutterArtistOverlayAdapter.defaultScrimOpacity,
+      cursorStyle: appConfig.overlayCursorConfig.activeCursor,
       asyncFunction: asyncFunction,
     );
+  }
+
+  /// Tracks an active field change cycle (Stage 1-3) and reuses an already
+  /// open `OverlayX` handle without inserting a second stacked overlay.
+  Future<void> _runWithFieldChangeCycleOverlay({
+    required bool showLoadingIndicator,
+    required Future<void> Function() action,
+  }) async {
+    _activeFieldChangeCycleCount++;
+    try {
+      if (isAnyOverlayOpen) {
+        await action();
+        return;
+      }
+      final double targetOpacity = _isOverlayMode
+          ? 0.3
+          : FlutterArtistOverlayAdapter.defaultScrimOpacity;
+      await appConfig._overlayAdapter.runWithOverlay(
+        opacity: targetOpacity,
+        showLoadingIndicator: showLoadingIndicator,
+        cursorStyle: appConfig.overlayCursorConfig.activeCursor,
+        asyncFunction: action,
+      );
+    } finally {
+      if (_activeFieldChangeCycleCount > 0) {
+        _activeFieldChangeCycleCount--;
+      }
+    }
   }
 
   // ***************************************************************************

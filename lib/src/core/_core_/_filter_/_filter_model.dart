@@ -47,6 +47,25 @@ abstract class FilterModel<
 
   List<LovModel> get lovModels => List.unmodifiable(_lovModels);
 
+  static const Duration _filterTextInputDebounceDuration =
+      Duration(milliseconds: 350);
+
+  String? _pendingTextFieldName;
+  Map<String, dynamic>? _pendingTextFieldUiValues;
+  Object? _pendingTextFieldOwner;
+  Timer? _textFieldDebounceTimer;
+  bool _textFieldDebounceElapsed = false;
+  bool _isExecutingFilterHookCycle = false;
+  String? _activeTextFieldInHookCycle;
+  FlutterArtistOverlayHandle? _overlayXHandle;
+  Object? _overlayXOwner;
+  bool _isSealedFlushActive = false;
+
+  bool get _hasPendingTextDebounce =>
+      _pendingTextFieldName != null && _pendingTextFieldUiValues != null;
+
+  bool get _isSealedFieldFlushActive => _isSealedFlushActive;
+
   // ===========================================================================
   // DRAFT REALM (Workspace / Input / Pending changes)
   // ===========================================================================
@@ -237,6 +256,150 @@ abstract class FilterModel<
   });
 
   // ***************************************************************************
+  // ON-CHANGED HOOKS
+  // ***************************************************************************
+
+  /// Called after a plain tilde criterion changes in the [FilterPanel] and
+  /// Stage 1 has updated the draft workspace (inside the active focus-safe
+  /// overlay cycle).
+  ///
+  /// The runtime types of [oldValue] and [newValue] match the declaration in
+  /// `defineFilterModelStructure()`:
+  /// - `PlainFilterCriterionDef<V>(...)` -> `V?`
+  /// - `PlainFilterCriterionDef<V>.range(...)` -> `V?` (e.g., `DateTimeRange?`, `RangeValues?`)
+  /// - `PlainFilterCriterionDef<V>.multi(...)` -> `List<V>?`
+  ///
+  /// Return [OnChangeDirective.continueDefault] to proceed with the policy
+  /// configured in `FilterModelConfig.applyPolicy` (commits draft and auto-queries
+  /// in `instant` mode; keeps draft untouched in `explicit` mode), or
+  /// [OnChangeDirective.stopDefault] to skip the default commit/auto-query step.
+  ///
+  /// ### Example
+  ///
+  /// Given this definition in `defineFilterModelStructure()`:
+  /// ```dart
+  /// PlainFilterCriterionDef<String>(criterionBaseName: "searchText"),
+  /// ```
+  ///
+  /// Override [onPlainTildeCriterionChanged] to cast and handle the value:
+  /// ```dart
+  /// @override
+  /// Future<OnChangeDirective> onPlainTildeCriterionChanged({
+  ///   required String tildeCriterionName,
+  ///   required String criterionBaseName,
+  ///   required dynamic oldValue,
+  ///   required dynamic newValue,
+  /// }) async {
+  ///   if (tildeCriterionName == "searchText~") {
+  ///     final searchText = newValue as String?;
+  ///     print("Search Text: $searchText");
+  ///     await queryAll();
+  ///     return OnChangeDirective.stopDefault;
+  ///   }
+  ///   // Other codes...
+  ///   return OnChangeDirective.continueDefault;
+  /// }
+  /// ```
+  Future<OnChangeDirective> onPlainTildeCriterionChanged({
+    required String tildeCriterionName,
+    required String criterionBaseName,
+    required dynamic oldValue,
+    required dynamic newValue,
+  }) async {
+    return OnChangeDirective.continueDefault;
+  }
+
+  /// Called after an option-backed tilde criterion ([ManagedOptFilterCriterionDef]
+  /// or [LookupOptFilterCriterionDef]) changes in the [FilterPanel] and Stage 1
+  /// has updated the draft workspace and reloaded any dependent option cascades
+  /// (inside the active focus-safe overlay cycle).
+  ///
+  /// The runtime types of [oldValue] and [newValue] depend on [optSelectionMode]:
+  /// - [OptSelectionMode.single] -> `V?`
+  /// - [OptSelectionMode.multi] -> `List<V>?`
+  ///
+  /// ### When is [optTildeCriterionXData] non-null vs. `null`?
+  /// - **Non-null:** When the criterion is declared with
+  ///   [ManagedOptFilterCriterionDef] and
+  ///   [performLoadManagedOptTildeCriterionXData] has loaded and retained an
+  ///   [XData] instance for it.
+  /// - **`null`:**
+  ///   - When the criterion is declared with [LookupOptFilterCriterionDef]
+  ///     (e.g., LOV or Autocomplete), because lookup criteria do not own a
+  ///     filter-managed [XData].
+  ///   - When the criterion is a [ManagedOptFilterCriterionDef], but no [XData]
+  ///     is currently retained (e.g., [performLoadManagedOptTildeCriterionXData]
+  ///     returned `null`, failed on initial load, or its parent option is
+  ///     unselected/cleared).
+  ///
+  /// Return [OnChangeDirective.continueDefault] to proceed with the policy
+  /// configured in `FilterModelConfig.applyPolicy` (commits draft and auto-queries
+  /// in `instant` mode; keeps draft untouched in `explicit` mode), or
+  /// [OnChangeDirective.stopDefault] to skip the default commit/auto-query step.
+  ///
+  /// ### Example
+  ///
+  /// Given this definition in `defineFilterModelStructure()`:
+  /// ```dart
+  /// ManagedOptFilterCriterionDef<CompanyInfo>.singleSelection(
+  ///   criterionBaseName: "company",
+  ///   fieldName: 'companyId',
+  ///   toFieldValue: (CompanyInfo? rawValue) {
+  ///     return SimpleVal.ofString(rawValue?.id);
+  ///   },
+  ///   children: [
+  ///     // Multi Option Multi Selection Criterion.
+  ///     ManagedOptFilterCriterionDef<DepartmentInfo>.multiSelection(
+  ///       criterionBaseName: "departments",
+  ///       fieldName: 'departmentId',
+  ///       toFieldValue: (DepartmentInfo? rawValue) {
+  ///         return SimpleVal.ofString(rawValue?.id);
+  ///       },
+  ///     ),
+  ///   ],
+  /// ),
+  /// ```
+  ///
+  /// Override [onOptTildeCriterionChanged] to cast and handle each criterion:
+  /// ```dart
+  /// @override
+  /// Future<OnChangeDirective> onOptTildeCriterionChanged({
+  ///   required String tildeCriterionName,
+  ///   required String criterionBaseName,
+  ///   required OptSelectionMode optSelectionMode,
+  ///   required XData? optTildeCriterionXData,
+  ///   required dynamic oldValue,
+  ///   required dynamic newValue,
+  /// }) async {
+  ///   if (tildeCriterionName == "company~") {
+  ///     final newCompany = newValue as CompanyInfo?;
+  ///     print("New Company: $newCompany");
+  ///     await queryAll();
+  ///     return OnChangeDirective.stopDefault;
+  ///   }
+  ///   // Multi Selection:
+  ///   if (tildeCriterionName == "departments~") {
+  ///     final newDepartments = newValue as List<DepartmentInfo>?;
+  ///     print("New Departments: $newDepartments");
+  ///     await queryAll();
+  ///     return OnChangeDirective.stopDefault;
+  ///   }
+  ///   // Other codes...
+  ///   return OnChangeDirective.continueDefault;
+  /// }
+  /// ```
+  Future<OnChangeDirective> onOptTildeCriterionChanged({
+    required String tildeCriterionName,
+    required String criterionBaseName,
+    required OptSelectionMode optSelectionMode,
+    required XData? optTildeCriterionXData,
+    required dynamic oldValue,
+    required dynamic newValue,
+  }) async {
+    return OnChangeDirective.continueDefault;
+  }
+
+  // ***************************************************************************
   // ***************************************************************************
 
   /// Creates a strongly-typed [FILTER_CRITERIA] instance from the resolved tilde criteria map.
@@ -306,9 +469,6 @@ abstract class FilterModel<
         break;
     }
   }
-
-  // ***************************************************************************
-  // ***************************************************************************
 
   /// Copies the current draft workspace state and criteria to the committed snapshot.
   ///
@@ -386,9 +546,6 @@ abstract class FilterModel<
     return anyChanged;
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
   FilterCriteriaSnapshot<FILTER_CRITERIA> __createFilterCriteriaSnapshot({
     required Map<String, dynamic> tildeCriteriaMap,
     required FilterConditionGroupVal baseCriteria,
@@ -449,7 +606,7 @@ abstract class FilterModel<
       shortDesc: "Begin ${executionUnitType.asDebugExecutionUnit()}.",
     );
     //
-    final executionResult = executionIntent.resultWrapper._setResult(
+    executionIntent.resultWrapper._setResult(
       EmptyExecutionUnitResult(),
       objectCaller: this,
       methodName: '_unitLoadFilterData',
@@ -466,6 +623,11 @@ abstract class FilterModel<
       // SAME-AS: #0004
       if (!thisXFilterModel.loadedInSession) {
         final FilterPatch? filterPatch = thisXFilterModel.filterPatch;
+        // Only cancel a pending debounce when a patch overrides the UI or when
+        // triggered outside an active hook cycle (so typing during Stage 3 is kept).
+        if (filterPatch != null || !_isExecutingFilterHookCycle) {
+          _cancelPendingTextFieldDebounce();
+        }
         //
         final bool isFirstTime = !__initiatedAtLeastOnce;
         executionTrace.addInfo(
@@ -512,9 +674,7 @@ abstract class FilterModel<
       }
       return true;
     } catch (e, stackTrace) {
-      // TODO: Test case.
-      // Never Run.
-      print("ERROR _unitQuery: $stackTrace");
+      print("ERROR _unitLoadFilterData: $stackTrace");
     } finally {
       thisXFilterModel.resetExecutionHints();
       thisXFilterModel.loadedInSession = true;
@@ -541,46 +701,23 @@ abstract class FilterModel<
       shortDesc:
           "${debugObjHtml(this)} -> Begin ${executionUnitType.asDebugExecutionUnit()}.",
     );
-    final executionResult = executionIntent.resultWrapper._setResult(
+    executionIntent.resultWrapper._setResult(
       EmptyExecutionUnitResult(),
       objectCaller: this,
       methodName: '_unitFilterPanelChanged',
     );
     //
     try {
-      FilterCriteriaSnapshot<FILTER_CRITERIA>? xFilterCriteria =
+      // Stage 1 only updates the draft workspace and dependent cascades.
+      // Committing Draft -> Committed and auto-querying happen later in
+      // _runFilterPanelHookCycle() after onPlain/onOptTildeCriterionChanged() returns.
+      final FilterCriteriaSnapshot<FILTER_CRITERIA>? xFilterCriteria =
           await _startNewFilterActivity(
         executionTrace: executionTrace,
         activityType: FilterActivityType.updateFromFilterPanel,
         filterPatch: null,
         formKeyInstantValuesInUI: executionIntent.formKeyInstantValuesInUI,
       );
-      // Under instant policy, auto-commit draft snapshot and schedule bound
-      // queries within the same XShelf cycle to avoid overwriting the panel
-      // change item in _rootQueue or double-querying visible models.
-      if (effectiveConfig.applyPolicy == FilterApplyPolicy.instant) {
-        final bool anyChanged = _commitDraftSnapshotToCommitted();
-        if (anyChanged) {
-          if (effectiveConfig.instantQueryMethod ==
-              InstantQueryMethod.queryAll) {
-            for (final XBlock xBlock in thisXFilterModel.xBlocks) {
-              xBlock.setQueryHintToGreater(QueryHint.force);
-            }
-            for (final XScalar xScalar in thisXFilterModel.xScalars) {
-              xScalar.setQueryHintToGreater(QueryHint.force);
-            }
-            for (final XLovModel xLovModel in thisXFilterModel.xLovModels) {
-              xLovModel.setQueryHintToGreater(QueryHint.force);
-            }
-          } else {
-            for (final XLovModel xLovModel in thisXFilterModel.xLovModels) {
-              if (xLovModel.lovModel.ui.hasLovContext()) {
-                xLovModel.setQueryHintToGreater(QueryHint.force);
-              }
-            }
-          }
-        }
-      }
       return xFilterCriteria != null;
     } finally {
       // Do nothing.
@@ -775,21 +912,26 @@ abstract class FilterModel<
   void _formKeyPatchValue({
     required Map<String, dynamic> newCurrentValue,
     bool forceOverwriteFocusedFields = false,
+    Set<String>? forceOverwriteFieldNames,
   }) {
     try {
       FlutterArtist._lockAddMoreQuery = true;
       __lockAddMoreQuery = true;
       final List<FormBuilderState> activeForms = ui._visibleFormBuilderStates;
 
-      // Resolve the currently focused EditableText's owning FormBuilderFieldState once.
+      // Resolve the currently focused non-readOnly EditableText's owning field once.
       final BuildContext? focusContext =
           FocusManager.instance.primaryFocus?.context;
-      final bool isFocusedEditable = focusContext != null &&
-          (focusContext.widget is EditableText ||
-              focusContext.findAncestorStateOfType<EditableTextState>() !=
-                  null);
+      final EditableTextState? editableState = focusContext == null
+          ? null
+          : (focusContext is StatefulElement &&
+                  focusContext.state is EditableTextState
+              ? focusContext.state as EditableTextState
+              : focusContext.findAncestorStateOfType<EditableTextState>());
+      final bool isFocusedEditable =
+          editableState != null && !editableState.widget.readOnly;
       final FormBuilderFieldState? focusedEditableFieldState = isFocusedEditable
-          ? focusContext.findAncestorStateOfType<FormBuilderFieldState>()
+          ? focusContext!.findAncestorStateOfType<FormBuilderFieldState>()
           : null;
 
       for (FormBuilderState formState in activeForms) {
@@ -799,12 +941,19 @@ abstract class FilterModel<
           if (fieldState == null) {
             continue;
           }
-          if (fieldState.value == entry.value) {
+          if (ComparisonUtils.compareDynamicAndDynamic(
+            fieldState.value,
+            entry.value,
+          )) {
             continue;
           }
-          // Avoid echo-back overwriting the TextField while the user is actively typing.
-          if (!forceOverwriteFocusedFields &&
-              identical(fieldState, focusedEditableFieldState)) {
+          final bool forceField = forceOverwriteFocusedFields ||
+              (forceOverwriteFieldNames?.contains(entry.key) ?? false);
+          // Avoid echo-back overwriting the active TextField mid-composing.
+          if (!forceField &&
+              (identical(fieldState, focusedEditableFieldState) ||
+                  entry.key == _activeTextFieldInHookCycle ||
+                  entry.key == _pendingTextFieldName)) {
             continue;
           }
           filteredPatch[entry.key] = entry.value;
@@ -946,23 +1095,33 @@ abstract class FilterModel<
       );
       return _draftFilterCriteriaSnapshot;
     }
+
+    // Track only the tilde criteria explicitly mutated by default/programmatic
+    // patches so `queryAll()` with `filterPatch: null` never overwrites an
+    // actively composing TextField.
+    final Set<String> patchedTildeNames = <String>{};
+
     //
     // Apply plain criteria patches (default baseline first, then explicit override):
     //
     if (hasEffectiveDefaultPatch || hasEffectivePatch) {
       try {
         if (hasEffectiveDefaultPatch) {
-          await _applyPatchDataForPlainTildeCriteria(
-            executionTrace: executionTrace,
-            patchSource: defaultPatchSource,
-            patchData: defaultPatchData,
+          patchedTildeNames.addAll(
+            await _applyPatchDataForPlainTildeCriteria(
+              executionTrace: executionTrace,
+              patchSource: defaultPatchSource,
+              patchData: defaultPatchData,
+            ),
           );
         }
         if (hasEffectivePatch) {
-          await _applyPatchDataForPlainTildeCriteria(
-            executionTrace: executionTrace,
-            patchSource: patchSource,
-            patchData: patchData,
+          patchedTildeNames.addAll(
+            await _applyPatchDataForPlainTildeCriteria(
+              executionTrace: executionTrace,
+              patchSource: patchSource,
+              patchData: patchData,
+            ),
           );
         }
       } catch (e, stackTrace) {
@@ -1026,6 +1185,7 @@ abstract class FilterModel<
           optCriterion: optCriterion,
           formKeyInstantValues: formKeyInstantValues,
           activityType: activityType,
+          patchedTildeNames: patchedTildeNames,
         );
       }
     } catch (e, stackTrace) {
@@ -1102,11 +1262,11 @@ abstract class FilterModel<
       //
       _filterModelStructure._updateTempToReal();
       //
-      // IMPORTANT:
+      // IMPORTANT: Only force-overwrite fields explicitly touched by a patch.
       //
       _formKeyPatchValue(
         newCurrentValue: _filterModelStructure._currentCriteriaValues,
-        forceOverwriteFocusedFields: activityType == FilterActivityType.newFilt,
+        forceOverwriteFieldNames: patchedTildeNames,
       );
       //
       final Map<String, dynamic> newTildeCriteriaMap = {
@@ -1156,11 +1316,9 @@ abstract class FilterModel<
       final newDataState = FilterDataStateError(errorInfo: errorInfo);
       _filterModelStructure._setDraftFilterDataState(newDataState);
       //
-      // IMPORTANT:
-      //
       _formKeyPatchValue(
         newCurrentValue: _filterModelStructure._currentCriteriaValues,
-        forceOverwriteFocusedFields: activityType == FilterActivityType.newFilt,
+        forceOverwriteFieldNames: patchedTildeNames,
       );
       //
       _draftFilterCriteriaSnapshot =
@@ -1177,12 +1335,15 @@ abstract class FilterModel<
     }
   }
 
-  /// Applies [patchData] entries targeting [PlainTildeFilterCriterionModel] criteria.
-  Future<void> _applyPatchDataForPlainTildeCriteria({
+  /// Applies [patchData] entries targeting [PlainTildeFilterCriterionModel]
+  /// criteria and returns the resolved `tildeCriterionName`s that were updated.
+  Future<Set<String>> _applyPatchDataForPlainTildeCriteria({
     required ExecutionTrace executionTrace,
     required FilterPatchSource patchSource,
     required Map<String, XVal<Object?>> patchData,
   }) async {
+    final Set<String> updatedNames = <String>{};
+
     for (final MapEntry<String, XVal<Object?>> entry in patchData.entries) {
       final String patchTildeCriterionName = entry.key;
       final XVal<Object?> xVal = entry.value;
@@ -1233,8 +1394,11 @@ abstract class FilterModel<
           tildeCriterionName: criterionModel.tildeCriterionName,
           value: valueWrap.value,
         );
+        updatedNames.add(criterionModel.tildeCriterionName);
       }
     }
+
+    return updatedNames;
   }
 
   // ***************************************************************************
@@ -1250,6 +1414,7 @@ abstract class FilterModel<
     required OptTildeFilterCriterionModel optCriterion,
     required Map<String, dynamic> formKeyInstantValues,
     required FilterActivityType activityType,
+    required Set<String> patchedTildeNames,
   }) async {
     final String optTildeCriterionName = optCriterion.tildeCriterionName;
     final String patchTildeCriterionName = optCriterion.patchTildeCriterionName;
@@ -1337,6 +1502,9 @@ abstract class FilterModel<
           inputValueWrap = patchedWrap;
         }
       }
+      if (inputValueWrap != null) {
+        patchedTildeNames.add(optTildeCriterionName);
+      }
 
       List? currentSelectedItems;
       final dynamic tempCurrentValue =
@@ -1361,10 +1529,10 @@ abstract class FilterModel<
 
       if (candidateSelectedItems != null && candidateSelectedItems.isNotEmpty) {
         if (optCriterion.selectionMode == OptSelectionMode.single) {
-          _formModelOrCriteriaUpdateSingle(
-            optTildeCriterionName,
-            candidateSelectedItems.first,
-          );
+          final criterionValues = {
+            optTildeCriterionName: candidateSelectedItems.first,
+          };
+          _filterModelStructure._updateCriteriaTempValues(criterionValues);
         } else {
           _filterModelStructure._updateCriteriaTempValues({
             optTildeCriterionName: candidateSelectedItems,
@@ -1393,6 +1561,7 @@ abstract class FilterModel<
             optCriterion: child,
             activityType: activityType,
             formKeyInstantValues: formKeyInstantValues,
+            patchedTildeNames: patchedTildeNames,
           );
         }
       }
@@ -1592,6 +1761,9 @@ abstract class FilterModel<
           inputValueWrap = patchedWrap;
         }
       }
+      if (inputValueWrap != null) {
+        patchedTildeNames.add(managedOptTildeCriterionName);
+      }
       //
       // Current selected value:
       // It can be a single value or a List.
@@ -1685,25 +1857,15 @@ abstract class FilterModel<
           optCriterion: child,
           activityType: activityType,
           formKeyInstantValues: formKeyInstantValues,
+          patchedTildeNames: patchedTildeNames,
         );
       }
     }
   }
 
-  void _formModelOrCriteriaUpdateSingle(
-    String tildeCriterionName,
-    Object? singleValue,
-  ) {
-    _filterModelStructure._updateCriteriaTempValues({
-      tildeCriterionName: singleValue,
-    });
-  }
-
   // ***************************************************************************
   // ***************************************************************************
 
-  /// Extracts and resolves a patch value for an option tilde criterion.
-  /// Returns `null` when [extractPatchValueForOptTildeCriterion] returns [OptValueWrap.ignore].
   /// Extracts and resolves a patch value for an option tilde criterion.
   /// Returns `null` when [extractPatchValueForOptTildeCriterion] returns [OptValueWrap.ignore].
   Future<OptValueWrap?> __extractPatchValueForOptTildeCriterion({
@@ -1774,22 +1936,366 @@ abstract class FilterModel<
   }
 
   // ***************************************************************************
+  // FILTER PANEL DEBOUNCE, OVERLAY-X & HOOK CYCLE COORDINATION
+  // ***************************************************************************
+
+  void _ensureOverlayX({
+    Object? owner,
+    required bool sealCutout,
+    required bool activePhase,
+    Rect? Function()? resolveAllowedGlobalRect,
+  }) {
+    if (owner != null) {
+      _overlayXOwner = owner;
+    }
+    final double targetOpacity =
+        activePhase ? FlutterArtistOverlayAdapter.defaultScrimOpacity : 0.0;
+    final bool subtleIndicator = !activePhase;
+    final OverlayCursorConfig cursorConfig =
+        FlutterArtist.appConfig.overlayCursorConfig;
+    final OverlayCursorStyle targetCursorStyle =
+        activePhase ? cursorConfig.activeCursor : cursorConfig.debounceCursor;
+
+    final FlutterArtistOverlayHandle? existing = _overlayXHandle;
+    if (existing != null && existing.isActive) {
+      if (sealCutout) {
+        existing.sealCutout();
+      } else if (resolveAllowedGlobalRect != null) {
+        existing.setCutout(resolveAllowedGlobalRect);
+      }
+      existing.update(
+        opacity: targetOpacity,
+        showLoadingIndicator: true,
+        subtleIndicator: subtleIndicator,
+        cursorStyle: targetCursorStyle,
+      );
+      return;
+    }
+
+    _overlayXHandle = FlutterArtist.appConfig._overlayAdapter.showOverlay(
+      opacity: targetOpacity,
+      showLoadingIndicator: true,
+      subtleIndicator: subtleIndicator,
+      cursorStyle: targetCursorStyle,
+      resolveAllowedGlobalRect: sealCutout ? null : resolveAllowedGlobalRect,
+    );
+  }
+
+  // ***************************************************************************
+
+  void _releaseOverlayX() {
+    final FlutterArtistOverlayHandle? handle = _overlayXHandle;
+    _overlayXHandle = null;
+    _overlayXOwner = null;
+    handle?.remove();
+  }
+
+  // ***************************************************************************
+
+  void _cancelPendingTextFieldDebounce({Object? owner}) {
+    if (owner != null) {
+      if (_pendingTextFieldOwner != null &&
+          !identical(owner, _pendingTextFieldOwner)) {
+        return;
+      }
+      if (_pendingTextFieldOwner == null &&
+          _overlayXOwner != null &&
+          !identical(owner, _overlayXOwner)) {
+        return;
+      }
+    }
+    _clearPendingTextFieldState();
+
+    if (!_isExecutingFilterHookCycle ||
+        (owner != null && identical(owner, _overlayXOwner))) {
+      _releaseOverlayX();
+    }
+  }
+
+  // ***************************************************************************
+
+  /// Flushes any pending `TextField` edit immediately (optionally sealing the
+  /// `OverlayX` cutout so focus/pointer stay locked until the cycle completes).
+  ///
+  /// Returns `true` when the cycle finished without filter errors.
+  Future<bool> _flushPendingTextFieldNow({
+    required bool sealCutout,
+  }) async {
+    if (_isExecutingFilterHookCycle) {
+      return false;
+    }
+    if (!_hasPendingTextDebounce) {
+      return true;
+    }
+    if (FlutterArtist.executor.isBusy) {
+      return false;
+    }
+
+    final String tildeName = _pendingTextFieldName!;
+    final Object? owner = _pendingTextFieldOwner;
+    final Map<String, dynamic> snapshotValues =
+        Map<String, dynamic>.from(_pendingTextFieldUiValues!);
+    _clearPendingTextFieldState();
+
+    if (sealCutout) {
+      _isSealedFlushActive = true;
+    }
+    try {
+      return await _runFilterPanelHookCycle(
+        owner: owner,
+        triggerTildeCriterionName: tildeName,
+        formKeyInstantValuesInUI: snapshotValues,
+        sealCutout: sealCutout,
+      );
+    } finally {
+      _isSealedFlushActive = false;
+    }
+  }
+
+  // ***************************************************************************
+
+  void _flushPendingTextFieldIfLeft({
+    required Object owner,
+    FormBuilderState? formState,
+  }) {
+    if (_isSealedFlushActive || _isExecutingFilterHookCycle) return;
+    final String? pendingName = _pendingTextFieldName;
+    if (pendingName == null) return;
+    if (_pendingTextFieldOwner != null &&
+        !identical(owner, _pendingTextFieldOwner)) {
+      return;
+    }
+
+    final FocusNode? primaryFocus = FocusManager.instance.primaryFocus;
+    final FormBuilderFieldState<dynamic, dynamic>? pendingField =
+        formState?.fields[pendingName];
+    final bool stillInsideField = primaryFocus != null &&
+        pendingField != null &&
+        pendingField.mounted &&
+        (primaryFocus == pendingField.effectiveFocusNode ||
+            primaryFocus.context
+                    ?.findAncestorStateOfType<FormBuilderFieldState>() ==
+                pendingField);
+
+    if (stillInsideField) return;
+
+    unawaited(_flushPendingTextFieldNow(sealCutout: true));
+  }
+
+  // ***************************************************************************
+
+  Future<void> _handleFilterPanelFieldChanged({
+    required Object owner,
+    required String changedTildeCriterionName,
+    required bool isTextInput,
+    required Map<String, dynamic> formKeyInstantValuesInUI,
+    Rect? Function()? resolveAllowedCutoutRect,
+  }) async {
+    // 1. TextField -> 1-slot 350ms debounce + OverlayX cutout shield.
+    if (isTextInput) {
+      _pendingTextFieldName = changedTildeCriterionName;
+      _pendingTextFieldUiValues =
+          Map<String, dynamic>.from(formKeyInstantValuesInUI);
+      _pendingTextFieldOwner = owner;
+      _textFieldDebounceElapsed = false;
+      FlutterArtist._registerPendingFilterDebounce(this);
+
+      // Preserve the active Stage 1-3 scrim/bar if the user keeps typing mid-cycle.
+      if (!_isExecutingFilterHookCycle) {
+        _ensureOverlayX(
+          owner: owner,
+          sealCutout: false,
+          activePhase: false,
+          resolveAllowedGlobalRect: resolveAllowedCutoutRect,
+        );
+      } else if ((_overlayXHandle?.hasCutout ?? false) &&
+          resolveAllowedCutoutRect != null) {
+        _overlayXHandle?.setCutout(resolveAllowedCutoutRect);
+      }
+
+      _textFieldDebounceTimer?.cancel();
+      _textFieldDebounceTimer = Timer(_filterTextInputDebounceDuration, () {
+        _textFieldDebounceElapsed = true;
+        unawaited(_tryFlushPendingFilterCycle());
+      });
+      return;
+    }
+
+    // 2. Discrete field (Dropdown / Radio / Checkbox / LOV...) -> merge any
+    //    pending TextField snapshot, seal the shield, and execute immediately.
+    final Map<String, dynamic> mergedValues = {
+      if (_pendingTextFieldUiValues != null) ..._pendingTextFieldUiValues!,
+      ...formKeyInstantValuesInUI,
+    };
+    _clearPendingTextFieldState();
+
+    await _runFilterPanelHookCycle(
+      owner: owner,
+      triggerTildeCriterionName: changedTildeCriterionName,
+      formKeyInstantValuesInUI: mergedValues,
+      sealCutout: true,
+    );
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  Future<void> _tryFlushPendingFilterCycle() async {
+    if (_isExecutingFilterHookCycle ||
+        !_textFieldDebounceElapsed ||
+        !_hasPendingTextDebounce) {
+      return;
+    }
+    if (FlutterArtist.executor.isBusy) {
+      return;
+    }
+
+    final String tildeName = _pendingTextFieldName!;
+    final Object? owner = _pendingTextFieldOwner;
+    final Map<String, dynamic> snapshotValues =
+        Map<String, dynamic>.from(_pendingTextFieldUiValues!);
+    _clearPendingTextFieldState();
+
+    // Keep the cutout open so the user can continue typing during Stage 1-3.
+    await _runFilterPanelHookCycle(
+      owner: owner,
+      triggerTildeCriterionName: tildeName,
+      formKeyInstantValuesInUI: snapshotValues,
+      sealCutout: false,
+    );
+  }
+
+  // ***************************************************************************
+
+  Future<bool> _runFilterPanelHookCycle({
+    Object? owner,
+    required String triggerTildeCriterionName,
+    required Map<String, dynamic> formKeyInstantValuesInUI,
+    required bool sealCutout,
+  }) async {
+    if (_isExecutingFilterHookCycle) return false;
+    _isExecutingFilterHookCycle = true;
+    _activeTextFieldInHookCycle = sealCutout ? null : triggerTildeCriterionName;
+
+    _ensureOverlayX(
+      owner: owner,
+      sealCutout: sealCutout,
+      activePhase: true,
+    );
+
+    bool cycleSucceeded = true;
+    try {
+      await FlutterArtist._runWithFieldChangeCycleOverlay(
+        showLoadingIndicator: true,
+        action: () async {
+          final dynamic oldValue =
+              _filterModelStructure._getCurrentCriterionValue(
+            tildeCriterionName: triggerTildeCriterionName,
+          );
+
+          // Stage 1: update Draft + cascades WITHOUT auto-committing to Committed.
+          await _onChangeFromFilterPanel(
+            formKeyInstantValuesInUI: formKeyInstantValuesInUI,
+          );
+          if (draftDataState.isError) {
+            cycleSucceeded = false;
+          }
+
+          // Stage 2: dispatch hook for the user-changed tilde only.
+          final TildeFilterCriterionModel? criterionModel =
+              _filterModelStructure
+                  ._allCriterionModelMapX[triggerTildeCriterionName];
+          final dynamic newValue =
+              _filterModelStructure._getCurrentCriterionValue(
+            tildeCriterionName: triggerTildeCriterionName,
+          );
+
+          OnChangeDirective directive = OnChangeDirective.continueDefault;
+          if (criterionModel is OptTildeFilterCriterionModel) {
+            final XData? optXData =
+                criterionModel is ManagedOptTildeFilterCriterionModel
+                    ? _filterModelStructure._getManagedOptTildeCriterionXData(
+                        triggerTildeCriterionName,
+                      )
+                    : null;
+            directive = await onOptTildeCriterionChanged(
+              tildeCriterionName: triggerTildeCriterionName,
+              criterionBaseName: criterionModel.criterionName,
+              optSelectionMode: criterionModel.selectionMode,
+              optTildeCriterionXData: optXData,
+              oldValue: oldValue,
+              newValue: newValue,
+            );
+          } else if (criterionModel != null) {
+            directive = await onPlainTildeCriterionChanged(
+              tildeCriterionName: triggerTildeCriterionName,
+              criterionBaseName: criterionModel.criterionName,
+              oldValue: oldValue,
+              newValue: newValue,
+            );
+          }
+
+          // Stage 3: apply policy only if directive permits.
+          if (directive == OnChangeDirective.continueDefault &&
+              effectiveConfig.applyPolicy == FilterApplyPolicy.instant) {
+            final bool anyChanged = _commitDraftSnapshotToCommitted();
+            if (anyChanged) {
+              final FilterModelQueryResult result =
+                  effectiveConfig.instantQueryMethod ==
+                          InstantQueryMethod.queryAll
+                      ? await queryAll()
+                      : await query();
+              if (!result.successForAll) {
+                cycleSucceeded = false;
+              }
+            }
+          }
+        },
+      );
+      return cycleSucceeded;
+    } finally {
+      _activeTextFieldInHookCycle = null;
+      _isExecutingFilterHookCycle = false;
+
+      if (_hasPendingTextDebounce) {
+        if (_textFieldDebounceElapsed) {
+          unawaited(_tryFlushPendingFilterCycle());
+        } else {
+          // User kept typing while Stage 1-3 ran; keep OverlayX alive in subtle mode.
+          _ensureOverlayX(
+            owner: _pendingTextFieldOwner,
+            sealCutout: false,
+            activePhase: false,
+          );
+        }
+      } else {
+        _releaseOverlayX();
+      }
+    }
+  }
+
   // ***************************************************************************
 
   /// Discards uncommitted draft workspace changes and restores the committed snapshot.
   void discardDraftToCommitted() {
+    _cancelPendingTextFieldDebounce();
+
     _draftFilterCriteriaSnapshot = _committedFilterCriteriaSnapshot;
     _filterModelStructure._setDraftFilterDataState(_committedDataState);
 
     switch (_committedFilterCriteriaSnapshot) {
       case FilterCriteriaSnapshotSuccess(:final filterCriteriaMap):
-        // 1. Update values into temporary workspace with cascade awareness
-        _filterModelStructure._updateCriteriaTempValues(filterCriteriaMap);
-
-        // 2. Commit temporary values to real current values
-        _filterModelStructure._updateTempToReal();
-
-        // 3. Patch UI Form controls back to committed criteria values
+        // Restore directly without running cascade diff against stale
+        // `_tempCurrentXData`, which could clear committed child values.
+        for (final TildeFilterCriterionModel criterion
+            in _filterModelStructure._allCriterionModelMapX.values) {
+          final dynamic restoredValue =
+              filterCriteriaMap.containsKey(criterion.tildeCriterionName)
+                  ? filterCriteriaMap[criterion.tildeCriterionName]
+                  : null;
+          criterion._tempCurrentValue = restoredValue;
+          criterion._currentValue = restoredValue;
+        }
         _formKeyPatchValue(
           newCurrentValue: _filterModelStructure._currentCriteriaValues,
           forceOverwriteFocusedFields: true,
@@ -1798,16 +2304,13 @@ abstract class FilterModel<
 
       case FilterCriteriaSnapshotError():
       case null:
-        // Committed realm is either uninitialized or in an error state.
-        // No valid form map exists to patch into UI controls.
         break;
     }
   }
 
   // ***************************************************************************
-  // ***************************************************************************
 
-  /// Triggered when the user makes a change on the FilterPanel.
+  /// Triggered during Stage 1 of a FilterPanel change cycle.
   @_ImportantMethodAnnotation(
       "Called when the user makes a change on the FilterPanel")
   @_FilterPanelChangeAnnotation()
@@ -1859,9 +2362,6 @@ abstract class FilterModel<
     FilterPatch? filterPatch,
   }) async {
     if (__lockAddMoreQuery) {
-      // IMPORTANT: Silently ignored as a no-op success.
-      // Intentionally placed before CodeFlowLogger to suppress spurious
-      // onChanged callbacks triggered during programmatic patchValue().
       return FilterModelQueryResult();
     }
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
@@ -1884,29 +2384,24 @@ abstract class FilterModel<
       },
     );
 
-    // Test Cases: [48b] - query() & queryAll() - Block.
-    // Test Cases: [80b] - query() & queryAll() - Scalar.
     return await __query(
       executionTrace: executionTrace,
-      methodName: "queryAll",
       filterPatch: filterPatch,
       forceQueryAll: true,
     );
   }
 
+  // ***************************************************************************
+  // ***************************************************************************
+
   /// Queries all [Scalar]s and [Block]s bound to this [FilterModel]
   /// that are currently visible on the UI.
-  ///
-  /// Any bound [Scalar] or [Block] that is not visible will transition to a lazy state.
   @_RootMethodAnnotation()
   @_ReturnExecutionUnitResultMethodAnnotation()
   Future<FilterModelQueryResult> query({
     FilterPatch? filterPatch,
   }) async {
     if (__lockAddMoreQuery) {
-      // IMPORTANT: Silently ignored as a no-op success.
-      // Intentionally placed before CodeFlowLogger to suppress spurious
-      // onChanged callbacks triggered during programmatic patchValue().
       return FilterModelQueryResult();
     }
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
@@ -1918,10 +2413,8 @@ abstract class FilterModel<
       isLibMethod: true,
     );
 
-    // Test Cases: [48b] - query() & queryAll().
     return await __query(
       executionTrace: executionTrace,
-      methodName: "query",
       filterPatch: filterPatch,
       forceQueryAll: false,
     );
@@ -1930,10 +2423,22 @@ abstract class FilterModel<
   // ***************************************************************************
   // ***************************************************************************
 
+  void _clearPendingTextFieldState() {
+    _textFieldDebounceTimer?.cancel();
+    _textFieldDebounceTimer = null;
+    _pendingTextFieldName = null;
+    _pendingTextFieldUiValues = null;
+    _pendingTextFieldOwner = null;
+    _textFieldDebounceElapsed = false;
+    FlutterArtist._unregisterPendingFilterDebounce(this);
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
   Future<FilterModelQueryResult> __query({
     required ExecutionTrace executionTrace,
     FilterPatch? filterPatch,
-    required String methodName,
     required bool forceQueryAll,
   }) async {
     executionTrace.addNonControllableCall(
@@ -1943,6 +2448,78 @@ abstract class FilterModel<
       suffixShortDesc: "",
       parameters: {},
     );
+
+    final bool shouldFlushPending = filterPatch == null &&
+        _hasPendingTextDebounce &&
+        !_isExecutingFilterHookCycle;
+
+    if (shouldFlushPending) {
+      // Check executor.isBusy (not isQueryLocked) so clicking Search during the
+      // 350ms debounce flushes cleanly instead of rejecting itself or dropping data.
+      if (FlutterArtist.executor.isBusy) {
+        return FilterModelQueryResult(
+          precheck: FilterModelQueryPrecheck.busy,
+        );
+      }
+
+      final Map<String, dynamic> pendingValues =
+          Map<String, dynamic>.from(_pendingTextFieldUiValues!);
+      final Object? owner = _pendingTextFieldOwner;
+      _clearPendingTextFieldState();
+
+      _isExecutingFilterHookCycle = true;
+      _isSealedFlushActive = true;
+      _ensureOverlayX(owner: owner, sealCutout: true, activePhase: true);
+      try {
+        await FlutterArtist._runWithFieldChangeCycleOverlay(
+          showLoadingIndicator: true,
+          action: () async {
+            await _onChangeFromFilterPanel(
+              formKeyInstantValuesInUI: pendingValues,
+            );
+            _commitDraftSnapshotToCommitted();
+
+            final _XShelfFilterModelQuery xShelfQuery = _XShelfFilterModelQuery(
+              filterModel: this,
+              filterPatch: null,
+              forceQueryAll: forceQueryAll,
+            );
+            executionTrace.addInfo(
+              codeId: "#055600",
+              shortDesc: "Creating <b>$_XShelfFilterModelQuery</b>..",
+            );
+            FlutterArtist._rootQueue
+                ._addXRootQueueItem(xRootQueueItem: xShelfQuery);
+            await FlutterArtist.executor._executeExecutionUnitQueue();
+          },
+        );
+      } finally {
+        _isSealedFlushActive = false;
+        _isExecutingFilterHookCycle = false;
+        if (_hasPendingTextDebounce) {
+          if (_textFieldDebounceElapsed) {
+            unawaited(_tryFlushPendingFilterCycle());
+          } else {
+            _ensureOverlayX(
+              owner: _pendingTextFieldOwner,
+              sealCutout: false,
+              activePhase: false,
+            );
+          }
+        } else {
+          _releaseOverlayX();
+        }
+      }
+
+      return FilterModelQueryResult(
+        precheck: null,
+        errorInfo: errorInfo,
+      );
+    }
+
+    if (filterPatch != null && !_isExecutingFilterHookCycle) {
+      _cancelPendingTextFieldDebounce();
+    }
 
     // Commit current draft snapshot to committed realm before standalone query dispatch.
     _commitDraftSnapshotToCommitted();
@@ -1980,7 +2557,7 @@ abstract class FilterModel<
   Actionable<FilterModelQueryPrecheck> __checkBeforeQuery({
     required bool checkBusy,
   }) {
-    final bool isBusy = FlutterArtist.executor.isBusy;
+    final bool isBusy = FlutterArtist.isQueryLocked;
 
     return FilterModelQueryPrecheckUtils.checkBeforeQuery(
       checkBusy: checkBusy,

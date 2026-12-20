@@ -11,11 +11,25 @@ class _TaskMnemonicHandler {
   }) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
 
+    final bool isCycleLocked =
+        FlutterArtist.executor.isBusy || FlutterArtist.isFieldChangeCycleActive;
+    final bool isDebounceLocked = FlutterArtist.hasPendingFieldTextDebounce;
+
     final List<MnemonicScope> scopes = [
       if (task.formModel != null) task.formModel!,
       task,
     ];
-    if (_MnemonicDispatcher.tryTriggerRegisteredControl(
+    if (isCycleLocked || isDebounceLocked) {
+      if (_MnemonicDispatcher.hasMatchingRegisteredControl(
+        event,
+        scopes: scopes,
+      )) {
+        if (isDebounceLocked) {
+          FlutterArtist._notifyFieldDebounceBlocked();
+        }
+        return KeyEventResult.handled;
+      }
+    } else if (_MnemonicDispatcher.tryTriggerRegisteredControl(
       event,
       scopes: scopes,
     )) {
@@ -23,10 +37,15 @@ class _TaskMnemonicHandler {
     }
 
     final MnemonicShortcut? shortcut =
-    _MnemonicDispatcher.resolveShortcut(event);
+        _MnemonicDispatcher.resolveShortcut(event);
     if (shortcut == null) return KeyEventResult.ignored;
 
-    if (FlutterArtist.executor.isBusy) return KeyEventResult.handled;
+    if (isCycleLocked || isDebounceLocked) {
+      if (isDebounceLocked) {
+        FlutterArtist._notifyFieldDebounceBlocked();
+      }
+      return KeyEventResult.handled;
+    }
 
     switch (shortcut) {
       case MnemonicShortcut.back:
@@ -38,8 +57,7 @@ class _TaskMnemonicHandler {
 
       case MnemonicShortcut.submit:
       case MnemonicShortcut.save:
-        () async
-        {
+        () async {
           final result = await task.submit();
           final NavigationIntent? intent =
               screenNavigationContext?.submitNavigationIntent;
@@ -50,14 +68,12 @@ class _TaskMnemonicHandler {
               intent: intent,
             );
           }
-        }
-        ();
+        }();
         return KeyEventResult.handled;
 
       case MnemonicShortcut.restart:
       case MnemonicShortcut.refresh:
-        () async
-        {
+        () async {
           final result = await task.restart();
           final NavigationIntent? intent =
               screenNavigationContext?.restartNavigationIntent;
@@ -68,8 +84,7 @@ class _TaskMnemonicHandler {
               intent: intent,
             );
           }
-        }
-        ();
+        }();
         return KeyEventResult.handled;
 
       case MnemonicShortcut.reset:

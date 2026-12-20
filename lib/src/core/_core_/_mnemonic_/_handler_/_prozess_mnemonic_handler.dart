@@ -11,12 +11,26 @@ class _ProzessMnemonicHandler {
   }) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
 
+    final bool isCycleLocked =
+        FlutterArtist.executor.isBusy || FlutterArtist.isFieldChangeCycleActive;
+    final bool isDebounceLocked = FlutterArtist.hasPendingFieldTextDebounce;
+
     final Stage? viewingStage = prozess.viewingStage;
     final List<MnemonicScope> scopes = [
       if (viewingStage?.formModel != null) viewingStage!.formModel!,
       prozess,
     ];
-    if (_MnemonicDispatcher.tryTriggerRegisteredControl(
+    if (isCycleLocked || isDebounceLocked) {
+      if (_MnemonicDispatcher.hasMatchingRegisteredControl(
+        event,
+        scopes: scopes,
+      )) {
+        if (isDebounceLocked) {
+          FlutterArtist._notifyFieldDebounceBlocked();
+        }
+        return KeyEventResult.handled;
+      }
+    } else if (_MnemonicDispatcher.tryTriggerRegisteredControl(
       event,
       scopes: scopes,
     )) {
@@ -24,10 +38,15 @@ class _ProzessMnemonicHandler {
     }
 
     final MnemonicShortcut? shortcut =
-    _MnemonicDispatcher.resolveShortcut(event);
+        _MnemonicDispatcher.resolveShortcut(event);
     if (shortcut == null) return KeyEventResult.ignored;
 
-    if (FlutterArtist.executor.isBusy) return KeyEventResult.handled;
+    if (isCycleLocked || isDebounceLocked) {
+      if (isDebounceLocked) {
+        FlutterArtist._notifyFieldDebounceBlocked();
+      }
+      return KeyEventResult.handled;
+    }
 
     switch (shortcut) {
       case MnemonicShortcut.back:
@@ -53,11 +72,11 @@ class _ProzessMnemonicHandler {
         return KeyEventResult.handled;
 
       case MnemonicShortcut.moveToPreviousStage:
-        prozess.moveToPreviousStage();
+        unawaited(prozess.moveToPreviousStage());
         return KeyEventResult.handled;
 
       case MnemonicShortcut.moveToNextStage:
-        prozess.moveToNextStage();
+        unawaited(prozess.moveToNextStage());
         return KeyEventResult.handled;
 
       case MnemonicShortcut.restartAll:
@@ -70,8 +89,7 @@ class _ProzessMnemonicHandler {
 
       case MnemonicShortcut.submit:
       case MnemonicShortcut.save:
-        () async
-        {
+        () async {
           final result = await prozess.submitViewingStage();
           final NavigationIntent? intent =
               screenNavigationContext?.submitViewingStageNavigationIntent;
@@ -82,8 +100,7 @@ class _ProzessMnemonicHandler {
               intent: intent,
             );
           }
-        }
-        ();
+        }();
         return KeyEventResult.handled;
 
       case MnemonicShortcut.reset:

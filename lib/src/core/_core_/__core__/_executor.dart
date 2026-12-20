@@ -10,7 +10,7 @@ class _Executor {
   int? get executingXModuleId => __executingXModuleId;
 
   final Map<_ExecutionProgressBuilderState, bool>
-  _executionProgressViewWidgetStates = {};
+      _executionProgressViewWidgetStates = {};
 
   // ***************************************************************************
   // ***************************************************************************
@@ -51,7 +51,7 @@ class _Executor {
         try {
           while (true) {
             _ExecutionUnit? executionUnit =
-            FlutterArtist._rootQueue.getNextExecutionUnit(
+                FlutterArtist._rootQueue.getNextExecutionUnit(
               removeEmptyRootQuery: true,
             );
             //
@@ -61,7 +61,7 @@ class _Executor {
               }
               pendingEventProcessed = true;
               final Set<String> excludeModuleNames =
-              executedModuleMap.keys.toSet();
+                  executedModuleMap.keys.toSet();
               //
               FlutterArtist.storage._reactionProcessor
                   .addReactionExecutionUnits(
@@ -125,6 +125,9 @@ class _Executor {
     // Overlay is now closed and all views have rebuilt with fresh data.
     // Restore focus to the preserved region if a strictNavigationOnly click triggered this batch.
     _GlobalFocusGuard.onExecutionQueueCompleted();
+
+    // Wake up any FilterModel debounce timer that elapsed while the executor was busy.
+    FlutterArtist._notifyExecutorIdle();
   }
 
   // ***************************************************************************
@@ -379,7 +382,7 @@ class _Executor {
       }
       // BlockCurrentItemModel Clear Current:
       else if (executionUnit
-      is _BlockCurrentItemModelClearCurrentExecutionUnit) {
+          is _BlockCurrentItemModelClearCurrentExecutionUnit) {
         await executionUnit.xBlockCurrentItemModel.blockCurrentItemModel
             ._unitClearCurrentItem(
           executionTrace: executionTrace,
@@ -390,7 +393,7 @@ class _Executor {
       }
       // BlockCurrentItemModel PrepareCreate:
       else if (executionUnit
-      is _BlockCurrentItemModelPrepareFormToCreateItemExecutionUnit) {
+          is _BlockCurrentItemModelPrepareFormToCreateItemExecutionUnit) {
         await executionUnit.xBlockCurrentItemModel.blockCurrentItemModel
             ._unitPrepareFormToCreateItem(
           executionTrace: executionTrace,
@@ -401,7 +404,7 @@ class _Executor {
       }
       // BlockCurrentItemModel Select Item as Current:
       else if (executionUnit
-      is _BlockCurrentItemModelSetItemAsCurrentExecutionUnit) {
+          is _BlockCurrentItemModelSetItemAsCurrentExecutionUnit) {
         await executionUnit.xBlockCurrentItemModel.blockCurrentItemModel
             ._unitSetItemAsCurrent(
           executionTrace: executionTrace,
@@ -505,9 +508,9 @@ class _Executor {
       bool onProgress = owner == null || executionUnitType == null
           ? false
           : state.isMatches(
-        owner: owner,
-        executionUnitType: executionUnitType,
-      );
+              owner: owner,
+              executionUnitType: executionUnitType,
+            );
       //
       state.onProgress = onProgress;
       state.refreshState(force: true);
