@@ -4,6 +4,7 @@ import 'package:flutter_breadcrumb/flutter_breadcrumb.dart';
 import '../../core/_core_/_enums_/_enums.dart';
 import '../../core/_core_/core.dart';
 import '../../core/widgets/__widgets.dart';
+import '../code_flow_helper/code_flow_export_utils.dart';
 import '../feature_module/widget/_shelf_info_view.dart';
 import '_code_flow_func_trace_info_view.dart';
 import '_code_flow_method_args_view.dart';
@@ -59,9 +60,14 @@ class _ExecutionTraceDetailViewState extends State<ExecutionTraceDetailView> {
   Widget _buildFilter() {
     final theme = Theme.of(context);
     return Container(
+      height: 36,
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainer.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: theme.dividerColor.withValues(alpha: 0.1),
+          width: 0.5,
+        ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       child: Row(
@@ -69,6 +75,7 @@ class _ExecutionTraceDetailViewState extends State<ExecutionTraceDetailView> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Checkbox(
+            visualDensity: VisualDensity.compact,
             value: checkAll,
             onChanged: (bool? value) {
               checkAll = value ?? false;
@@ -78,21 +85,27 @@ class _ExecutionTraceDetailViewState extends State<ExecutionTraceDetailView> {
               setState(() {});
             },
           ),
-          SizedBox(
+          const SizedBox(
             height: 16,
             child: VerticalDivider(),
           ),
           Expanded(
             child: _buildBreadCrumb(),
           ),
-          SizedBox(
+          const SizedBox(
             height: 16,
             child: VerticalDivider(),
           ),
-          SimpleCopyButton(
-            getText: () {
-              return widget.executionTrace.getText();
-            },
+          // Copy current execution trace using the shared export format.
+          Tooltip(
+            message: "Copy this trace (Text)",
+            child: SimpleCopyButton(
+              getText: () {
+                return CodeFlowExportUtils.toPlainText(
+                  [widget.executionTrace],
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -109,8 +122,7 @@ class _ExecutionTraceDetailViewState extends State<ExecutionTraceDetailView> {
       ),
       items: TraceStepType.values
           .map(
-            (traceStepType) =>
-            BreadCrumbItem(
+            (traceStepType) => BreadCrumbItem(
               content: Tooltip(
                 message: traceStepType.desc,
                 child: IconedCheckbox(
@@ -128,7 +140,7 @@ class _ExecutionTraceDetailViewState extends State<ExecutionTraceDetailView> {
                 ),
               ),
             ),
-      )
+          )
           .toList(),
     );
   }
@@ -149,7 +161,7 @@ class _ExecutionTraceDetailViewState extends State<ExecutionTraceDetailView> {
             color: theme.colorScheme.primary.withValues(alpha: 0.05),
             borderRadius: BorderRadius.circular(8),
             border:
-            Border.all(color: theme.dividerColor.withValues(alpha: 0.1)),
+                Border.all(color: theme.dividerColor.withValues(alpha: 0.1)),
           ),
           child: CodeFlowMethodView(executionTrace: executionTrace),
         ),
@@ -183,14 +195,13 @@ class _ExecutionTraceDetailViewState extends State<ExecutionTraceDetailView> {
           SizedBox(height: 10),
         ...traceSteps
             .map(
-              (e) =>
-              TraceStepBox(
+              (e) => TraceStepBox(
                 traceStep: e,
               ),
-        )
+            )
             .expand(
               (w) => [w, SizedBox(height: 5)],
-        ),
+            ),
       ],
     );
   }

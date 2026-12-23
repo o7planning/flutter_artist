@@ -2,23 +2,23 @@ part of '../core.dart';
 
 /// Centralized strategy resolver calculating execution plans and target ID sets
 /// for a [Block] based on its current [BlockDataState], query mode, UI context,
-/// and prozess execution hints.
+/// and execution hints.
 class BlockQueryStrategyResolver {
   /// Resolves the exact query execution plan for a given [block].
   static BlockQueryPlan<ID> resolveQueryPlan<ID extends Comparable>({
     required Block<
-        ID, //
-        Identifiable<ID>,
-        Identifiable<ID>,
-        FilterCriteria>
-    block,
+            ID, //
+            Identifiable<ID>,
+            Identifiable<ID>,
+            FilterCriteria>
+        block,
     required DebugBlockSyncSessionState<ID>? syncSessionState,
     required QueryHint queryHint,
     required bool provideItemsContext,
   }) {
     return resolveQueryPlanInternal<ID>(
       dataState: block.dataState,
-      nativeQueryMode: block.config.nativeQueryMode,
+      nativeQueryMode: block.effectiveConfig.nativeQueryMode,
       itemIds: block.items.map((i) => i.id).toList(),
       config: block.effectiveConfig,
       syncSessionState: syncSessionState,
@@ -41,33 +41,34 @@ class BlockQueryStrategyResolver {
     // 1. UNINITIALIZED STATE (BlockDataStateNone): Skip execution
     // -------------------------------------------------------------------------
     if (dataState.isNone) {
-      return const BlockQueryPlan.none();
+      return const BlockQueryPlan.none(
+        reason: 'Block dataState is none (uninitialized context).',
+      );
     }
 
     // -------------------------------------------------------------------------
     // 2. EVALUATE EFFECTIVE FORCE RE-QUERY DEMAND
     // -------------------------------------------------------------------------
-    // Re-query is required IF:
-    // a. Prozess explicitly mandated force (queryHint == QueryHint.force)
-    // b. Active UI representation is visible AND dataset is unready (pending/stale)
     final bool effectiveForce = queryHint == QueryHint.force ||
         (provideItemsContext &&
             (dataState.isPending || dataState.isLoadedStale));
 
-    // If there is no demand to execute or refresh, reject execution immediately
     if (!effectiveForce) {
-      return const BlockQueryPlan.none();
+      return BlockQueryPlan.none(
+        reason:
+            'No query demand (queryHint=${queryHint.name}, provideItemsContext=$provideItemsContext, dataState=${dataState.toBriefInfo()}).',
+      );
     }
 
     // -------------------------------------------------------------------------
     // 3. EXPLICIT FETCH / COLD QUERY (syncSessionState == null)
     // -------------------------------------------------------------------------
-    // If no sync session state is attached, this operation is not driven by
-    // accumulated background events. Default directly to standard nativeQuery.
     if (syncSessionState == null) {
       return const BlockQueryPlan(
         action: BlockResolvedQueryAction.performQuery,
         viewportSyncStrategy: BlockViewportSyncStrategy.nativeQuery,
+        reason:
+            'No sync session attached (explicit or cold query) -> run nativeQuery.',
       );
     }
 
@@ -77,30 +78,32 @@ class BlockQueryStrategyResolver {
     // 4. PENDING STATE (Cold Query with Prior Accumulated Events)
     // -------------------------------------------------------------------------
     if (dataState.isPending) {
-      // Unbounded Flat Mode: Full Native Query is mandatory to establish baseline
       if (nativeQueryMode == BlockNativeQueryMode.fullQuery) {
         return const BlockQueryPlan(
           action: BlockResolvedQueryAction.performQuery,
           viewportSyncStrategy: BlockViewportSyncStrategy.nativeQuery,
+          reason:
+              'Block is pending in fullQuery mode -> run nativeQuery to load baseline.',
         );
       }
 
-      // Bounded Paginated Mode (pageableQuery):
       final Set<ID> accumulatedEffectedIds =
-      syncSessionState.getEffectedItemIds();
+          syncSessionState.getEffectedItemIds();
 
       if (accumulatedEffectedIds.isEmpty) {
-        // No pending mutated IDs: Sweep initial page (Page 1)
         return const BlockQueryPlan(
           action: BlockResolvedQueryAction.performQuery,
           viewportSyncStrategy: BlockViewportSyncStrategy.nativeQuery,
+          reason:
+              'Block is pending in pageableQuery mode with no effected item IDs -> run nativeQuery.',
         );
       } else {
-        // Mutated IDs present: Perform targeted ID query to preserve off-page items
         return BlockQueryPlan(
           action: BlockResolvedQueryAction.performQueryByItemIds,
           viewportSyncStrategy: BlockViewportSyncStrategy.effectedItemIdsQuery,
           targetItemIds: accumulatedEffectedIds,
+          reason:
+              'Block is pending in pageableQuery mode with ${accumulatedEffectedIds.length} effected item ID(s) -> query by IDs.',
         );
       }
     }
@@ -112,9 +115,8 @@ class BlockQueryStrategyResolver {
       final List<BlockReceivedEventInfo<ID>> receivedEvents =
           syncSessionState.receivedEventInfos;
 
-      // Resolve final strategy using block's viewportSyncConfig
       final BlockViewportSyncStrategy? resolvedStrategy =
-      BlockViewportSyncStrategy.resolveViewportSyncStrategy(
+          BlockViewportSyncStrategy.resolveViewportSyncStrategy(
         nativeQueryMode: nativeQueryMode,
         syncConfig: syncConfig,
         receivedEventInfos: receivedEvents,
@@ -123,50 +125,59 @@ class BlockQueryStrategyResolver {
       switch (resolvedStrategy) {
         case null:
         case BlockViewportSyncStrategy.nativeQuery:
-          return const BlockQueryPlan(
+          return BlockQueryPlan(
             action: BlockResolvedQueryAction.performQuery,
             viewportSyncStrategy: BlockViewportSyncStrategy.nativeQuery,
+            reason:
+                'Resolved strategy is ${resolvedStrategy?.name ?? 'null'} -> run nativeQuery.',
           );
 
         case BlockViewportSyncStrategy.effectedItemIdsQuery:
           final Set<ID> effectedIds = syncSessionState.getEffectedItemIds();
 
-          // Safeguard: If no specific IDs were affected, do NOT destroy the viewport
-          // by falling back to performQuery. Maintain current viewport intact.
           if (effectedIds.isEmpty) {
-            return const BlockQueryPlan.none();
-          }
-
-          return BlockQueryPlan(
-            action: BlockResolvedQueryAction.performQueryByItemIds,
-            viewportSyncStrategy:
-            BlockViewportSyncStrategy.effectedItemIdsQuery,
-            targetItemIds: effectedIds,
-          );
-
-        case BlockViewportSyncStrategy.effectedAndViewportItemIdsQuery:
-          final List<ID> currentBlockItemIds = itemIds;
-
-          final Set<ID> performQueryIds =
-          syncSessionState.getPerformQueryItemIds(currentBlockItemIds);
-
-          // Fallback to full query if target ID pool resolves empty
-          if (performQueryIds.isEmpty) {
-            return const BlockQueryPlan(
-              action: BlockResolvedQueryAction.performQuery,
-              viewportSyncStrategy: BlockViewportSyncStrategy.nativeQuery,
+            return const BlockQueryPlan.none(
+              reason:
+                  'Resolved strategy is effectedItemIdsQuery, but effectedItemIds is empty -> skip query to preserve viewport.',
             );
           }
 
           return BlockQueryPlan(
             action: BlockResolvedQueryAction.performQueryByItemIds,
             viewportSyncStrategy:
-            BlockViewportSyncStrategy.effectedAndViewportItemIdsQuery,
+                BlockViewportSyncStrategy.effectedItemIdsQuery,
+            targetItemIds: effectedIds,
+            reason:
+                'Resolved strategy is effectedItemIdsQuery -> query ${effectedIds.length} effected item ID(s).',
+          );
+
+        case BlockViewportSyncStrategy.effectedAndViewportItemIdsQuery:
+          final List<ID> currentBlockItemIds = itemIds;
+          final Set<ID> performQueryIds =
+              syncSessionState.getPerformQueryItemIds(currentBlockItemIds);
+
+          if (performQueryIds.isEmpty) {
+            return const BlockQueryPlan(
+              action: BlockResolvedQueryAction.performQuery,
+              viewportSyncStrategy: BlockViewportSyncStrategy.nativeQuery,
+              reason:
+                  'Resolved strategy is effectedAndViewportItemIdsQuery, but combined ID pool is empty -> fallback to nativeQuery.',
+            );
+          }
+
+          return BlockQueryPlan(
+            action: BlockResolvedQueryAction.performQueryByItemIds,
+            viewportSyncStrategy:
+                BlockViewportSyncStrategy.effectedAndViewportItemIdsQuery,
             targetItemIds: performQueryIds,
+            reason:
+                'Resolved strategy is effectedAndViewportItemIdsQuery -> query ${performQueryIds.length} combined ID(s).',
           );
       }
     }
 
-    return const BlockQueryPlan.none();
+    return BlockQueryPlan.none(
+      reason: 'Unhandled dataState: ${dataState.toBriefInfo()}.',
+    );
   }
 }

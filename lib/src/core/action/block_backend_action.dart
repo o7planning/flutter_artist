@@ -14,7 +14,7 @@ abstract class BlockBackendAction<ID extends Comparable> extends Action {
 
   @override
   @OverridableMethodAnnotation()
-  ActionKind get actionKind => ActionKind.mix;
+  ActionKind get actionKind;
 
   BlockBackendActionConfig defineActionConfig();
 

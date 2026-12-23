@@ -30,6 +30,7 @@ import 'package:stack_trace/stack_trace.dart';
 
 import '../../debug/code_flow/__code_flow_const.dart';
 import '../../debug/code_flow/_execution_trace_box_detail.dart';
+import '../../debug/code_flow_helper/code_flow_export_utils.dart';
 import '../../debug/dialog/_block_error_viewer_dialog.dart';
 import '../../debug/dialog/_debug_state_dialog.dart';
 import '../../debug/dialog/_debug_viewer_dialog.dart';
@@ -473,6 +474,8 @@ part '_code_flow_/_func_call_info_utils.dart';
 part '_config_/_block_viewport_sync_config.dart';
 
 part '_config_/_block_effective_config.dart';
+
+part '_config_/_block_quick_item_update_action_config.dart';
 
 part '_config_/_block_config.dart';
 

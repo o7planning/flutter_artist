@@ -8,7 +8,6 @@ abstract class ScalarQuickExtraDataLoadAction<DATA extends Object>
   });
 
   @override
-  @OverridableMethodAnnotation()
   ActionKind get actionKind => ActionKind.read;
 
   Future<ApiResult<DATA>?> performLoadExtraData();

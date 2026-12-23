@@ -1050,9 +1050,10 @@ abstract class Block<
       codeId: "#003044",
       shortDesc: "Calculated Query Plan (${debugObjHtml(this)}):",
       parameters: {
-        "action": queryPlan.action,
+        "blockResolvedQueryAction": queryPlan.action,
         "viewportSyncStrategy": queryPlan.viewportSyncStrategy,
         "targetItemIds (count)": queryPlan.targetItemIds.length,
+        "reason": queryPlan.reason,
       },
       snapshot: _blockSyncSessionState == null
           ? null
@@ -1075,7 +1076,7 @@ abstract class Block<
       executionTrace.addInfo(
         codeId: "#003060",
         shortDesc:
-            "QueryPlan action is NULL -> Skip query execution and preserve active viewport.",
+            "QueryPlan blockResolvedQueryAction is NULL -> Skip query execution and preserve active viewport.",
       );
 
       // Reconciled successfully with zero mutations: Clear event session
@@ -2465,22 +2466,58 @@ abstract class Block<
   }) async {
     __assertThisXBlock(thisXBlock);
     thisXBlock._createAndSetBlockExecutionIntentDone(
-        lastIntentInfo: "Block Backend Action");
-    //
+      lastIntentInfo: "Block Backend Action",
+    );
+
+    final action = executionIntent.action;
+    final BlockViewportSyncConfig viewportSyncConfig =
+        effectiveConfig.viewportSyncConfig;
+    final BlockViewportSyncStrategy effectiveViewportSyncStrategy =
+        BlockViewportSyncStrategy.resolveViewportSyncStrategy2(
+      nativeQueryMode: effectiveConfig.nativeQueryMode,
+      backendIntentInFullQueryMode: action.config.syncStrategyOnFullQueryMode,
+      backendIntentInPageableQueryMode:
+          action.config.syncStrategyOnPageableQueryMode,
+      syncConfig: viewportSyncConfig,
+    );
+
+    // 1. Execution start & environment snapshot from BlockConfig
     executionTrace.addInfo(
       codeId: "#045000",
       shortDesc:
-          "Begin ${debugObjHtml(this)} ->  ${executionUnitType.asDebugExecutionUnit()}.",
+          "Begin ${debugObjHtml(this)} -> ${executionUnitType.asDebugExecutionUnit()}.",
+      parameters: {
+        // Current Block runtime context
+        "blockDataState": dataState.toBriefInfo(),
+        "nativeQueryMode": effectiveConfig.nativeQueryMode,
+        "eventBroadcastEnabled": effectiveConfig.eventBroadcastEnabled,
+        "currentItemCount": itemCount,
+        // Action metadata & requested strategy
+        "action": getClassName(action),
+        "actionKind": action.actionKind,
+        "action.syncStrategyOnFullQueryMode":
+            action.config.syncStrategyOnFullQueryMode,
+        "action.syncStrategyOnPageableQueryMode":
+            action.config.syncStrategyOnPageableQueryMode,
+        // BlockConfig floor boundaries
+        "viewportSyncConfig.minStrategyOnFullQueryMode":
+            viewportSyncConfig.minStrategyOnFullQueryMode,
+        "viewportSyncConfig.minStrategyOnPageableQueryMode":
+            viewportSyncConfig.minStrategyOnPageableQueryMode,
+        // Resolved effective strategy under current nativeQueryMode
+        "effectiveViewportSyncStrategy": effectiveViewportSyncStrategy,
+      },
     );
-    final action = executionIntent.action;
+
     final executionUnitResult = executionIntent.resultWrapper._setResult(
       BlockBackendActionResult<ID, ITEM, ITEM_DETAIL>(),
       objectCaller: this,
       methodName: '_unitBackendAction',
     );
-    //
+
     final FILTER_CRITERIA? blockCurrentFilterCriteria = filterCriteria;
-    //
+
+    // 2. Call developer-implemented backend operation
     ApiResult<ListData<ID>?> actionResult;
     try {
       executionTrace.addControllableCall(
@@ -2493,7 +2530,7 @@ abstract class Block<
           "filterCriteria": blockCurrentFilterCriteria,
         },
       );
-      //
+
       actionResult = await action.performBackendOperation(
         parentBlockItem: parent?.currentItem,
       );
@@ -2506,19 +2543,24 @@ abstract class Block<
         showSnackBar: true,
         tipDocument: TipDocument.blockBackendActionPerformAction,
       );
-      //
       executionUnitResult._setErrorInfo(
         errorInfo: errorInfo,
       );
       executionTrace.addInfo(
         codeId: "#045200",
         shortDesc:
-            "The ${debugObjHtml(action)}.performBackendOperation() method was called with an error!",
+            "The ${debugObjHtml(action)}.performBackendOperation() threw an exception.",
         errorInfo: errorInfo,
+      );
+      executionTrace.addInfo(
+        codeId: "#045250",
+        shortDesc:
+            "End ${debugObjHtml(this)} -> ${executionUnitType.asDebugExecutionUnit()} (failed with exception).",
       );
       return;
     }
-    // Error.
+
+    // 3. Handle API-level error result
     if (actionResult.error != null) {
       final ErrorInfo errorInfo = _handleRestError(
         shelf: shelf,
@@ -2528,21 +2570,38 @@ abstract class Block<
         showSnackBar: true,
         tipDocument: null,
       );
-      //
       executionUnitResult._setErrorInfo(
         errorInfo: errorInfo,
       );
       executionTrace.addInfo(
         codeId: "#045300",
         shortDesc:
-            "The ${debugObjHtml(action)}.performBackendOperation() method was called with an error!",
+            "The ${debugObjHtml(action)}.performBackendOperation() returned an API error.",
         errorInfo: errorInfo,
+      );
+      executionTrace.addInfo(
+        codeId: "#045350",
+        shortDesc:
+            "End ${debugObjHtml(this)} -> ${executionUnitType.asDebugExecutionUnit()} (failed with API error).",
       );
       return;
     }
-    // No Error.
-    executionTrace.addNonControllableCall(
+
+    // 4. Inspect returned effected item IDs
+    final List<ID> effectedItemIds = actionResult.data?.items ?? [];
+    executionTrace.addInfo(
       codeId: "#045400",
+      shortDesc: 'BlockBackendAction Result:',
+      parameters: {
+        "hasDataObject": actionResult.data != null,
+        "effectedItemIdsCount": effectedItemIds.length,
+        "effectedItemIds": effectedItemIds,
+      },
+    );
+
+    // 5. Update sync session state (marks block stale if needed)
+    executionTrace.addNonControllableCall(
+      codeId: "#045500",
       caller: this,
       methodName: "_updateBlockSyncSessionState",
       suffixShortDesc: "",
@@ -2551,17 +2610,14 @@ abstract class Block<
             action.config.syncStrategyOnFullQueryMode,
         "syncStrategyOnPageableQueryMode":
             action.config.syncStrategyOnPageableQueryMode,
+        "effectedItemIds": effectedItemIds,
       },
     );
-    //
-    final List<ID> effectedItemIds = actionResult.data?.items ?? [];
-    // Add Event.
+
     _updateBlockSyncSessionState(
       executionTrace: executionTrace,
-      // BackendAction.
       eventSourceType: EventSourceType.special,
       requiresMaxSyncStrategy: false,
-      //
       syncStrategyOnFullQueryMode: action.config.syncStrategyOnFullQueryMode,
       syncStrategyOnPageableQueryMode:
           action.config.syncStrategyOnPageableQueryMode,
@@ -2569,36 +2625,48 @@ abstract class Block<
       extraDataTypes: [],
       effectedItemIds: effectedItemIds,
     );
-    //
+
+    // 6. Broadcast external events to other shelves
     executionTrace.addBroadcastEvent(
-      codeId: "#045500",
+      codeId: "#045600",
       shortDesc:
-          "${debugObjHtml(this)} > Fire event after execute backend action.",
+          "${debugObjHtml(this)} > Fire external event after backend action.",
+      parameters: {
+        "eventBroadcastEnabled": effectiveConfig.eventBroadcastEnabled,
+        "effectedItemIds": effectedItemIds,
+      },
     );
-    //
     __broadcastEventFromBlockToOtherShelves(
       executionTrace: executionTrace,
       eventType: EventType.mix,
       effectedItemIds: effectedItemIds,
     );
-    //
+
+    // 7. Broadcast internal events within the same shelf
     executionTrace.addNonControllableCall(
-      codeId: "#045600",
+      codeId: "#045700",
       caller: this,
       methodName: "broadcastInternal",
       suffixShortDesc: "",
       parameters: {
-        "effectiveItemIds": effectedItemIds,
+        "effectedItemIds": effectedItemIds,
       },
     );
-    //
-    // IN: _unitBackendAction()
-    // Broadcast Internal Events.
-    //
     _EventDispatcher.broadcastInternal<ID>(
       eventType: EventType.mix,
       eventBlock: this,
       effectedItemIds: effectedItemIds,
+    );
+
+    // 8. End of unit execution (success)
+    executionTrace.addInfo(
+      codeId: "#045900",
+      shortDesc:
+          "End ${debugObjHtml(this)} -> ${executionUnitType.asDebugExecutionUnit()} (success).",
+      parameters: {
+        "blockDataStateAfter": dataState.toBriefInfo(),
+        "effectedItemIdsCount": effectedItemIds.length,
+      },
     );
   }
 
@@ -3749,33 +3817,40 @@ abstract class Block<
     final executionTrace = FlutterArtist.codeFlowLogger._addMethodCall(
       ownerClassInstance: this,
       methodName: "executeBackendAction",
-      parameters: null,
+      parameters: {
+        "action": getClassName(action),
+        "actionKind": action.actionKind,
+        "needToConfirm": action.needToConfirm,
+        "filterPatch": filterPatch,
+      },
       isLibMethod: true,
     );
-    //
-    final bool checkAllowTrue = true;
-    //
+
+    const bool checkAllowTrue = true;
+
+    // 1. Precheck before execution
     executionTrace.addNonControllableCall(
       codeId: "#071000",
       caller: this,
       methodName: "checkBeforeExecuteBackendAction",
       suffixShortDesc: "",
       parameters: {
-        "action": action,
+        "action": getClassName(action),
         "checkAllow": checkAllowTrue,
       },
       tipDocument: TipDocument.canDoAction,
     );
-    //
+
     final Actionable<BlockBackendActionPrecheck> actionable =
         checkBeforeExecuteBackendAction(
       action: action,
       checkAllow: checkAllowTrue,
     );
+
     if (!actionable.yes) {
       _addErrorLogActionable(
         executionTrace: executionTrace,
-        traceStepCodeId: "#071200",
+        traceStepCodeId: "#071100",
         prefixShortDesc: 'checkBeforeExecuteBackendAction()',
         module: shelf,
         actionableFalse: actionable,
@@ -3787,56 +3862,116 @@ abstract class Block<
         errorInfo: actionable.errorInfo,
       );
     }
-    //
+
+    // 2. Confirmation dialog (if required)
     bool confirm = true;
     if (action.needToConfirm) {
+      executionTrace.addInfo(
+        codeId: "#071200",
+        shortDesc: "Showing confirmation dialog for ${debugObjHtml(action)}...",
+        parameters: {
+          "actionInfo": action.actionInfo,
+        },
+      );
       confirm = await _showActionConfirmation(
         shelf: shelf,
         defaultConfirmation: action.defaultConfirmation,
         customConfirmation: action.createCustomConfirmation(),
       );
-    }
-    //
-    if (!confirm) {
-      return BlockBackendActionResult(
-        precheck: BlockBackendActionPrecheck.cancelled,
+      if (!confirm) {
+        executionTrace.addInfo(
+          codeId: "#071250",
+          shortDesc: "User cancelled ${debugObjHtml(action)}.",
+        );
+        return BlockBackendActionResult(
+          precheck: BlockBackendActionPrecheck.cancelled,
+        );
+      }
+      executionTrace.addInfo(
+        codeId: "#071280",
+        shortDesc: "User confirmed ${debugObjHtml(action)}.",
       );
     }
-    //
-    final viewportSyncStrategy =
+
+    // 3. Resolve effective viewport sync strategy from BlockConfig and ActionConfig
+    final BlockViewportSyncConfig viewportSyncConfig =
+        effectiveConfig.viewportSyncConfig;
+    final BlockViewportSyncStrategy viewportSyncStrategy =
         BlockViewportSyncStrategy.resolveViewportSyncStrategy2(
       nativeQueryMode: nativeQueryMode,
       backendIntentInFullQueryMode: action.config.syncStrategyOnFullQueryMode,
       backendIntentInPageableQueryMode:
           action.config.syncStrategyOnPageableQueryMode,
-      syncConfig: effectiveConfig.viewportSyncConfig,
+      syncConfig: viewportSyncConfig,
     );
+
     executionTrace.addInfo(
       codeId: "#071300",
-      shortDesc: "Resolved viewportSyncStrategy: $viewportSyncStrategy",
+      shortDesc:
+          "Resolved viewportSyncStrategy for ${debugObjHtml(this)} -> ${debugObjHtml(viewportSyncStrategy)}.",
+      parameters: {
+        "nativeQueryMode": nativeQueryMode,
+        "minStrategyOnFullQueryMode":
+            viewportSyncConfig.minStrategyOnFullQueryMode,
+        "minStrategyOnPageableQueryMode":
+            viewportSyncConfig.minStrategyOnPageableQueryMode,
+        "action.syncStrategyOnFullQueryMode":
+            action.config.syncStrategyOnFullQueryMode,
+        "action.syncStrategyOnPageableQueryMode":
+            action.config.syncStrategyOnPageableQueryMode,
+        "resolvedViewportSyncStrategy": viewportSyncStrategy,
+      },
     );
-    //
+
+    // 4. Create XShelf wrapper and queue BlockBackendActionIntent
+    executionTrace.addInfo(
+      codeId: "#071400",
+      shortDesc: "Creating <b>_XShelfBlockBackendActionExecution</b>...",
+    );
     final XShelf xShelf = _XShelfBlockBackendActionExecution(
       block: this,
       filterPatch: filterPatch,
       viewportSyncStrategy: viewportSyncStrategy,
     );
-    //
+
     final thisXBlock =
         xShelf.findXBlockByName(name) as XBlock<ID, ITEM, ITEM_DETAIL>;
-    //
+
     executionTrace.addExecutionIntent(
-      codeId: "#071400",
+      codeId: "#071450",
       owner: this,
       executionIntentType: BlockBackendActionIntent,
-      suffixShortDesc: "",
+      suffixShortDesc: "for ${getClassName(action)}",
     );
     final BlockBackendActionIntent<ID, ITEM, ITEM_DETAIL> executionIntent =
         thisXBlock._createAndSetBackendAction(action: action);
 
+    // 5. Enqueue and run ExecutionUnit queue
+    executionTrace.addNonControllableCall(
+      codeId: "#071500",
+      caller: FlutterArtist.executor,
+      methodName: "_executeExecutionUnitQueue",
+      suffixShortDesc: "",
+    );
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
     await FlutterArtist.executor._executeExecutionUnitQueue();
-    return executionIntent.result;
+
+    final BlockBackendActionResult<ID, ITEM, ITEM_DETAIL> result =
+        await executionIntent.result;
+
+    // 6. End of executeBackendAction lifecycle
+    executionTrace.addInfo(
+      codeId: "#071900",
+      shortDesc: "End ${debugObjHtml(this)}.executeBackendAction().",
+      parameters: {
+        "action": getClassName(action),
+        "successForFirst": result.successForFirst,
+        "precheck": result.precheck,
+        "hasError": result.errorInfo != null,
+      },
+      errorInfo: result.errorInfo,
+    );
+    return result;
   }
 
   // ***************************************************************************

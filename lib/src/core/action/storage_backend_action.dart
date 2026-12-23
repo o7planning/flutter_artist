@@ -12,7 +12,7 @@ abstract class StorageBackendAction extends Action {
 
   @override
   @OverridableMethodAnnotation()
-  ActionKind get actionKind => ActionKind.mix;
+  ActionKind get actionKind;
 
   @protected
   StorageBackendActionConfig defineActionConfig();

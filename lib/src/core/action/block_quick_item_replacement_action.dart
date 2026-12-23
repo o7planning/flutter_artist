@@ -18,7 +18,6 @@ FILTER_CRITERIA extends FilterCriteria> extends Action {
   });
 
   @override
-  @OverridableMethodAnnotation()
   ActionKind get actionKind => ActionKind.general;
 
   Future<ApiResult<ITEM_DETAIL>> performQuickReplaceItem({

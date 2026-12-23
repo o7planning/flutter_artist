@@ -1,9 +1,9 @@
 part of '__action.dart';
 
 abstract class BlockQuickItemUpdateAction<
-ID extends Comparable, //
-ITEM extends Identifiable<ID>,
-ITEM_DETAIL extends Identifiable<ID>> extends Action {
+    ID extends Comparable, //
+    ITEM extends Identifiable<ID>,
+    ITEM_DETAIL extends Identifiable<ID>> extends Action {
   final BlockQuickItemUpdateActionConfig config;
   final ITEM item;
 
@@ -15,7 +15,6 @@ ITEM_DETAIL extends Identifiable<ID>> extends Action {
   });
 
   @override
-  @OverridableMethodAnnotation()
   ActionKind get actionKind => ActionKind.update;
 
   Future<ApiResult<ITEM_DETAIL>> performQuickUpdateItem({
@@ -33,10 +32,4 @@ ITEM_DETAIL extends Identifiable<ID>> extends Action {
   }) {
     return true;
   }
-}
-
-class BlockQuickItemUpdateActionConfig {
-  final bool errorIfItemNotInTheBlock;
-
-  BlockQuickItemUpdateActionConfig({required this.errorIfItemNotInTheBlock});
 }
