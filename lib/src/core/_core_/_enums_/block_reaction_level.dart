@@ -1,6 +1,6 @@
 part of '_enums.dart';
 
-enum BlockReactionTarget {
+enum BlockReactionLevel {
   /// Re-query the entire Block data.
   block,
 

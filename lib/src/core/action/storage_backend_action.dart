@@ -20,11 +20,3 @@ abstract class StorageBackendAction extends Action {
   @protected
   Future<ApiResult<void>> performBackendOperation();
 }
-
-class StorageBackendActionConfig {
-  final List<Type> broadcastEvents;
-
-  const StorageBackendActionConfig({
-    required this.broadcastEvents,
-  });
-}

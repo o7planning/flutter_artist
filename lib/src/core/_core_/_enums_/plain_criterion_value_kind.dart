@@ -1,6 +1,5 @@
 part of '_enums.dart';
 
-
 /// Distinguishes the value cardinality of a [PlainFilterCriterionDef].
 enum PlainCriterionValueKind {
   /// Holds a single value of type `V?` (e.g., `String`, `int`, `DateTime`).

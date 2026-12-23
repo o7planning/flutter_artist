@@ -517,6 +517,8 @@ part '_event_/_scalar_event_reaction.dart';
 
 part '_config_/_scalar_effective_config.dart';
 
+part '_config_/_storage_backend_action_config.dart';
+
 part '_config_/_type_ahead_search_config.dart';
 
 part '_config_/_scalar_config.dart';

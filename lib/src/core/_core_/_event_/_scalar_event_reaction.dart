@@ -1,20 +1,25 @@
 part of '../core.dart';
 
+/// Declares how a [Scalar] reacts to mutation events matching any member
+/// of the [ProjectionFamily] groups represented by [ofTypes].
 class ScalarEventReaction {
-  /// The data type the scalar is listening to (e.g., ProductInfo).
-  final Type dataType;
+  /// Representative data types whose registered [ProjectionFamily] groups
+  /// will trigger this reaction.
+  final Set<Type> ofTypes;
 
-  /// Target component to refresh. For scalar, this is always scalar-level.
-  final ScalarReactionTarget target;
+  /// Scope/granularity at which the owning [Scalar] reacts.
+  /// Defaults to [ScalarReactionLevel.scalar].
+  final ScalarReactionLevel reactionLevel;
 
-  /// Custom filter strategy to evaluate if this scalar should react.
-  /// [isShelfInternalEvent] tells the scalar if the event originated from its own Shelf.
-  final bool Function(ArtistEvent event, bool isShelfInternalEvent)?
-  shouldTrigger;
+  /// Origin filter indicating whether this reaction listens to internal events,
+  /// external events, or both.
+  final EventOrigin eventOrigin;
 
-  const ScalarEventReaction({
-    required this.dataType,
-    this.target = ScalarReactionTarget.scalar,
-    this.shouldTrigger,
-  });
+  /// Reacts to the union of all [ProjectionFamily] groups containing any type
+  /// in [ofTypes].
+  ScalarEventReaction.forProjections({
+    required Iterable<Type> ofTypes,
+    this.reactionLevel = ScalarReactionLevel.scalar,
+    this.eventOrigin = EventOrigin.any,
+  }) : ofTypes = Set.unmodifiable(ofTypes);
 }

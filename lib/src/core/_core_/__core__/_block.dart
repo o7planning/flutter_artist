@@ -663,23 +663,32 @@ abstract class Block<
   // ***************************************************************************
   // ***************************************************************************
 
-  /// Returns the data types explicitly declared in the configuration
-  /// that this block should react to.
+  // Inside Block.getResolvedReactionDataTypes / event matching:
   Set<Type> getDeclaredReactionDataTypes({
-    required BlockReactionTarget? target,
+    required BlockReactionLevel? reactionLevel,
+    EventOrigin? eventOrigin,
   }) {
     return effectiveConfig.reactions
-        .where((reaction) => target == null || reaction.target == target)
-        .map((r) => r.dataType)
+        .where((reaction) {
+          final bool levelMatches =
+              reactionLevel == null || reaction.reactionLevel == reactionLevel;
+          final bool originMatches = eventOrigin == null ||
+              reaction.eventOrigin == EventOrigin.any ||
+              reaction.eventOrigin == eventOrigin;
+          return levelMatches && originMatches;
+        })
+        .expand((r) => r.ofTypes)
         .toSet();
   }
 
   /// Resolves and returns all data types—including those within the same
   /// [ProjectionFamily]—that will actually trigger a reaction in this block.
   Set<Type> getResolvedReactionDataTypes({
-    required BlockReactionTarget? target,
+    required BlockReactionLevel? reactionLevel,
   }) {
-    final declaredTypes = getDeclaredReactionDataTypes(target: target);
+    final declaredTypes = getDeclaredReactionDataTypes(
+      reactionLevel: reactionLevel,
+    );
     return DataTypeEventUtils.getProjectionsDataTypes(declaredTypes);
   }
 
@@ -721,7 +730,7 @@ abstract class Block<
   // ***************************************************************************
 
   /// Entry point called when this Block receives an event targeted at the dataset level
-  /// (e.g., [BlockReactionTarget.block]).
+  /// (e.g., [BlockReactionLevel.block]).
   ///
   /// Manages session instantiation, appends the received event info, records viewport
   /// strategies, and recalculates the structural [dataState].
@@ -745,7 +754,7 @@ abstract class Block<
 
     // 2. Resolve dataset-level reaction types
     final Set<Type> blockReactionTypes =
-        getResolvedReactionDataTypes(target: BlockReactionTarget.block);
+        getResolvedReactionDataTypes(reactionLevel: BlockReactionLevel.block);
 
     if (blockReactionTypes.isEmpty) {
       return;

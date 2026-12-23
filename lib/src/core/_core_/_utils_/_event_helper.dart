@@ -83,15 +83,16 @@ class _EventHelper {
 
     for (String shelfName in storage.activeShelfNames) {
       Shelf? shelf = storage.findShelfByName(shelfName);
-      if (shelf == null) {
+      if (shelf == null || identical(shelf, eventShelf)) {
+        continue;
+      }
+      if (!shelf.canAcceptEventFrom(eventShelf)) {
         continue;
       }
       for (Block blockToCheck in shelf.blocks) {
-        // Resolve all reaction data types for the listener block
         final Set<Type> listenerResolvedTypes =
-        blockToCheck.getResolvedReactionDataTypes(target: null);
+            blockToCheck.getResolvedReactionDataTypes(reactionLevel: null);
 
-        // Check if any affected type matches the resolved listener reaction types
         if (affectedItemTypeEvents
             .any((type) => listenerResolvedTypes.contains(type))) {
           foundMap[blockToCheck._shortPathName] = blockToCheck;
@@ -116,8 +117,10 @@ class _EventHelper {
       if (shelf == null || identical(shelf, eventShelf)) {
         continue;
       }
+      if (!shelf.canAcceptEventFrom(eventShelf)) {
+        continue;
+      }
       for (Scalar scalar in shelf.scalars) {
-        // Resolve all reaction data types for the listener scalar
         Set<Type> listenerResolvedTypes = scalar.getResolvedReactionDataTypes();
 
         if (affectedItemTypeEvents
@@ -138,22 +141,25 @@ class _EventHelper {
   }) {
     Map<String, Block> foundMap = {};
     final Set<Type> listenerResolvedTypes =
-    listenerBlock.getResolvedReactionDataTypes(target: null);
+        listenerBlock.getResolvedReactionDataTypes(reactionLevel: null);
 
     if (listenerResolvedTypes.isEmpty) {
       return [];
     }
 
     for (Shelf shelf in storage.getAllShelves()) {
+      if (!identical(shelf, listenerBlock.shelf) &&
+          !listenerBlock.shelf.canAcceptEventFrom(shelf)) {
+        continue;
+      }
       for (Block blk in shelf.blocks) {
         final Set<Type> broadcastResolvedTypes =
-        blk.getResolvedBroadcastDataTypes();
+            blk.getResolvedBroadcastDataTypes();
 
         if (broadcastResolvedTypes.isEmpty) {
           continue;
         }
 
-        // If there is any intersection between what blk broadcasts and what listenerBlock listens to
         if (broadcastResolvedTypes
             .any((type) => listenerResolvedTypes.contains(type))) {
           foundMap[blk._shortPathName] = blk;
@@ -219,22 +225,25 @@ class _EventHelper {
   }) {
     Map<String, Block> foundMap = {};
     Set<Type> listenerResolvedTypes =
-    listenerScalar.getResolvedReactionDataTypes();
+        listenerScalar.getResolvedReactionDataTypes();
 
     if (listenerResolvedTypes.isEmpty) {
       return [];
     }
 
     for (Shelf shelf in storage.getAllShelves()) {
+      if (!identical(shelf, listenerScalar.shelf) &&
+          !listenerScalar.shelf.canAcceptEventFrom(shelf)) {
+        continue;
+      }
       for (Block blk in shelf.blocks) {
         final Set<Type> broadcastResolvedTypes =
-        blk.getResolvedBroadcastDataTypes();
+            blk.getResolvedBroadcastDataTypes();
 
         if (broadcastResolvedTypes.isEmpty) {
           continue;
         }
 
-        // If blk broadcasts any data type matching listenerScalar's resolved reactions
         if (broadcastResolvedTypes
             .any((type) => listenerResolvedTypes.contains(type))) {
           foundMap[blk._shortPathName] = blk;
@@ -286,7 +295,7 @@ class _EventHelper {
       }
 
       List<Block> eventBlocks =
-      _getEventBlocksByShelf(listenerShelf: listenerShelf);
+          _getEventBlocksByShelf(listenerShelf: listenerShelf);
       if (eventBlocks.isNotEmpty) {
         foundShelfMap[shelfName] = listenerShelf;
         continue;
@@ -314,7 +323,7 @@ class _EventHelper {
             blockType: listenerBlock.runtimeType,
             classDefinition: listenerBlock.debug.classDefinition,
             classParameterDefinition:
-            listenerBlock.debug.classParametersDefinition,
+                listenerBlock.debug.classParametersDefinition,
           ),
         );
       }
@@ -325,7 +334,7 @@ class _EventHelper {
             scalarType: listenerScalar.runtimeType,
             classDefinition: listenerScalar.debug.classDefinition,
             classParameterDefinition:
-            listenerScalar.debug.classParametersDefinition,
+                listenerScalar.debug.classParametersDefinition,
           ),
         );
       }
@@ -340,8 +349,8 @@ class _EventHelper {
     Map<String, Shelf> listenerMap = _getListenerShelves();
     Map<String, Shelf> map = {}..addAll(storage._shelfMap);
     map.removeWhere(
-          (shelfName, shelf) =>
-      eventMap.keys.contains(shelfName) ||
+      (shelfName, shelf) =>
+          eventMap.keys.contains(shelfName) ||
           listenerMap.keys.contains(shelfName),
     );
     return map;

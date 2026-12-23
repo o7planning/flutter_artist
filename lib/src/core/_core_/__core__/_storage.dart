@@ -137,7 +137,7 @@ class _Storage extends _StorageCore {
     // @Same-Code-Precheck-01
     //
     final Actionable<StorageBackendActionPrecheck> actionable =
-    __checkBeforeExecuteStorageBackendAction(
+        __checkBeforeExecuteStorageBackendAction(
       checkBusy: checkBusyTrue,
     );
     //
@@ -182,7 +182,7 @@ class _Storage extends _StorageCore {
       suffixShortDesc: "",
     );
     final executionIntent =
-    _createAndSetStorageExecutionIntentBackendAction(action: action);
+        _createAndSetStorageExecutionIntentBackendAction(action: action);
     //
     await FlutterArtist.executor._executeExecutionUnitQueue();
     //
@@ -194,7 +194,7 @@ class _Storage extends _StorageCore {
 
   @_PrecheckPrivateMethod()
   Actionable<StorageBackendActionPrecheck>
-  __checkBeforeExecuteStorageBackendAction({
+      __checkBeforeExecuteStorageBackendAction({
     required bool checkBusy,
   }) {
     return StorageBackendActionPrecheckUtils
@@ -208,7 +208,7 @@ class _Storage extends _StorageCore {
 
   @_PrecheckMethod()
   Actionable<StorageBackendActionPrecheck>
-  checkBeforeExecuteStorageBackendAction() {
+      checkBeforeExecuteStorageBackendAction() {
     return __checkBeforeExecuteStorageBackendAction(
       checkBusy: true,
     );
@@ -229,8 +229,7 @@ class _Storage extends _StorageCore {
     executionTrace.addInfo(
       codeId: "#035000",
       shortDesc:
-      "Begin ${debugObjHtml(this)} ->  ${executionUnitType
-          .asDebugExecutionUnit()}.",
+          "Begin ${debugObjHtml(this)} ->  ${executionUnitType.asDebugExecutionUnit()}.",
     );
     final executionUnitResult = executionIntent.resultWrapper._setResult(
       StorageBackendActionResult(),
@@ -253,7 +252,7 @@ class _Storage extends _StorageCore {
       final ErrorInfo errorInfo = _handleError(
         module: null,
         methodName:
-        '${getClassName(executionIntent.action)}.performBackendOperation',
+            '${getClassName(executionIntent.action)}.performBackendOperation',
         error: e,
         stackTrace: stackTrace,
         showSnackBar: true,
@@ -266,8 +265,7 @@ class _Storage extends _StorageCore {
       executionTrace.addInfo(
         codeId: "#035200",
         shortDesc:
-        "The ${debugObjHtml(executionIntent
-            .action)}.performBackendOperation() method was called with an error!",
+            "The ${debugObjHtml(executionIntent.action)}.performBackendOperation() method was called with an error!",
         errorInfo: errorInfo,
       );
       return false;
@@ -280,6 +278,7 @@ class _Storage extends _StorageCore {
     _EventDispatcher.broadcastSystemWide(
       eventType: EventType.mix,
       eventDataTypes: executionIntent.action.config.broadcastEvents,
+      broadcastTags: executionIntent.action.config.broadcastTags,
     );
     //
     return true;
@@ -289,13 +288,15 @@ class _Storage extends _StorageCore {
   // ***************************************************************************
 
   Future<StorageBackendActionResult> broadcastStorageBackendActionEvents({
-    required List<Type> events,
+    required List<Type> broadcastEvents,
+    Set<String> broadcastTags = const {'*'},
     required bool needToConfirm,
     String? actionInfo,
   }) async {
     StorageBackendAction action = BroadcastBackendEventsAction(
       needToConfirm: needToConfirm,
-      events: events,
+      broadcastEvents: broadcastEvents,
+      broadcastTags: broadcastTags,
       actionInfo: actionInfo,
     );
     return await executeStorageBackendAction(
