@@ -89,7 +89,7 @@ class _EventHelper {
       for (Block blockToCheck in shelf.blocks) {
         // Resolve all reaction data types for the listener block
         final Set<Type> listenerResolvedTypes =
-        blockToCheck.getResolvedReactionDataTypes(target: null);
+        blockToCheck.getResolvedReactionDataTypes(reactionLevel: null);
 
         // Check if any affected type matches the resolved listener reaction types
         if (affectedItemTypeEvents
@@ -138,7 +138,7 @@ class _EventHelper {
   }) {
     Map<String, Block> foundMap = {};
     final Set<Type> listenerResolvedTypes =
-    listenerBlock.getResolvedReactionDataTypes(target: null);
+    listenerBlock.getResolvedReactionDataTypes(reactionLevel: null);
 
     if (listenerResolvedTypes.isEmpty) {
       return [];

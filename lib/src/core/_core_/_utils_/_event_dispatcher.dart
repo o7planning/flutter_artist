@@ -51,7 +51,7 @@ class _EventDispatcher {
       // Dispatch to blocks across shelves (Dataset-level only)
       for (final Block block in shelf.blocks) {
         final Set<Type> listenerBlockReactionTypes = block
-            .getResolvedReactionDataTypes(target: BlockReactionTarget.block);
+            .getResolvedReactionDataTypes(reactionLevel: BlockReactionLevel.block);
 
         final bool isObserved = DataTypeEventUtils.hasIntersection(
           eventResolvedTypes,
@@ -176,7 +176,7 @@ class _EventDispatcher {
         // A1. Item-Level Dispatch
         final Set<Type> currentItemReactionTypes =
         block.getResolvedReactionDataTypes(
-            target: BlockReactionTarget.currentItem);
+            reactionLevel: BlockReactionLevel.currentItem);
 
         final bool matchCurrentItem = DataTypeEventUtils.hasIntersection(
           eventMainResolvedTypes,
@@ -200,7 +200,7 @@ class _EventDispatcher {
         // A2. Block-Level Dispatch
         final Set<Type> listenerTargetTypes = block.getDeclaredMainDataTypes();
         final Set<Type> listenerBlockReactionTypes = block
-            .getResolvedReactionDataTypes(target: BlockReactionTarget.block);
+            .getResolvedReactionDataTypes(reactionLevel: BlockReactionLevel.block);
 
         final BlockEventDispatchPlan<ID> plan =
         BlockEventDispatchPlanResolver.resolvePlan<ID>(
@@ -271,8 +271,8 @@ class _EventDispatcher {
   /// blocks and scalars residing within the same [Shelf].
   ///
   /// Self-reaction is fully permitted:
-  /// - [BlockReactionTarget.currentItem] refreshes active item details.
-  /// - [BlockReactionTarget.block] commands dataset invalidation/re-queries for the block itself.
+  /// - [BlockReactionLevel.currentItem] refreshes active item details.
+  /// - [BlockReactionLevel.block] commands dataset invalidation/re-queries for the block itself.
   static void broadcastInternal<ID extends Comparable>({
     required EventType eventType,
     required Block eventBlock,
@@ -345,7 +345,7 @@ class _EventDispatcher {
       // -----------------------------------------------------------------------
       final Set<Type> currentItemReactionTypes =
       block.getResolvedReactionDataTypes(
-          target: BlockReactionTarget.currentItem);
+          reactionLevel: BlockReactionLevel.currentItem);
 
       final bool matchCurrentItem = DataTypeEventUtils.hasIntersection(
         eventMainResolvedTypes,
@@ -388,7 +388,7 @@ class _EventDispatcher {
       final Set<Type> listenerTargetTypes =
       block.getDeclaredMainBroadcastDataTypes();
       final Set<Type> listenerBlockReactionTypes =
-      block.getResolvedReactionDataTypes(target: BlockReactionTarget.block);
+      block.getResolvedReactionDataTypes(reactionLevel: BlockReactionLevel.block);
 
       final BlockEventDispatchPlan<ID> plan =
       BlockEventDispatchPlanResolver.resolvePlan<ID>(

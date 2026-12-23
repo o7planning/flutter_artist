@@ -1,5 +1,5 @@
 part of '_enums.dart';
 
-enum ScalarReactionTarget {
+enum ScalarReactionLevel {
   scalar,
 }

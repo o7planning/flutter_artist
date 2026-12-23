@@ -1,20 +1,24 @@
 part of '../core.dart';
 
+/// Declares how a [Block] reacts to mutation events matching any member
+/// of the [ProjectionFamily] groups represented by [ofTypes].
 class BlockEventReaction {
-  /// The data type the block is listening to (e.g., ProductInfo).
-  final Type dataType;
+  /// Representative data types whose registered [ProjectionFamily] groups
+  /// will trigger this reaction.
+  final Set<Type> ofTypes;
 
-  /// What action should be executed upon receiving the event.
-  final BlockReactionTarget target;
+  /// Scope/granularity at which the owning [Block] reacts.
+  final BlockReactionLevel reactionLevel;
 
-  /// Custom filter strategy to evaluate if this block should react.
-  /// [isShelfInternalEvent] tells the block if the event originated from its own Shelf.
-  final bool Function(ArtistEvent event, bool isShelfInternalEvent)?
-  shouldTrigger;
+  /// Origin filter indicating whether this reaction listens to internal events,
+  /// external events, or both.
+  final EventOrigin eventOrigin;
 
-  const BlockEventReaction({
-    required this.dataType,
-    required this.target,
-    this.shouldTrigger,
-  });
+  /// Reacts to the union of all [ProjectionFamily] groups containing any type
+  /// in [ofTypes].
+  BlockEventReaction.forProjections({
+    required Iterable<Type> ofTypes,
+    required this.reactionLevel,
+    this.eventOrigin = EventOrigin.any,
+  }) : ofTypes = Set.unmodifiable(ofTypes);
 }

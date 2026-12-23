@@ -222,8 +222,10 @@ abstract class Scalar<ID extends Comparable, VALUE extends Identifiable<ID>,
     );
   }
 
+  /// Returns the data types explicitly declared in the configuration
+  /// that this scalar should react to.
   Set<Type> getDeclaredReactionDataTypes() {
-    return effectiveConfig.reactions.map((r) => r.dataType).toSet();
+    return effectiveConfig.reactions.expand((r) => r.ofTypes).toSet();
   }
 
   Set<Type> getResolvedReactionDataTypes() {

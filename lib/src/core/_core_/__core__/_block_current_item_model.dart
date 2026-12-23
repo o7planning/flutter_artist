@@ -200,7 +200,7 @@ class BlockCurrentItemModel<
   // ***************************************************************************
 
   /// Entry point called when this Block receives an event targeted specifically
-  /// at the active [currentItem] level (e.g., [BlockReactionTarget.currentItem]).
+  /// at the active [currentItem] level (e.g., [BlockReactionLevel.currentItem]).
   ///
   /// This bypasses dataset queries and instead updates the [_blockItemSyncSessionState],
   /// marking the active item data state as stale to command an in-place detail refresh.
@@ -223,7 +223,7 @@ class BlockCurrentItemModel<
     // 2. Resolve data types that this block listens to for currentItem reactions
     final Set<Type> currentItemReactionTypes =
         block.getResolvedReactionDataTypes(
-      target: BlockReactionTarget.currentItem,
+      reactionLevel: BlockReactionLevel.currentItem,
     );
 
     if (currentItemReactionTypes.isEmpty) {
@@ -757,7 +757,7 @@ class BlockCurrentItemModel<
       executionTrace.addInfo(
         codeId: "#028800",
         shortDesc:
-            "The candidate ${debugObjHtml(candidateCurrItem)} will not need to be reloaded.",
+            "The candidate ${debugObjHtml(candidateCurrItem)} ($candidateCurrItem) will not need to be reloaded.",
       );
       final ITEM? candidateCurrItemInNewQueriedList =
           FaItemsUtils.findItemInList(
