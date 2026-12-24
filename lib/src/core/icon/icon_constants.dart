@@ -213,6 +213,8 @@ class FaIconConstants {
 // static const  IconData _formCleanIconData = Icons.cleaning_services_outlined;
   static const IconData formResetIconData = cupertino.CupertinoIcons.paintbrush;
 
+  static const IconData formDuplicateIconData =
+      cupertino.CupertinoIcons.plus_square_on_square;
   static const IconData submitIconData = cupertino.CupertinoIcons.paperplane;
   static const IconData formSaveIconData = cupertino.CupertinoIcons.floppy_disk;
   static const IconData formRefreshIconData =

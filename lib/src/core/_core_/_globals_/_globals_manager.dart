@@ -64,7 +64,7 @@ class GlobalsManager extends _Core {
           "globalData": globalData,
         },
         note:
-        "Loading application catalog for user ${debugObjHtml(loggedInUser)}.",
+            "Loading application catalog for user ${debugObjHtml(loggedInUser)}.",
       );
       rawCatalog = await adapter.performLoadAppCatalog(
         loggedInUser: loggedInUser,
@@ -81,8 +81,7 @@ class GlobalsManager extends _Core {
       executionTrace.addInfo(
         codeId: loadErrorCodeId,
         shortDesc:
-        "The ${debugObjHtml(
-            adapter)}.performLoadAppCatalog() method was called with an error.",
+            "The ${debugObjHtml(adapter)}.performLoadAppCatalog() method was called with an error.",
         errorInfo: errorInfo,
       );
       rethrow;
@@ -100,8 +99,7 @@ class GlobalsManager extends _Core {
           "globalData": globalData,
         },
         note:
-        "Resolving permitted CatalogItem.itemKey allow-list for ${debugObjHtml(
-            loggedInUser)}.",
+            "Resolving permitted CatalogItem.itemKey allow-list for ${debugObjHtml(loggedInUser)}.",
       );
       allowedKeys = await adapter.performLoadPermittedCatalogItemKeys(
         loggedInUser: loggedInUser,
@@ -118,8 +116,7 @@ class GlobalsManager extends _Core {
       executionTrace.addInfo(
         codeId: filterErrorCodeId,
         shortDesc:
-        "The ${debugObjHtml(
-            adapter)}.performLoadPermittedCatalogItemKeys() method was called with an error.",
+            "The ${debugObjHtml(adapter)}.performLoadPermittedCatalogItemKeys() method was called with an error.",
         errorInfo: errorInfo,
       );
       rethrow;
@@ -134,8 +131,7 @@ class GlobalsManager extends _Core {
     executionTrace.addInfo(
       codeId: resultCodeId,
       shortDesc:
-      "Resolved @permittedAppCatalog (${resolvedCatalog.referencedItems
-          .length} permitted items).",
+          "Resolved @permittedAppCatalog (${resolvedCatalog.referencedItems.length} permitted items).",
     );
     final CatalogWarningInfo? catalogWarning = resolvedCatalog.warningInfo;
     if (catalogWarning != null) {
@@ -147,8 +143,7 @@ class GlobalsManager extends _Core {
         final FlutterArtistAppCatalogAdapter adapter =
             FlutterArtist.appConfig._appCatalogAdapter;
         final String message =
-            "${catalogWarning.message}. See ${getClassNameWithoutGenerics(
-            adapter)}";
+            "${catalogWarning.message}. See ${getClassNameWithoutGenerics(adapter)}";
 
         _addWarningToLogger(
           module: null,
@@ -173,39 +168,38 @@ class GlobalsManager extends _Core {
     if (__initiated) return;
     __initiated = true;
     executionTrace.addInfo(
-      codeId: "#GM000",
+      codeId: "#003000",
       shortDesc:
-      "Call <b>FaIsarStorage.getLatestMetadata()</b> to read user information that was previously saved locally.",
+          "Call <b>FaIsarStorage.getLatestMetadata()</b> to read user information that was previously saved locally.",
     );
     _faMetadata = await FaIsarStorage.getLatestMetadata();
 
     if (_faMetadata == null) {
       print("Stored @faMetadata is NULL");
       executionTrace.addInfo(
-        codeId: "#GM040",
+        codeId: "#003040",
         shortDesc: "Read @faMetadata: <b>NULL</b>.",
       );
       return;
     }
     executionTrace.addInfo(
-      codeId: "#GM050",
+      codeId: "#003050",
       shortDesc:
-      "Prefer theme: <b>${_faMetadata!
-          .themeName}</b>. Prefer locale: <b>${_faMetadata!.localeCode}</b>",
+          "Prefer theme: <b>${_faMetadata!.themeName}</b>. Prefer locale: <b>${_faMetadata!.localeCode}</b>",
     );
 
     print("Read stored themeName: ${_faMetadata!.themeName}");
     FaThemeHub.instance.setThemeByName(_faMetadata!.themeName);
 
     executionTrace.addInfo(
-      codeId: "#GM060",
+      codeId: "#003060",
       shortDesc: "Read @userName: <b>${_faMetadata!.userId}</b>.",
     );
 
     ILoggedInUser? loggedInUser;
     try {
       executionTrace.addNonControllableCall(
-        codeId: "#GM070",
+        codeId: "#003070",
         caller: FaIsarStorage,
         methodName: "getDecryptedUserJson",
         suffixShortDesc: "",
@@ -214,16 +208,15 @@ class GlobalsManager extends _Core {
         },
       );
       final String? loggedInUserJson =
-      await FaIsarStorage.getDecryptedUserJson(_faMetadata!.userId);
+          await FaIsarStorage.getDecryptedUserJson(_faMetadata!.userId);
 
       if (loggedInUserJson != null) {
         final traceStep = executionTrace.addControllableCall(
-          codeId: "#GM080",
+          codeId: "#003080",
           caller: loginLogoutAdapter,
           methodName: "fromJson",
           suffixShortDesc:
-          "To convert above <b>JSON String</b> to <b>${getTypeNameWithoutGenerics(
-              ILoggedInUser)}</b> object.",
+              "To convert above <b>JSON String</b> to <b>${getTypeNameWithoutGenerics(ILoggedInUser)}</b> object.",
           parameters: {
             "jsonString": loggedInUserJson,
           },
@@ -233,7 +226,7 @@ class GlobalsManager extends _Core {
         //
         loggedInUser = loginLogoutAdapter.fromJson(loggedInUserJson);
         executionTrace.addInfo(
-          codeId: "#GM100",
+          codeId: "#003100",
           shortDesc: "Got value: ${debugObjHtml(loggedInUser)}.",
         );
       }
@@ -243,10 +236,9 @@ class GlobalsManager extends _Core {
         stackTrace: stackTrace,
       );
       executionTrace.addInfo(
-        codeId: "#GM120",
+        codeId: "#003120",
         shortDesc:
-        "The ${debugObjHtml(
-            loginLogoutAdapter)}.fromJson() method was called with an error.",
+            "The ${debugObjHtml(loginLogoutAdapter)}.fromJson() method was called with an error.",
         note: "You need to log in again via the login page.",
         errorInfo: errorInfo,
       );
@@ -255,10 +247,9 @@ class GlobalsManager extends _Core {
     //
     if (loggedInUser == null) {
       executionTrace.addInfo(
-        codeId: "#GM140",
+        codeId: "#003140",
         shortDesc:
-        "The ${debugObjHtml(
-            loginLogoutAdapter)}.fromJson() method returned null.",
+            "The ${debugObjHtml(loginLogoutAdapter)}.fromJson() method returned null.",
         note: "You need to log in again via the login page.",
       );
       return;
@@ -266,7 +257,7 @@ class GlobalsManager extends _Core {
     ILoggedInUser refreshedUser;
     try {
       executionTrace.addControllableCall(
-        codeId: "#GM160",
+        codeId: "#003160",
         caller: loginLogoutAdapter,
         methodName: "performReloadLoggedInUser",
         suffixShortDesc: "",
@@ -281,10 +272,9 @@ class GlobalsManager extends _Core {
       final errorInfo = ErrorInfo.fromError(error: e, stackTrace: stackTrace);
       //
       executionTrace.addInfo(
-        codeId: "#GM180",
+        codeId: "#003180",
         shortDesc:
-        "The ${debugObjHtml(
-            loginLogoutAdapter)}.performReloadLoggedInUser() method was called with an error.",
+            "The ${debugObjHtml(loginLogoutAdapter)}.performReloadLoggedInUser() method was called with an error.",
         errorInfo: errorInfo,
       );
       executionTrace.printToConsole();
@@ -292,10 +282,9 @@ class GlobalsManager extends _Core {
     }
     if (refreshedUser.userName != loggedInUser.userName) {
       executionTrace.addInfo(
-        codeId: "#GM190",
+        codeId: "#003190",
         shortDesc:
-        "The ${debugObjHtml(
-            loginLogoutAdapter)}.performReloadLoggedInUser() an invalid user, the username has been changed.",
+            "The ${debugObjHtml(loginLogoutAdapter)}.performReloadLoggedInUser() an invalid user, the username has been changed.",
       );
       executionTrace.printToConsole();
       return;
@@ -304,7 +293,7 @@ class GlobalsManager extends _Core {
     // Run third-party login hooks with the freshly reloaded user before bootstrapping data.
     try {
       executionTrace.addControllableCall(
-        codeId: "#GM200",
+        codeId: "#003200",
         caller: loginLogoutAdapter,
         methodName: "addThirdPartyLogicOnLogin",
         suffixShortDesc: "",
@@ -318,10 +307,9 @@ class GlobalsManager extends _Core {
       final errorInfo = ErrorInfo.fromError(error: e, stackTrace: stackTrace);
       //
       executionTrace.addInfo(
-        codeId: "#GM240",
+        codeId: "#003240",
         shortDesc:
-        "The ${debugObjHtml(
-            loginLogoutAdapter)}.addThirdPartyLogicOnLogin() method was called with an error.",
+            "The ${debugObjHtml(loginLogoutAdapter)}.addThirdPartyLogicOnLogin() method was called with an error.",
         errorInfo: errorInfo,
       );
       executionTrace.printToConsole();
@@ -333,7 +321,7 @@ class GlobalsManager extends _Core {
     try {
       _performLoadGlobalDataCount++;
       executionTrace.addControllableCall(
-        codeId: "#GM360",
+        codeId: "#003360",
         caller: globalDataAdapter,
         methodName: "performLoadGlobalData",
         suffixShortDesc: "",
@@ -341,8 +329,7 @@ class GlobalsManager extends _Core {
           "loggedInUser": refreshedUser,
         },
         note:
-        "This method requires calling an <b>API</b> to retrieve global data for user ${debugObjHtml(
-            refreshedUser)}.",
+            "This method requires calling an <b>API</b> to retrieve global data for user ${debugObjHtml(refreshedUser)}.",
         tipDocument: TipDocument.loginLogoutAdapter,
       );
       globalData = await globalDataAdapter.performLoadGlobalData(
@@ -354,10 +341,9 @@ class GlobalsManager extends _Core {
         stackTrace: stackTrace,
       );
       executionTrace.addInfo(
-        codeId: "#GM420",
+        codeId: "#003420",
         shortDesc:
-        "The ${debugObjHtml(
-            globalDataAdapter)}.performLoadGlobalData() method was called with an error.",
+            "The ${debugObjHtml(globalDataAdapter)}.performLoadGlobalData() method was called with an error.",
         errorInfo: errorInfo,
       );
       executionTrace.printToConsole();
@@ -371,11 +357,11 @@ class GlobalsManager extends _Core {
         executionTrace: executionTrace,
         loggedInUser: refreshedUser,
         globalData: globalData,
-        loadStepCodeId: "#GM450",
-        loadErrorCodeId: "#GM460",
-        filterStepCodeId: "#GM470",
-        filterErrorCodeId: "#GM480",
-        resultCodeId: "#GM490",
+        loadStepCodeId: "#003450",
+        loadErrorCodeId: "#003460",
+        filterStepCodeId: "#003470",
+        filterErrorCodeId: "#003480",
+        resultCodeId: "#003490",
         showSnackBarOnError: false,
       );
     } catch (_) {
@@ -393,11 +379,11 @@ class GlobalsManager extends _Core {
     );
     //
     executionTrace.addInfo(
-      codeId: "#GM640",
+      codeId: "#003640",
       shortDesc:
-      "Reading <b>Extra Global Prop Names</b> from <b>Local</b>. For example: favorite 'locale' and 'theme'.",
+          "Reading <b>Extra Global Prop Names</b> from <b>Local</b>. For example: favorite 'locale' and 'theme'.",
       note:
-      "This information is stored locally when the user selects a preferred 'locale' or 'theme'.",
+          "This information is stored locally when the user selects a preferred 'locale' or 'theme'.",
       tipDocument: TipDocument.locale,
     );
   }
@@ -437,7 +423,7 @@ class GlobalsManager extends _Core {
       );
       //
       executionTrace.addInfo(
-        codeId: "#022020",
+        codeId: "#009100",
         shortDesc: errorMessage,
         errorInfo: ErrorInfo(
           errorMessage: errorMessage,
@@ -451,11 +437,11 @@ class GlobalsManager extends _Core {
     // Store on local device:
     try {
       executionTrace.addControllableCall(
-        codeId: "#022420",
+        codeId: "#009200",
         caller: loginLogoutAdapter,
         methodName: "toJson",
         suffixShortDesc:
-        "To convert ${debugObjHtml(loggedInUser)} to <b>JSON String</b>.",
+            "To convert ${debugObjHtml(loggedInUser)} to <b>JSON String</b>.",
         parameters: {
           "loggedInUser": loggedInUser,
         },
@@ -464,7 +450,7 @@ class GlobalsManager extends _Core {
       String json = loginLogoutAdapter.toJson(loggedInUser);
       //
       executionTrace.addInfo(
-        codeId: "#022440",
+        codeId: "#009300",
         shortDesc: "Storing the above <b>JSON String</b> to <b>Local</b>.",
         extraInfos: [json],
       );
@@ -491,7 +477,7 @@ class GlobalsManager extends _Core {
       );
       // This is warning.
       executionTrace.addInfo(
-        codeId: "#022480",
+        codeId: "#009400",
         shortDesc: warningHtmlMessage,
         errorInfo: errorInfo,
       );
@@ -520,7 +506,7 @@ class GlobalsManager extends _Core {
           "loggedInUser": loggedInUser,
         },
         note:
-        "You can access global data via <b>FlutterArtist.globalsManager.globalData</b>.",
+            "You can access global data via <b>FlutterArtist.globalsManager.globalData</b>.",
         tipDocument: TipDocument.globalData,
       );
       _performLoadGlobalDataCount++;
@@ -544,8 +530,7 @@ class GlobalsManager extends _Core {
       executionTrace.addInfo(
         codeId: "#034300",
         shortDesc:
-        "The ${debugObjHtml(
-            globalDataAdapter)}.performLoadGlobalData() method called with an error!",
+            "The ${debugObjHtml(globalDataAdapter)}.performLoadGlobalData() method called with an error!",
         errorInfo: errorInfo,
       );
       return false;
@@ -598,18 +583,16 @@ class GlobalsManager extends _Core {
         .isAuthorizedSessionEstablisher(workflowUnit.runtimeType)) {
       throw AppError(
         errorMessage:
-        "Security Violation: Workflow '${getClassName(
-            workflowUnit)}' attempted "
+            "Security Violation: Workflow '${getClassName(workflowUnit)}' attempted "
             "to establish a user session but is not registered in AppConfig.",
       );
     }
 
     if (loggedInUser == null) {
       final String message =
-          "No authenticated user data returned from ${getClassNameWithoutGenerics(
-          workflowUnit)}.";
+          "No authenticated user data returned from ${getClassNameWithoutGenerics(workflowUnit)}.";
       executionTrace.addInfo(
-        codeId: "#020060",
+        codeId: "#004100",
         shortDesc: "Got value >> @loggedInUser: null.\n$message",
       );
       showErrorSnackBar(message: message, errorDetails: null);
@@ -620,12 +603,12 @@ class GlobalsManager extends _Core {
     String? tokenPrefix = loggedInUser.accessToken;
     if (tokenPrefix != null) {
       tokenPrefix =
-      tokenPrefix.length > 2 ? tokenPrefix.substring(0, 2) : tokenPrefix;
+          tokenPrefix.length > 2 ? tokenPrefix.substring(0, 2) : tokenPrefix;
       tokenPrefix = "$tokenPrefix...";
     }
 
     executionTrace.addInfo(
-      codeId: "#020100",
+      codeId: "#004200",
       shortDesc: "Got LoggedInUser: ${debugObjHtml(loggedInUser)}."
           "\n - @accessToken: <b>$tokenPrefix</b>.",
     );
@@ -633,7 +616,7 @@ class GlobalsManager extends _Core {
     // 3. Trigger Third-Party Login Adapters (Analytics, Push Notifications, etc.)
     try {
       executionTrace.addControllableCall(
-        codeId: "#022060",
+        codeId: "#004300",
         caller: loginLogoutAdapter,
         methodName: "addThirdPartyLogicOnLogin",
         suffixShortDesc: "",
@@ -644,10 +627,9 @@ class GlobalsManager extends _Core {
     } catch (e, stackTrace) {
       final errorInfo = ErrorInfo.fromError(error: e, stackTrace: stackTrace);
       executionTrace.addInfo(
-        codeId: "#022080",
+        codeId: "#004400",
         shortDesc:
-        "The ${debugObjHtml(
-            loginLogoutAdapter)}.addThirdPartyLogicOnLogin() method threw an error.",
+            "The ${debugObjHtml(loginLogoutAdapter)}.addThirdPartyLogicOnLogin() method threw an error.",
         errorInfo: errorInfo,
       );
       executionTrace.printToConsole();
@@ -669,7 +651,7 @@ class GlobalsManager extends _Core {
 
     // 5. Safely Update LoggedInUser in RAM & Persistent Storage once bootstrap succeeds.
     executionTrace.addNonControllableCall(
-      codeId: "#020200",
+      codeId: "#004500",
       caller: this,
       methodName: "_setOrUpdateLoggedInUserSafely",
       suffixShortDesc: "",

@@ -25,8 +25,6 @@ class BlockCurrentItemExecutionCalculator {
     // 1. DATA STATE = NONE
     // =========================================================================
     if (state.isNone) {
-      // IN: DATA STATE = NONE
-      // intent == null
       if (intent == null) {
         final bool shouldLoad =
             (input.forceReloadCurrItem || input.isVisible) &&
@@ -46,36 +44,30 @@ class BlockCurrentItemExecutionCalculator {
         }
       }
 
-      // IN: DATA STATE = NONE
-      // BlockCurrentItemModelSetCurrentItemIntent
       if (intent is BlockCurrentItemModelSetCurrentItemIntent) {
         return BlockCurrentItemNextUnitOutput(
           action: BlockCurrentItemExecutionAction.setCurrentItem,
           debugInfo: buildInfo("BlockCurrentItemModel (1.2.1)"),
         );
-      }
-      // IN: DATA STATE = NONE
-      // BlockCurrentItemModelClearCurrentItemIntent
-      else if (intent is BlockCurrentItemModelClearCurrentItemIntent) {
+      } else if (intent is BlockCurrentItemModelClearCurrentItemIntent) {
         return BlockCurrentItemNextUnitOutput(
           action: BlockCurrentItemExecutionAction.clearCurrentItem,
           debugInfo: buildInfo("BlockCurrentItemModel (1.2.2)"),
         );
-      }
-      // IN: DATA STATE = NONE
-      // BlockCurrentItemModelPrepareFormToCreateItemIntent
-      else if (intent is BlockCurrentItemModelPrepareFormToCreateItemIntent) {
+      } else if (intent is BlockCurrentItemModelPrepareFormToCreateItemIntent) {
         return BlockCurrentItemNextUnitOutput(
           action: BlockCurrentItemExecutionAction.prepareFormToCreate,
           debugInfo: buildInfo("BlockCurrentItemModel (1.2.3)"),
         );
-      }
-      // IN: DATA STATE = NONE
-      // Other intent.
-      else {
+      } else if (intent is BlockCurrentItemModelDuplicateCurrentItemIntent) {
+        return BlockCurrentItemNextUnitOutput(
+          action: BlockCurrentItemExecutionAction.duplicateCurrentItem,
+          debugInfo: buildInfo("BlockCurrentItemModel (1.2.4)"),
+        );
+      } else {
         return BlockCurrentItemNextUnitOutput(
           action: BlockCurrentItemExecutionAction.none,
-          debugInfo: buildInfo("BlockCurrentItemModel (1.2.4)"),
+          debugInfo: buildInfo("BlockCurrentItemModel (1.2.5)"),
         );
       }
     }
@@ -84,6 +76,13 @@ class BlockCurrentItemExecutionCalculator {
     // 2. DATA STATE = FRESH
     // =========================================================================
     else if (state.isLoadedFresh) {
+      if (intent is BlockCurrentItemModelDuplicateCurrentItemIntent) {
+        return BlockCurrentItemNextUnitOutput(
+          action: BlockCurrentItemExecutionAction.duplicateCurrentItem,
+          debugInfo: buildInfo("BlockCurrentItemModel (2.0)"),
+        );
+      }
+
       if (forceReload) {
         final bool isSetIntent =
             intent is BlockCurrentItemModelSetCurrentItemIntent;
@@ -95,35 +94,25 @@ class BlockCurrentItemExecutionCalculator {
           debugInfo: buildInfo("BlockCurrentItemModel (2.1)"),
         );
       }
-      // IN: DATA STATE = FRESH
+
       if (intent != null) {
-        // IN: DATA STATE = FRESH
-        // BlockCurrentItemModelSetCurrentItemIntent
         if (intent is BlockCurrentItemModelSetCurrentItemIntent) {
           return BlockCurrentItemNextUnitOutput(
             action: BlockCurrentItemExecutionAction.setCurrentItem,
             debugInfo: buildInfo("BlockCurrentItemModel (2.2.1)"),
           );
-        }
-        // IN: DATA STATE = FRESH
-        // BlockCurrentItemModelClearCurrentItemIntent
-        else if (intent is BlockCurrentItemModelClearCurrentItemIntent) {
+        } else if (intent is BlockCurrentItemModelClearCurrentItemIntent) {
           return BlockCurrentItemNextUnitOutput(
             action: BlockCurrentItemExecutionAction.clearCurrentItem,
             debugInfo: buildInfo("BlockCurrentItemModel (2.2.2)"),
           );
-        }
-        // IN: DATA STATE = FRESH
-        // BlockCurrentItemModelPrepareFormToCreateItemIntent
-        else if (intent is BlockCurrentItemModelPrepareFormToCreateItemIntent) {
+        } else if (intent
+            is BlockCurrentItemModelPrepareFormToCreateItemIntent) {
           return BlockCurrentItemNextUnitOutput(
             action: BlockCurrentItemExecutionAction.prepareFormToCreate,
             debugInfo: buildInfo("BlockCurrentItemModel (2.2.3)"),
           );
-        }
-        // IN: DATA STATE = FRESH
-        // Other intent.
-        else {
+        } else {
           return BlockCurrentItemNextUnitOutput(
             action: BlockCurrentItemExecutionAction.none,
             debugInfo: buildInfo("BlockCurrentItemModel (2.2.4)"),
@@ -140,9 +129,6 @@ class BlockCurrentItemExecutionCalculator {
     // 3. DATA STATE = STALE
     // =========================================================================
     else if (state.isLoadedStale) {
-      // Handle explicit intents first so clearCurrentItem() or
-      // prepareFormToCreateItem() are never stashed/hijacked by an implicit
-      // stale reload (which finishes with DoneIntent and orphans _stashedIntent).
       if (intent != null) {
         if (intent is BlockCurrentItemModelSetCurrentItemIntent) {
           return BlockCurrentItemNextUnitOutput(
@@ -160,18 +146,19 @@ class BlockCurrentItemExecutionCalculator {
             action: BlockCurrentItemExecutionAction.prepareFormToCreate,
             debugInfo: buildInfo("BlockCurrentItemModel (3.1.3)"),
           );
+        } else if (intent is BlockCurrentItemModelDuplicateCurrentItemIntent) {
+          return BlockCurrentItemNextUnitOutput(
+            action: BlockCurrentItemExecutionAction.duplicateCurrentItem,
+            debugInfo: buildInfo("BlockCurrentItemModel (3.1.4)"),
+          );
         } else {
           return BlockCurrentItemNextUnitOutput(
             action: BlockCurrentItemExecutionAction.none,
-            debugInfo: buildInfo("BlockCurrentItemModel (3.1.4)"),
+            debugInfo: buildInfo("BlockCurrentItemModel (3.1.5)"),
           );
         }
       }
 
-      // Auto-reload on `isVisible` only when stale is not caused by a failed
-      // refresh, preventing unrelated Shelf actions from retrying a broken item.
-      // Natural Query and explicit refresh/edit flows always supply an explicit
-      // SetCurrentItemIntent handled in branch (3.1.1) above.
       final bool shouldReload = forceReload || (isVisible && !state.hasError);
       if (shouldReload) {
         return BlockCurrentItemNextUnitOutput(

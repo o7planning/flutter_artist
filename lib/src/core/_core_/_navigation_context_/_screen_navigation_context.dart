@@ -30,17 +30,19 @@ class FilterScreenNavigationContext extends ScreenNavigationContext {
 /// ```
 class BlockScreenNavigationContext extends ScreenNavigationContext {
   final NavigationIntent? _createNavigationIntent;
+  final NavigationIntent? _duplicateNavigationIntent;
   final NavigationIntent? _editNavigationIntent;
   final NavigationIntent? _deleteNavigationIntent;
   final NavigationIntent? _saveNavigationIntent;
 
   const BlockScreenNavigationContext({
     NavigationIntent? createNavigationIntent,
+    NavigationIntent? duplicateNavigationIntent,
     NavigationIntent? editNavigationIntent,
     NavigationIntent? deleteNavigationIntent,
     NavigationIntent? saveNavigationIntent,
-  })
-      : _createNavigationIntent = createNavigationIntent,
+  })  : _createNavigationIntent = createNavigationIntent,
+        _duplicateNavigationIntent = duplicateNavigationIntent,
         _editNavigationIntent = editNavigationIntent,
         _deleteNavigationIntent = deleteNavigationIntent,
         _saveNavigationIntent = saveNavigationIntent;
@@ -48,7 +50,10 @@ class BlockScreenNavigationContext extends ScreenNavigationContext {
   /// Intent executed after `block.prepareFormToCreateItem()` completes.
   NavigationIntent? get createNavigationIntent => _createNavigationIntent;
 
-  /// Intent executed after `block._prepareFormToEditCurrentItem()` completes.
+  /// Intent executed after `block.duplicateCurrentItem()` completes.
+  NavigationIntent? get duplicateNavigationIntent => _duplicateNavigationIntent;
+
+  /// Intent executed after `block.prepareFormToEditCurrentItem()` completes.
   NavigationIntent? get editNavigationIntent => _editNavigationIntent;
 
   /// Intent executed after `block.deleteCurrentItem()` completes.
@@ -83,8 +88,7 @@ class TaskScreenNavigationContext extends ScreenNavigationContext {
   const TaskScreenNavigationContext({
     NavigationIntent? submitNavigationIntent,
     NavigationIntent? restartNavigationIntent,
-  })
-      : _submitNavigationIntent = submitNavigationIntent,
+  })  : _submitNavigationIntent = submitNavigationIntent,
         _restartNavigationIntent = restartNavigationIntent;
 
   /// Intent executed after `task.submit()` completes.
@@ -105,9 +109,8 @@ class ProzessScreenNavigationContext extends ScreenNavigationContext {
   const ProzessScreenNavigationContext({
     NavigationIntent? submitViewingStageNavigationIntent,
     NavigationIntent? cancelNavigationIntent,
-  })
-      : _submitViewingStageNavigationIntent =
-      submitViewingStageNavigationIntent,
+  })  : _submitViewingStageNavigationIntent =
+            submitViewingStageNavigationIntent,
         _cancelNavigationIntent = cancelNavigationIntent;
 
   /// Intent executed after `prozess.submitViewingStage()` completes.

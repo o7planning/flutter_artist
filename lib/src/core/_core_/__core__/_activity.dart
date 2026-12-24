@@ -56,32 +56,28 @@ abstract class Activity extends FeatureModule {
         String existingOwnerInfo = __describeBoundTask(task);
         throw AppFatalErrorUtils.___registerError(
           "Duplicate or reused Task instance '${getClassName(task)}' "
-              "(name: '${task.name}') detected in '${getClassName(this)}'.\n"
-              "This Task instance is already bound ($existingOwnerInfo).\n"
-              "Always instantiate a new Task directly inside "
-              "${getClassName(
-              this)}.defineActivityStructure() and never reuse the same instance.",
+          "(name: '${task.name}') detected in '${getClassName(this)}'.\n"
+          "This Task instance is already bound ($existingOwnerInfo).\n"
+          "Always instantiate a new Task directly inside "
+          "${getClassName(this)}.defineActivityStructure() and never reuse the same instance.",
         );
       }
       if (__taskMap.containsKey(task.name)) {
         throw AppFatalErrorUtils.___registerError(
           "Duplicate Task '${task.name}' in '${getClassName(this)}'\n"
-              "Double-check ${getClassName(
-              this)}.defineActivityStructure() method",
+          "Double-check ${getClassName(this)}.defineActivityStructure() method",
         );
       }
       if (task.formModel != null) {
         if (__isTaskFormModelAlreadyBound(task.formModel!, task)) {
           String existingOwnerInfo =
-          __describeBoundTaskFormModel(task.formModel!);
+              __describeBoundTaskFormModel(task.formModel!);
           throw AppFatalErrorUtils.___registerError(
-            "Duplicate or reused TaskFormModel instance '${getClassName(
-                task.formModel)}' "
-                "on Task '${task.name}' in '${getClassName(this)}'.\n"
-                "This TaskFormModel instance is already bound ($existingOwnerInfo).\n"
-                "Always instantiate a new TaskFormModel directly inside "
-                "${getClassName(
-                this)}.defineActivityStructure() and never reuse the same instance across Tasks.",
+            "Duplicate or reused TaskFormModel instance '${getClassName(task.formModel)}' "
+            "on Task '${task.name}' in '${getClassName(this)}'.\n"
+            "This TaskFormModel instance is already bound ($existingOwnerInfo).\n"
+            "Always instantiate a new TaskFormModel directly inside "
+            "${getClassName(this)}.defineActivityStructure() and never reuse the same instance across Tasks.",
           );
         }
       }
@@ -103,18 +99,16 @@ abstract class Activity extends FeatureModule {
         String existingOwnerInfo = __describeBoundProzess(prozess);
         throw AppFatalErrorUtils.___registerError(
           "Duplicate or reused Prozess instance '${getClassName(prozess)}' "
-              "(name: '${prozess.name}') detected in '${getClassName(this)}'.\n"
-              "This Prozess instance is already bound ($existingOwnerInfo).\n"
-              "Always instantiate a new Prozess directly inside "
-              "${getClassName(
-              this)}.defineActivityStructure() and never reuse the same instance.",
+          "(name: '${prozess.name}') detected in '${getClassName(this)}'.\n"
+          "This Prozess instance is already bound ($existingOwnerInfo).\n"
+          "Always instantiate a new Prozess directly inside "
+          "${getClassName(this)}.defineActivityStructure() and never reuse the same instance.",
         );
       }
       if (__prozessMap.containsKey(prozess.name)) {
         throw AppFatalErrorUtils.___registerError(
           "Duplicate Prozess '${prozess.name}' in '${getClassName(this)}'\n"
-              "Double-check ${getClassName(
-              this)}.defineActivityStructure() method",
+          "Double-check ${getClassName(this)}.defineActivityStructure() method",
         );
       }
 
@@ -127,10 +121,9 @@ abstract class Activity extends FeatureModule {
           String existingOwnerInfo = __describeBoundStage(stage);
           throw AppFatalErrorUtils.___registerError(
             "Duplicate or reused Stage instance '${getClassName(stage)}' "
-                "(name: '${stage.name}') detected in Prozess '${prozess
-                .name}' of '${getClassName(this)}'.\n"
-                "This Stage instance is already bound ($existingOwnerInfo).\n"
-                "Always instantiate a new Stage directly inside the Prozess definition and never reuse the same instance.",
+            "(name: '${stage.name}') detected in Prozess '${prozess.name}' of '${getClassName(this)}'.\n"
+            "This Stage instance is already bound ($existingOwnerInfo).\n"
+            "Always instantiate a new Stage directly inside the Prozess definition and never reuse the same instance.",
           );
         }
         seenStagesInProzess.add(stage);
@@ -138,15 +131,13 @@ abstract class Activity extends FeatureModule {
         if (stage.formModel != null) {
           if (__isStageFormModelAlreadyBound(stage.formModel!, stage)) {
             String existingOwnerInfo =
-            __describeBoundStageFormModel(stage.formModel!);
+                __describeBoundStageFormModel(stage.formModel!);
             throw AppFatalErrorUtils.___registerError(
-              "Duplicate or reused StageFormModel instance '${getClassName(
-                  stage.formModel)}' "
-                  "on Stage '${stage.name}' in Prozess '${prozess
-                  .name}' of '${getClassName(this)}'.\n"
-                  "This StageFormModel instance is already bound ($existingOwnerInfo).\n"
-                  "Always instantiate a new StageFormModel directly inside the Stage definition "
-                  "and never reuse the same instance across Stages.",
+              "Duplicate or reused StageFormModel instance '${getClassName(stage.formModel)}' "
+              "on Stage '${stage.name}' in Prozess '${prozess.name}' of '${getClassName(this)}'.\n"
+              "This StageFormModel instance is already bound ($existingOwnerInfo).\n"
+              "Always instantiate a new StageFormModel directly inside the Stage definition "
+              "and never reuse the same instance across Stages.",
             );
           }
         }
@@ -189,8 +180,10 @@ abstract class Activity extends FeatureModule {
     }
   }
 
-  bool __isTaskFormModelAlreadyBound(TaskFormModel formModel,
-      Task expectedOwnerTask,) {
+  bool __isTaskFormModelAlreadyBound(
+    TaskFormModel formModel,
+    Task expectedOwnerTask,
+  ) {
     if (_allTaskFormModels.any((f) => identical(f, formModel))) {
       return true;
     }
@@ -203,8 +196,7 @@ abstract class Activity extends FeatureModule {
 
   String __describeBoundTaskFormModel(TaskFormModel formModel) {
     try {
-      return "activity: '${formModel.activity.name}', taskName: '${formModel
-          .task.name}'";
+      return "activity: '${formModel.activity.name}', taskName: '${formModel.task.name}'";
     } on Error {
       return "already bound to another Task";
     }
@@ -224,15 +216,16 @@ abstract class Activity extends FeatureModule {
 
   String __describeBoundProzess(Prozess prozess) {
     try {
-      return "activity: '${prozess.activity.name}', prozessName: '${prozess
-          .name}'";
+      return "activity: '${prozess.activity.name}', prozessName: '${prozess.name}'";
     } on Error {
       return "already registered in current Activity";
     }
   }
 
-  bool __isStageAlreadyBound(Stage stage,
-      Prozess expectedOwnerProzess,) {
+  bool __isStageAlreadyBound(
+    Stage stage,
+    Prozess expectedOwnerProzess,
+  ) {
     for (Prozess existingProzess in _prozesses) {
       if (existingProzess.orderedStages.any((s) => identical(s, stage))) {
         return true;
@@ -247,15 +240,16 @@ abstract class Activity extends FeatureModule {
 
   String __describeBoundStage(Stage stage) {
     try {
-      return "activity: '${stage.activity.name}', prozess: '${stage.prozess
-          .name}', stageName: '${stage.name}'";
+      return "activity: '${stage.activity.name}', prozess: '${stage.prozess.name}', stageName: '${stage.name}'";
     } on Error {
       return "already bound to another Prozess";
     }
   }
 
-  bool __isStageFormModelAlreadyBound(StageFormModel formModel,
-      Stage expectedOwnerStage,) {
+  bool __isStageFormModelAlreadyBound(
+    StageFormModel formModel,
+    Stage expectedOwnerStage,
+  ) {
     if (_allStageFormModels.any((f) => identical(f, formModel))) {
       return true;
     }
@@ -268,8 +262,7 @@ abstract class Activity extends FeatureModule {
 
   String __describeBoundStageFormModel(StageFormModel formModel) {
     try {
-      return "activity: '${formModel.activity.name}', stageName: '${formModel
-          .stage.name}'";
+      return "activity: '${formModel.activity.name}', stageName: '${formModel.stage.name}'";
     } on Error {
       return "already bound to another Stage";
     }
@@ -306,42 +299,42 @@ abstract class Activity extends FeatureModule {
     debug._lazyLoadId++;
     //
     executionTrace.addInfo(
-      codeId: "#001000",
+      codeId: "#149000",
       shortDesc:
-      "Find lazy model-components (stage, task) that are in a state where they need to execute or load data.",
+          "Find lazy model-components (stage, task) that are in a state where they need to execute or load data.",
     );
     //
     // Natural Execute:
     //
     final XActivity xActivity =
-    _XActivityActivityNaturalExec(activity: activity);
+        _XActivityActivityNaturalExec(activity: activity);
     try {
       executionTrace.addInfo(
-        codeId: "#001100",
+        codeId: "#149100",
         shortDesc: "Create ${debugObjHtml(xActivity)} for <b>Natural-Load</b>.",
         note:
-        "<b>XActivity</b> is a <b>RootQueueItem</b> and contains multiple <b>Execution Units</b>.",
+            "<b>XActivity</b> is a <b>RootQueueItem</b> and contains multiple <b>Execution Units</b>.",
       );
       executionTrace.addNonControllableCall(
-        codeId: "#001120",
+        codeId: "#149200",
         caller: xActivity,
         methodName: "_initExecExecutionUnits",
         suffixShortDesc: "",
       );
       //
       executionTrace.addInfo(
-        codeId: "#001160",
+        codeId: "#149300",
         shortDesc:
-        "Add ${debugObjHtml(xActivity)} (RootQueueItem) to <b>Root-Queue</b>.",
+            "Add ${debugObjHtml(xActivity)} (RootQueueItem) to <b>Root-Queue</b>.",
       );
       FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xActivity);
       //
       executionTrace.addNonControllableCall(
-        codeId: "#001200",
+        codeId: "#149400",
         caller: FlutterArtist.executor,
         methodName: "_executeExecutionUnitQueue",
         suffixShortDesc:
-        "To execute <b>RootQueueItem(s)</b> on the queue and its <b>Execution Units</b>...",
+            "To execute <b>RootQueueItem(s)</b> on the queue and its <b>Execution Units</b>...",
       );
       await FlutterArtist.executor._executeExecutionUnitQueue();
     } finally {

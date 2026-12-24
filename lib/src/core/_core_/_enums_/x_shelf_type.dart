@@ -15,6 +15,7 @@ enum XShelfType {
   blockBackendActionExecution,
   blockQuickItemCreation,
   blockQuickItemUpdate,
+  blockDuplicateCurrentItem,
   //
   shelfExternalReaction,
   //

@@ -100,6 +100,18 @@ class FormModelStructure {
   /// Checks whether the current form is in creation mode (is a new item).
   bool get isNew => _internalFormMode == InternalFormMode.creation;
 
+  /// True when the current creation-mode form was created by duplicating an
+  /// existing item and has not been saved, reset, or cleared yet.
+  bool _isDuplicatedDraft = false;
+
+  /// Whether the active form is a duplicated draft waiting to be saved.
+  bool get isDuplicatedDraft =>
+      _internalFormMode == InternalFormMode.creation && _isDuplicatedDraft;
+
+  void _setDuplicatedDraft(bool value) {
+    _isDuplicatedDraft = value;
+  }
+
   /// Initializes the form model structure with plain and option property definitions.
   ///
   /// [optPropDefs] accepts root [OptFormPropDef] nodes, including both
@@ -198,6 +210,48 @@ class FormModelStructure {
         parent: optPropDef,
       );
     }
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+  /// Captures an immutable snapshot of all committed property values and
+  /// managed option `XData` references.
+  FormModelSnapshot _captureSnapshot() {
+    final Map<String, dynamic> values = {};
+    final Map<String, XData?> xDataMap = {};
+
+    for (final MapEntry<String, FormPropModel> entry
+        in _allPropModelMapX.entries) {
+      final FormPropModel prop = entry.value;
+      values[entry.key] = prop._currentValue;
+      if (prop is ManagedOptFormPropModel) {
+        xDataMap[entry.key] = prop._currentXData;
+      }
+    }
+
+    return _CapturedFormModelSnapshot(
+      values: values,
+      xDataMap: xDataMap,
+      formMode: formModel.formMode,
+      isDirty: _isDirty(),
+    );
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  /// Clears values for properties marked with `copyOnDuplicate: false`
+  /// and returns the cleared property names mapped to `null` for UI patching.
+  Map<String, dynamic> _clearNonDuplicatedProps() {
+    final Map<String, dynamic> clearedMap = {};
+    for (final FormPropModel prop in _allPropModelMapX.values) {
+      if (!prop.copyOnDuplicate) {
+        prop._currentValue = null;
+        prop._initialValue = null;
+        clearedMap[prop.propName] = null;
+      }
+    }
+    return clearedMap;
   }
 
   // ***************************************************************************
@@ -361,6 +415,9 @@ class FormModelStructure {
   /// Sets the internal mode of the form.
   void _setInternalFormMode(InternalFormMode internalFormMode) {
     _internalFormMode = internalFormMode;
+    if (internalFormMode != InternalFormMode.creation) {
+      _isDuplicatedDraft = false;
+    }
   }
 
   /// Sets the current state of form data.
@@ -378,6 +435,9 @@ class FormModelStructure {
   }) {
     _internalFormMode = internalFormMode;
     _formDataState = formDataState;
+    if (internalFormMode != InternalFormMode.creation) {
+      _isDuplicatedDraft = false;
+    }
   }
 
   // ***************************************************************************
@@ -421,6 +481,8 @@ class FormModelStructure {
 
   /// After save succeeds, updates "Initial Form Data".
   void _updateInitialFormDataAfterSaveSuccess() {
+    _isDuplicatedDraft = false;
+    __manualDirty = false;
     for (FormPropModel prop in _allPropModelMapX.values) {
       prop._initialValue = prop._currentValue;
       prop._initialXData = prop._currentXData;
@@ -449,6 +511,7 @@ class FormModelStructure {
     _justInitialized = true;
     _formDataState = formDataState;
     _internalFormMode = InternalFormMode.none;
+    _isDuplicatedDraft = false;
     __manualDirty = false;
     //
     for (FormPropModel prop in _allPropModelMapX.values) {

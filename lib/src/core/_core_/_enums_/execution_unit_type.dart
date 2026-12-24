@@ -20,6 +20,7 @@ enum ExecutionUnitType {
   blockBackendUpdateItem,
   blockSetItemAsCurrent,
   blockClear,
+  blockDuplicateCurrentItem,
   //
   filterModelLoadData,
   filterModelFilterPanelChanged,

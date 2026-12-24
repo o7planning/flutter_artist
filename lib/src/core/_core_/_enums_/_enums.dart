@@ -5,6 +5,8 @@ import 'package:flutter_artist_styles/flutter_artist_styles.dart';
 import '../../icon/icon_constants.dart';
 import '../core.dart';
 
+part 'block_view_context_availability.dart';
+
 part 'event_origin.dart';
 
 part 'toast_tone.dart';
@@ -30,8 +32,6 @@ part 'activity_hidden_action.dart';
 part 'activity_release_policy.dart';
 
 part 'after_backend_action.dart';
-
-part 'after_query_action.dart';
 
 part 'block_control_action_type.dart';
 

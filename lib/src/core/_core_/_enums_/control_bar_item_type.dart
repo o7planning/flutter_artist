@@ -10,6 +10,7 @@ enum BlockControlBarItemType {
   save(MnemonicShortcut.save),
   delete(MnemonicShortcut.delete),
   reset(MnemonicShortcut.reset),
+  duplicate(MnemonicShortcut.duplicate),
   custom(null),
   divider(null),
   debugFilterCriteria(MnemonicShortcut.debugFilterCriteria),

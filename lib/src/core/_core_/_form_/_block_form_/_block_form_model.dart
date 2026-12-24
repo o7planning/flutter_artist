@@ -80,7 +80,7 @@ abstract class BlockFormModel<
   }) {
     final ancestorContext = BlockAncestorContext(currentBlock: block);
     executionTrace.addControllableCall(
-      codeId: "#005000",
+      codeId: "#141000",
       caller: this,
       methodName: "buildDefaultCreationFormPatch",
       suffixShortDesc: "",
@@ -108,7 +108,7 @@ abstract class BlockFormModel<
 
     final ancestorContext = BlockAncestorContext(currentBlock: block);
     executionTrace.addControllableCall(
-      codeId: "#006200",
+      codeId: "#144200",
       caller: this,
       methodName: "extractPlainPropValuesFromItemDetail",
       suffixShortDesc: "",
@@ -482,6 +482,9 @@ abstract class BlockFormModel<
       );
       if (restErrorInfo != null) {
         executionResult._setErrorInfo(errorInfo: restErrorInfo);
+      } else {
+        // Clear duplicated draft / manual dirty flags and sync initial values.
+        _formModelStructure._updateInitialFormDataAfterSaveSuccess();
       }
     } catch (e, stackTrace) {
       final ErrorInfo errorInfo = _handleError(

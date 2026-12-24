@@ -91,7 +91,7 @@ class _FocusNavDispatcher {
       flushOwnPending: () => formModel._flushPendingTextFieldNow(
         sealCutout: true,
       ),
-      getFallbackValue: (propName) => formModel.getPropValue(propName),
+      getFallbackValue: (propName) => formModel.snapshot.getPropValue(propName),
       resolveNextFocus: ({
         required String currentFocusTargetName,
         required dynamic currentValue,
@@ -128,7 +128,7 @@ class _FocusNavDispatcher {
         sealCutout: true,
       ),
       getFallbackValue: (tildeCriterionName) =>
-          filterModel.getTildeCriterionValue(tildeCriterionName),
+          filterModel.snapshot.getTildeCriterionValue(tildeCriterionName),
       resolveNextFocus: ({
         required String currentFocusTargetName,
         required dynamic currentValue,

@@ -683,7 +683,7 @@ abstract class Shelf extends FeatureModule {
     debug._lazyLoadId++;
     //
     executionTrace.addInfo(
-      codeId: "#002000",
+      codeId: "#151000",
       shortDesc:
       "Find lazy model-components (block, scalar or formModel) that are in a state where they need to query or load data.",
     );
@@ -693,27 +693,27 @@ abstract class Shelf extends FeatureModule {
     final XShelf xShelf = _XShelfShelfNaturalQuery(shelf: shelf);
     try {
       executionTrace.addInfo(
-        codeId: "#002100",
+        codeId: "#151100",
         shortDesc: "Create ${debugObjHtml(xShelf)} for <b>Natural-Load</b>.",
         note:
         "<b>XShelf</b> is a <b>RootQueueItem</b> and contains multiple <b>Execution Units</b>.",
       );
       executionTrace.addNonControllableCall(
-        codeId: "#002120",
+        codeId: "#151200",
         caller: xShelf,
         methodName: "_initQueryExecutionUnits",
         suffixShortDesc: "",
       );
       //
       executionTrace.addInfo(
-        codeId: "#002160",
+        codeId: "#151300",
         shortDesc:
         "Add ${debugObjHtml(xShelf)} (RootQueueItem) to <b>Root-Queue</b>.",
       );
       FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
       //
       executionTrace.addNonControllableCall(
-        codeId: "#002200",
+        codeId: "#151400",
         caller: FlutterArtist.executor,
         methodName: "_executeExecutionUnitQueue",
         suffixShortDesc:

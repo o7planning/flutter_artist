@@ -142,6 +142,11 @@ abstract class FilterModel<
 
   late final FilterModelStructure _filterModelStructure;
 
+  late final FilterModelSnapshot _liveSnapshot = _LiveFilterModelSnapshot(this);
+
+  /// Delegating read-only view of the filter's current committed state.
+  FilterModelSnapshot get snapshot => _liveSnapshot;
+
   FilterModelStructure get filterModelStructure => _filterModelStructure;
 
   /// Error information resolved from the committed state.
@@ -259,135 +264,41 @@ abstract class FilterModel<
   // ON-CHANGED HOOKS
   // ***************************************************************************
 
-  /// Called after a plain tilde criterion changes in the [FilterPanel] and
-  /// Stage 1 has updated the draft workspace (inside the active focus-safe
-  /// overlay cycle).
+  /// Called after Stage 1 commits a plain tilde criterion change into the draft
+  /// workspace (inside the active focus-safe overlay cycle).
   ///
-  /// The runtime types of [oldValue] and [newValue] match the declaration in
-  /// `defineFilterModelStructure()`:
-  /// - `PlainFilterCriterionDef<V>(...)` -> `V?`
-  /// - `PlainFilterCriterionDef<V>.range(...)` -> `V?` (e.g., `DateTimeRange?`, `RangeValues?`)
-  /// - `PlainFilterCriterionDef<V>.multi(...)` -> `List<V>?`
+  /// Runtime types of [oldValue] and [newValue] follow the criterion
+  /// declaration: `V?` for single/range criteria, `List<V>?` for `.multi(...)`.
+  /// Read cross-field values from [snapshotAtChange] rather than mutable
+  /// getters so async work stays consistent if typing continues.
   ///
-  /// Return [OnChangeDirective.continueDefault] to proceed with the policy
-  /// configured in `FilterModelConfig.applyPolicy` (commits draft and auto-queries
-  /// in `instant` mode; keeps draft untouched in `explicit` mode), or
-  /// [OnChangeDirective.stopDefault] to skip the default commit/auto-query step.
-  ///
-  /// ### Example
-  ///
-  /// Given this definition in `defineFilterModelStructure()`:
-  /// ```dart
-  /// PlainFilterCriterionDef<String>(criterionBaseName: "searchText"),
-  /// ```
-  ///
-  /// Override [onPlainTildeCriterionChanged] to cast and handle the value:
-  /// ```dart
-  /// @override
-  /// Future<OnChangeDirective> onPlainTildeCriterionChanged({
-  ///   required String tildeCriterionName,
-  ///   required String criterionBaseName,
-  ///   required dynamic oldValue,
-  ///   required dynamic newValue,
-  /// }) async {
-  ///   if (tildeCriterionName == "searchText~") {
-  ///     final searchText = newValue as String?;
-  ///     print("Search Text: $searchText");
-  ///     await queryAll();
-  ///     return OnChangeDirective.stopDefault;
-  ///   }
-  ///   // Other codes...
-  ///   return OnChangeDirective.continueDefault;
-  /// }
-  /// ```
+  /// Return [OnChangeDirective.continueDefault] to apply
+  /// `FilterModelConfig.applyPolicy` in Stage 3, or
+  /// [OnChangeDirective.stopDefault] to skip default commit/auto-query.
   Future<OnChangeDirective> onPlainTildeCriterionChanged({
     required String tildeCriterionName,
     required String criterionBaseName,
     required dynamic oldValue,
     required dynamic newValue,
+    required FilterModelSnapshot snapshotAtChange,
   }) async {
     return OnChangeDirective.continueDefault;
   }
 
-  /// Called after an option-backed tilde criterion ([ManagedOptFilterCriterionDef]
-  /// or [LookupOptFilterCriterionDef]) changes in the [FilterPanel] and Stage 1
-  /// has updated the draft workspace and reloaded any dependent option cascades
-  /// (inside the active focus-safe overlay cycle).
+  /// Called after Stage 1 commits an option tilde criterion change and reloads
+  /// dependent cascades into the draft workspace (inside the active focus-safe
+  /// overlay cycle).
   ///
-  /// The runtime types of [oldValue] and [newValue] depend on [optSelectionMode]:
-  /// - [OptSelectionMode.single] -> `V?`
-  /// - [OptSelectionMode.multi] -> `List<V>?`
+  /// Runtime types of [oldValue] and [newValue] follow [optSelectionMode]:
+  /// `V?` for single selection, `List<V>?` for multi selection.
+  /// [optTildeCriterionXData] is non-null only when a managed-option criterion
+  /// currently retains an [XData] dataset; it is `null` for lookup criteria
+  /// or cleared/unloaded branches. Read cross-field state from
+  /// [snapshotAtChange] across `await` boundaries.
   ///
-  /// ### When is [optTildeCriterionXData] non-null vs. `null`?
-  /// - **Non-null:** When the criterion is declared with
-  ///   [ManagedOptFilterCriterionDef] and
-  ///   [performLoadManagedOptTildeCriterionXData] has loaded and retained an
-  ///   [XData] instance for it.
-  /// - **`null`:**
-  ///   - When the criterion is declared with [LookupOptFilterCriterionDef]
-  ///     (e.g., LOV or Autocomplete), because lookup criteria do not own a
-  ///     filter-managed [XData].
-  ///   - When the criterion is a [ManagedOptFilterCriterionDef], but no [XData]
-  ///     is currently retained (e.g., [performLoadManagedOptTildeCriterionXData]
-  ///     returned `null`, failed on initial load, or its parent option is
-  ///     unselected/cleared).
-  ///
-  /// Return [OnChangeDirective.continueDefault] to proceed with the policy
-  /// configured in `FilterModelConfig.applyPolicy` (commits draft and auto-queries
-  /// in `instant` mode; keeps draft untouched in `explicit` mode), or
-  /// [OnChangeDirective.stopDefault] to skip the default commit/auto-query step.
-  ///
-  /// ### Example
-  ///
-  /// Given this definition in `defineFilterModelStructure()`:
-  /// ```dart
-  /// ManagedOptFilterCriterionDef<CompanyInfo>.singleSelection(
-  ///   criterionBaseName: "company",
-  ///   fieldName: 'companyId',
-  ///   toFieldValue: (CompanyInfo? rawValue) {
-  ///     return SimpleVal.ofString(rawValue?.id);
-  ///   },
-  ///   children: [
-  ///     // Multi Option Multi Selection Criterion.
-  ///     ManagedOptFilterCriterionDef<DepartmentInfo>.multiSelection(
-  ///       criterionBaseName: "departments",
-  ///       fieldName: 'departmentId',
-  ///       toFieldValue: (DepartmentInfo? rawValue) {
-  ///         return SimpleVal.ofString(rawValue?.id);
-  ///       },
-  ///     ),
-  ///   ],
-  /// ),
-  /// ```
-  ///
-  /// Override [onOptTildeCriterionChanged] to cast and handle each criterion:
-  /// ```dart
-  /// @override
-  /// Future<OnChangeDirective> onOptTildeCriterionChanged({
-  ///   required String tildeCriterionName,
-  ///   required String criterionBaseName,
-  ///   required OptSelectionMode optSelectionMode,
-  ///   required XData? optTildeCriterionXData,
-  ///   required dynamic oldValue,
-  ///   required dynamic newValue,
-  /// }) async {
-  ///   if (tildeCriterionName == "company~") {
-  ///     final newCompany = newValue as CompanyInfo?;
-  ///     print("New Company: $newCompany");
-  ///     await queryAll();
-  ///     return OnChangeDirective.stopDefault;
-  ///   }
-  ///   // Multi Selection:
-  ///   if (tildeCriterionName == "departments~") {
-  ///     final newDepartments = newValue as List<DepartmentInfo>?;
-  ///     print("New Departments: $newDepartments");
-  ///     await queryAll();
-  ///     return OnChangeDirective.stopDefault;
-  ///   }
-  ///   // Other codes...
-  ///   return OnChangeDirective.continueDefault;
-  /// }
-  /// ```
+  /// Return [OnChangeDirective.continueDefault] to apply
+  /// `FilterModelConfig.applyPolicy` in Stage 3, or
+  /// [OnChangeDirective.stopDefault] to skip default commit/auto-query.
   Future<OnChangeDirective> onOptTildeCriterionChanged({
     required String tildeCriterionName,
     required String criterionBaseName,
@@ -395,6 +306,7 @@ abstract class FilterModel<
     required XData? optTildeCriterionXData,
     required dynamic oldValue,
     required dynamic newValue,
+    required FilterModelSnapshot snapshotAtChange,
   }) async {
     return OnChangeDirective.continueDefault;
   }
@@ -873,31 +785,31 @@ abstract class FilterModel<
     return _filterModelStructure._isDirty();
   }
 
-  // ***************************************************************************
-  // ***************************************************************************
-
-  dynamic getTildeCriterionValue(String tildeCriterionName) {
-    return _filterModelStructure._getCurrentCriterionValue(
-      tildeCriterionName: tildeCriterionName,
-    );
-  }
-
-  // ***************************************************************************
-  // ***************************************************************************
-
-  XData? getManagedOptTildeCriterionXData(String managedOptTildeCriterionName) {
-    return _filterModelStructure._getManagedOptTildeCriterionXData(
-      managedOptTildeCriterionName,
-    );
-  }
-
-  dynamic getManagedOptTildeCriterionData(String managedOptTildeCriterionName) {
-    XData? managedOptTildeCriterionXData = getManagedOptTildeCriterionXData(
-      managedOptTildeCriterionName,
-    );
-    //
-    return managedOptTildeCriterionXData?.data;
-  }
+  // // ***************************************************************************
+  // // ***************************************************************************
+  //
+  // dynamic getTildeCriterionValue(String tildeCriterionName) {
+  //   return _filterModelStructure._getCurrentCriterionValue(
+  //     tildeCriterionName: tildeCriterionName,
+  //   );
+  // }
+  //
+  // // ***************************************************************************
+  // // ***************************************************************************
+  //
+  // XData? getManagedOptTildeCriterionXData(String managedOptTildeCriterionName) {
+  //   return _filterModelStructure._getManagedOptTildeCriterionXData(
+  //     managedOptTildeCriterionName,
+  //   );
+  // }
+  //
+  // dynamic getManagedOptTildeCriterionData(String managedOptTildeCriterionName) {
+  //   XData? managedOptTildeCriterionXData = getManagedOptTildeCriterionXData(
+  //     managedOptTildeCriterionName,
+  //   );
+  //   //
+  //   return managedOptTildeCriterionXData?.data;
+  // }
 
   // ***************************************************************************
   // ***************************************************************************
@@ -991,7 +903,7 @@ abstract class FilterModel<
       try {
         if (this is! _DefaultFilterModel) {
           executionTrace.addControllableCall(
-            codeId: "#031010",
+            codeId: "#031100",
             caller: this,
             methodName: "buildDefaultFilterPatch",
             suffixShortDesc: "",
@@ -1008,7 +920,7 @@ abstract class FilterModel<
           tipDocument: null,
         );
         executionTrace.addInfo(
-          codeId: "#031015",
+          codeId: "#031200",
           shortDesc:
               "The ${debugObjHtml(this)}.buildDefaultFilterPatch() method encountered an error!",
           errorInfo: errorInfo,
@@ -1041,7 +953,7 @@ abstract class FilterModel<
     //
     if (this is! _DefaultFilterModel) {
       executionTrace.addNonControllableCall(
-        codeId: "#031020",
+        codeId: "#031300",
         caller: _filterModelStructure,
         methodName: "_setupTemporaryStateForNewActivity",
         suffixShortDesc: "",
@@ -1081,7 +993,7 @@ abstract class FilterModel<
         tipDocument: null,
       );
       executionTrace.addInfo(
-        codeId: "#031030",
+        codeId: "#031400",
         shortDesc:
             "The ${debugObjHtml(this)}._setupTemporaryStateForNewActivity() was called with an error.",
         errorInfo: errorInfo,
@@ -1135,7 +1047,7 @@ abstract class FilterModel<
         );
         //
         executionTrace.addInfo(
-          codeId: "#031200",
+          codeId: "#031500",
           shortDesc:
               "The ${debugObjHtml(this)}.extractPatchValueForPlainTildeCriterion() method was called with an error.",
           errorInfo: errorInfo,
@@ -1157,7 +1069,7 @@ abstract class FilterModel<
       for (OptTildeFilterCriterionModel optCriterion
           in _filterModelStructure._rootOptCriterionModels) {
         executionTrace.addNonControllableCall(
-          codeId: "#031040",
+          codeId: "#031600",
           caller: this,
           methodName: "_loadOptCriterionDataCascade",
           suffixShortDesc:
@@ -1228,7 +1140,7 @@ abstract class FilterModel<
         tipDocument: TipDocument.filterModelPerformLoadManagedOptCriterionXData,
       );
       executionTrace.addInfo(
-        codeId: "#031080",
+        codeId: "#031700",
         shortDesc:
             "The ${debugObjHtml(this)}._loadOptCriterionDataCascade() was called with an error.",
         errorInfo: errorInfo,
@@ -1246,7 +1158,7 @@ abstract class FilterModel<
     try {
       if (this is! _DefaultFilterModel) {
         executionTrace.addControllableCall(
-          codeId: "#031420",
+          codeId: "#031800",
           caller: this,
           methodName: "createNewFilterCriteria",
           suffixShortDesc:
@@ -1287,7 +1199,7 @@ abstract class FilterModel<
       //
       if (this is! _DefaultFilterModel) {
         executionTrace.addInfo(
-          codeId: "#031460",
+          codeId: "#031840",
           shortDesc:
               "Got an instance of ${debugObjHtml(newFilterCriteriaSnapshot)} (Dart object).\n"
               "This object will be passed to the <b>@filterCriteria</b> parameter "
@@ -1326,7 +1238,7 @@ abstract class FilterModel<
         errorInfo: errorInfo,
       );
       executionTrace.addInfo(
-        codeId: "#031500",
+        codeId: "#031900",
         shortDesc:
             "The ${debugObjHtml(this)}.createNewFilterCriteria() method was called with an error!",
         errorInfo: errorInfo,
@@ -1334,6 +1246,9 @@ abstract class FilterModel<
       return _draftFilterCriteriaSnapshot;
     }
   }
+
+  // ***************************************************************************
+  // ***************************************************************************
 
   /// Applies [patchData] entries targeting [PlainTildeFilterCriterionModel]
   /// criteria and returns the resolved `tildeCriterionName`s that were updated.
@@ -1366,7 +1281,7 @@ abstract class FilterModel<
       }
 
       executionTrace.addControllableCall(
-        codeId: "#031140",
+        codeId: "#135100",
         caller: this,
         methodName: "extractPatchValueForPlainTildeCriterion",
         suffixShortDesc:
@@ -2210,6 +2125,9 @@ abstract class FilterModel<
             tildeCriterionName: triggerTildeCriterionName,
           );
 
+          final FilterModelSnapshot snapshotAtChange =
+              _filterModelStructure._captureSnapshot();
+
           OnChangeDirective directive = OnChangeDirective.continueDefault;
           if (criterionModel is OptTildeFilterCriterionModel) {
             final XData? optXData =
@@ -2225,6 +2143,7 @@ abstract class FilterModel<
               optTildeCriterionXData: optXData,
               oldValue: oldValue,
               newValue: newValue,
+              snapshotAtChange: snapshotAtChange,
             );
           } else if (criterionModel != null) {
             directive = await onPlainTildeCriterionChanged(
@@ -2232,6 +2151,7 @@ abstract class FilterModel<
               criterionBaseName: criterionModel.criterionName,
               oldValue: oldValue,
               newValue: newValue,
+              snapshotAtChange: snapshotAtChange,
             );
           }
 
@@ -2662,6 +2582,8 @@ abstract class FilterModel<
   // ***************************************************************************
   // ***************************************************************************
 
+  // TODO: Move to Debug.
+  // ignore: unused_element
   OptTildeFilterCriterionModel? findOptFilterCriterion({
     required String optTildeCriterionName,
   }) {
@@ -2670,7 +2592,9 @@ abstract class FilterModel<
     );
   }
 
+  // TODO: Move to Debug.
   // SAME-AS: #0009 (form)
+  // ignore: unused_element
   ManagedOptTildeFilterCriterionModel? findManagedOptFilterCriterion({
     required String managedOptTildeCriterionName,
   }) {
@@ -2679,6 +2603,8 @@ abstract class FilterModel<
     );
   }
 
+  // TODO: Move to Debug.
+  // ignore: unused_element
   LookupOptTildeFilterCriterionModel? findLookupOptFilterCriterion({
     required String lookupOptTildeCriterionName,
   }) {

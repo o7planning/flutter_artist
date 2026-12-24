@@ -84,6 +84,9 @@ abstract class BaseFormModel<
   /// Returns true if the form is in creation or new mode.
   bool get isNew => _formModelStructure.isNew;
 
+  /// Returns true if the form is currently holding a duplicated draft item.
+  bool get isDuplicatedDraft => _formModelStructure.isDuplicatedDraft;
+
   /// Returns the initial form data map.
   Map<String, dynamic> get initialFormData =>
       _formModelStructure._initialFormData;
@@ -94,6 +97,12 @@ abstract class BaseFormModel<
 
   /// Returns whether unsaved changes loss prevention is effectively enabled.
   bool get effectivePreventUnsavedChangesLoss => true;
+
+  late final FormModelSnapshot _liveSnapshot =
+      _LiveFormModelSnapshot(_formModelStructure);
+
+  /// Delegating read-only view of the form's current committed state.
+  FormModelSnapshot get snapshot => _liveSnapshot;
 
   /// Debug information helper for the form model.
   late final debug = _FormModelDebugInfo();
@@ -177,34 +186,24 @@ abstract class BaseFormModel<
     required bool isCurrentFieldValid,
   });
 
-  /// Called after a plain form property changes in the Form view and Stage 1
-  /// has updated the form values (inside the active focus-safe overlay cycle).
-  ///
-  /// The runtime types of [oldValue] and [newValue] match the declaration in
-  /// `defineFormModelStructure()`:
-  /// - `PlainFormPropDef<V>(...)` -> `V?` (e.g., `String?`, `DateTime?`, `List<XFile>?`)
+  // ***************************************************************************
+
+  /// Hook invoked after a plain property value change has been committed.
   Future<OnChangeDirective> onPlainPropChanged({
     required String propName,
     required dynamic oldValue,
     required dynamic newValue,
+    required FormModelSnapshot snapshotAtChange,
   }) async {
     return OnChangeDirective.continueDefault;
   }
 
-  /// Called after an option-backed form property ([ManagedOptFormPropDef] or
-  /// [LookupOptFormPropDef]) changes in the Form view and Stage 1 has updated
-  /// the form values and reloaded any dependent option cascades (inside the
-  /// active focus-safe overlay cycle).
-  ///
-  /// The runtime types of [oldValue] and [newValue] depend on [optSelectionMode]:
-  /// - [OptSelectionMode.single] -> `V?`
-  /// - [OptSelectionMode.multi] -> `List<V>?`
+  /// Hook invoked after an option property value change has been committed.
   Future<OnChangeDirective> onOptPropChanged({
     required String propName,
-    required OptSelectionMode optSelectionMode,
-    required XData? optPropXData,
     required dynamic oldValue,
     required dynamic newValue,
+    required FormModelSnapshot snapshotAtChange,
   }) async {
     return OnChangeDirective.continueDefault;
   }
@@ -316,39 +315,23 @@ abstract class BaseFormModel<
   // ***************************************************************************
   // ***************************************************************************
 
-  /// Retrieves the current value of a specific form property.
-  dynamic getPropValue(String propName) {
-    return _formModelStructure._getCurrentPropValue(propName: propName);
-  }
-
-  /// Retrieves the current XData dataset for a managed-option property.
-  XData? getManagedOptPropXData(String managedOptPropName) {
-    return _formModelStructure._getCurrentManagedOptPropXData(
-      propName: managedOptPropName,
-    );
-  }
-
-  /// Retrieves the current data value for a managed-option property.
-  dynamic getManagedOptPropData(String managedOptPropName) {
-    return _formModelStructure._getCurrentManagedOptPropData(
-      propName: managedOptPropName,
-    );
-  }
-
   /// Finds and returns an option form property model (managed or lookup) by its name.
-  OptFormPropModel? findOptFormProp({required String optPropName}) {
+  // ignore: unused_element
+  OptFormPropModel? _findOptFormProp({required String optPropName}) {
     return _formModelStructure._findOptFormProp(optPropName);
   }
 
   /// Finds and returns a managed-option form property model by its name.
-  ManagedOptFormPropModel? findManagedOptFormProp({
+  // ignore: unused_element
+  ManagedOptFormPropModel? _findManagedOptFormProp({
     required String managedOptPropName,
   }) {
     return _formModelStructure._findManagedOptFormProp(managedOptPropName);
   }
 
   /// Finds and returns a lookup-option form property model by its name.
-  LookupOptFormPropModel? findLookupOptFormProp({
+  // ignore: unused_element
+  LookupOptFormPropModel? _findLookupOptFormProp({
     required String lookupOptPropName,
   }) {
     return _formModelStructure._findLookupOptFormProp(lookupOptPropName);
@@ -390,7 +373,7 @@ abstract class BaseFormModel<
     FormPatch? effectiveFormPatch = formPatch;
 
     executionTrace.addInfo(
-      codeId: "#006000",
+      codeId: "#142000",
       shortDesc: "${debugObjHtml(this)} on _startNewFormActivity().",
       parameters: {
         "activityType": activityType,
@@ -424,7 +407,7 @@ abstract class BaseFormModel<
         );
 
         executionTrace.addNonControllableCall(
-          codeId: "#006200",
+          codeId: "#142200",
           caller: this,
           methodName: '_performLoadAdditionalFormRelatedData',
           suffixShortDesc: 'To get additionalFormRelatedData.',
@@ -472,7 +455,7 @@ abstract class BaseFormModel<
               commitTempValues: false,
             );
             executionTrace.addInfo(
-              codeId: "#006250",
+              codeId: "#142250",
               shortDesc:
                   "The ${debugObjHtml(this)}.buildDefaultCreationFormPatch() method encountered an error!",
               errorInfo: errorInfo,
@@ -557,7 +540,7 @@ abstract class BaseFormModel<
     // =========================================================================
     if (activityType == FormActivityType.startCreatingOrEditing) {
       executionTrace.addInfo(
-        codeId: "#006180",
+        codeId: "#142180",
         shortDesc: "Populating plain form properties."
             "\n - @activityType: <b>$activityType</b>."
             "\n - @domainData: ${debugObjHtml(domainData)}.",
@@ -616,7 +599,7 @@ abstract class BaseFormModel<
           commitTempValues: false,
         );
         executionTrace.addInfo(
-          codeId: "#006400",
+          codeId: "#142400",
           shortDesc:
               "The ${debugObjHtml(this)}._internalResolveInitialPlainPropValues() method encountered an error!",
           errorInfo: errorInfo,
@@ -946,7 +929,7 @@ abstract class BaseFormModel<
       }
 
       executionTrace.addControllableCall(
-        codeId: setForInitial ? "#006620" : "#006720",
+        codeId: "#143200",
         caller: this,
         methodName: "extractPatchValueForPlainProp",
         suffixShortDesc: "",
@@ -2078,25 +2061,23 @@ abstract class BaseFormModel<
             propName: triggerPropName,
           );
 
+          final FormModelSnapshot snapshotAtChange =
+              _formModelStructure._captureSnapshot();
+
           OnChangeDirective directive = OnChangeDirective.continueDefault;
           if (propModel is OptFormPropModel) {
-            final XData? optXData = propModel is ManagedOptFormPropModel
-                ? _formModelStructure._getCurrentManagedOptPropXData(
-                    propName: triggerPropName,
-                  )
-                : null;
             directive = await onOptPropChanged(
               propName: triggerPropName,
-              optSelectionMode: propModel.selectionMode,
-              optPropXData: optXData,
               oldValue: oldValue,
               newValue: newValue,
+              snapshotAtChange: snapshotAtChange,
             );
           } else if (propModel != null) {
             directive = await onPlainPropChanged(
               propName: triggerPropName,
               oldValue: oldValue,
               newValue: newValue,
+              snapshotAtChange: snapshotAtChange,
             );
           }
 

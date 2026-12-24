@@ -2,6 +2,7 @@ import 'package:flutter_artist_core/flutter_artist_core.dart';
 
 import '../../annotation/annotation.dart';
 import '../../utils/__utils.dart';
+import '../core.dart';
 
 part '_actionable.dart';
 
@@ -30,6 +31,8 @@ part '_parts_/_block_form_save_precheck.dart';
 part '_parts_/_block_item_creation_precheck.dart';
 
 part '_parts_/_block_item_deletion_precheck.dart';
+
+part '_parts_/_block_item_duplicate_precheck.dart';
 
 part '_parts_/_block_item_edit_precheck.dart';
 

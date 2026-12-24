@@ -19,6 +19,9 @@ class BlockControlBarItem
   const BlockControlBarItem.create()
       : super.standard(BlockControlBarItemType.create);
 
+  const BlockControlBarItem.duplicate()
+      : super.standard(BlockControlBarItemType.duplicate);
+
   const BlockControlBarItem.edit()
       : super.standard(BlockControlBarItemType.edit);
 

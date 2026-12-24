@@ -108,7 +108,20 @@ class _BlockMnemonicHandler {
           }
         }();
         return true;
-
+      case MnemonicShortcut.duplicate:
+        () async {
+          final result = await block.duplicateCurrentItem();
+          final NavigationIntent? intent =
+              screenNavigationContext?.duplicateNavigationIntent;
+          if (intent != null && context.mounted) {
+            block._processNavigationIntent(
+              context,
+              result: result,
+              intent: intent,
+            );
+          }
+        }();
+        return true;
       case MnemonicShortcut.delete:
         () async {
           final result = await block.deleteCurrentItem();

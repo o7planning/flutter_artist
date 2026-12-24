@@ -9,6 +9,11 @@ abstract class FormPropDef<V> {
   final String? patchPropName;
   final String? description;
 
+  /// Whether this property's value is preserved when duplicating the current item.
+  /// Set to `false` for primary keys (`id`), server-generated timestamps
+  /// (`createdAt`), or attached files (`xFiles`).
+  final bool copyOnDuplicate;
+
   Type get dataType => V;
 
   /// Effective key used to look up this property in [FormPatch.toPatchData].
@@ -19,6 +24,7 @@ abstract class FormPropDef<V> {
     required this.propName,
     this.patchPropName,
     required this.description,
+    this.copyOnDuplicate = true,
   }) {
     // Validate property name syntax:
     FormPropNameObj.parse(propName: propName);
@@ -36,6 +42,7 @@ class PlainFormPropDef<V> extends FormPropDef<V> {
     required super.propName,
     super.patchPropName,
     super.description,
+    super.copyOnDuplicate,
   }) : super._();
 
   PlainFormPropModel<V> createModel({
@@ -64,6 +71,7 @@ abstract class OptFormPropDef<V> extends FormPropDef<V> {
   OptFormPropDef._({
     required super.propName,
     super.patchPropName,
+    super.copyOnDuplicate,
     required super.description,
     required List<OptFormPropDef> children,
     required this.selectionMode,
@@ -85,6 +93,7 @@ class ManagedOptFormPropDef<V> extends OptFormPropDef<V> {
   ManagedOptFormPropDef._({
     required super.propName,
     super.patchPropName,
+    super.copyOnDuplicate,
     required super.description,
     required super.children,
     required super.selectionMode,
@@ -158,6 +167,7 @@ class LookupOptFormPropDef<V> extends OptFormPropDef<V> {
   LookupOptFormPropDef._({
     required super.propName,
     super.patchPropName,
+    super.copyOnDuplicate,
     required super.description,
     required super.children,
     required super.selectionMode,
@@ -223,6 +233,7 @@ class CalculatedPropDef<V> extends FormPropDef<V> {
   CalculatedPropDef({
     required super.propName,
     super.patchPropName,
+    super.copyOnDuplicate,
     required this.calculate,
     super.description,
   }) : super._();

@@ -5,7 +5,7 @@ class TargetBlockAndOptions {
   final QueryType queryType;
   final ListUpdateStrategy? listUpdateStrategy;
   final SuggestedSelection<dynamic>? suggestedSelection;
-  final BlockAfterQueryDirective? afterQueryDirective;
+  final BlockViewContextAvailability viewContextAvailability;
   final Pageable? pageable;
 
   TargetBlockAndOptions({
@@ -13,7 +13,8 @@ class TargetBlockAndOptions {
     required this.queryType,
     required this.listUpdateStrategy,
     required this.suggestedSelection,
-    required this.afterQueryDirective,
+    this.viewContextAvailability =
+        BlockViewContextAvailability.assumeItemsContextAvailable,
     required this.pageable,
   });
 }

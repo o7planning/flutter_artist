@@ -5,6 +5,7 @@ enum BlockCurrentItemExecutionAction {
   setCurrentItem,
   clearCurrentItem,
   prepareFormToCreate,
+  duplicateCurrentItem,
 }
 
 class BlockCurrentItemNextUnitInput {

@@ -371,6 +371,8 @@ part '_filter_/_filter_criteria_and_map_value.dart';
 
 part '_form_/__core__/_form_leave_safely.dart';
 
+part '_form_/__core__/_form_model_snapshot.dart';
+
 part '_data_state_/_form_data_state.dart';
 
 part '_form_/__core__/_base_form_model.dart';
@@ -635,6 +637,8 @@ part '_core_x_/_x_shelf_/_x_shelf_block_backend_action_execution.dart';
 
 part '_core_x_/_x_shelf_/_x_shelf_block_set_item_as_current.dart';
 
+part '_core_x_/_x_shelf_/_x_shelf_duplicate_current_item.dart';
+
 part '_core_x_/_x_shelf_/_x_shelf_block_clear_items.dart';
 
 part '_core_x_/_x_shelf_/_x_shelf_scalar_clear_value.dart';
@@ -674,6 +678,8 @@ part '_debug_info_/_filter_model_debug_info.dart';
 part '_filter_/_filter_patch_source.dart';
 
 part '_filter_/_filter_model_structure.dart';
+
+part '_filter_/_filter_model_snapshot.dart';
 
 part '_filter_/_filter_condition_structure.dart';
 
@@ -788,6 +794,8 @@ part '_execution_unit_result_/_background_action_result.dart';
 
 part '_execution_unit_result_/_block_eur/_block_clear_items_result.dart';
 
+part '_execution_unit_result_/_block_eur/_block_duplicate_item_result.dart';
+
 part '_execution_unit_result_/_block_eur/_block_clear_current_item_result.dart';
 
 part '_execution_unit_result_/_scalar_eur/_scalar_clear_value_result.dart';
@@ -871,6 +879,8 @@ part '_execution_unit_/__activity_member_execution_unit.dart';
 part '_execution_unit_/shelf_member/_block_multi_item_deletion_execution_unit.dart';
 
 part '_execution_unit_/shelf_member/_block_current_item_model_prepare_form_to_create_item_execution_unit.dart';
+
+part '_execution_unit_/shelf_member/_block_current_item_model_duplicate_current_item_execution_unit.dart';
 
 part '_execution_unit_/shelf_member/_block_query_execution_unit.dart';
 
@@ -1134,11 +1144,11 @@ part '_ui_/_form_view_/_stage_form_view.dart';
 
 part '_ui_/_form_view_/_task_form_view.dart';
 
-// part '_ui_/_keyboard_navigation_/_form_focus_traversal_utils.dart';
-
 part '_ui_/_form_view_/_base_form_view_builder.dart';
 
 part '_ui_/_form_view_/_block_form_view_builder.dart';
+
+part '_ui_/_form_view_/_form_creation_mode_banner.dart';
 
 part '_ui_/_form_view_/_stage_form_view_builder.dart';
 

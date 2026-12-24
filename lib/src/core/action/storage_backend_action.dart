@@ -17,6 +17,5 @@ abstract class StorageBackendAction extends Action {
   @protected
   StorageBackendActionConfig defineActionConfig();
 
-  @protected
   Future<ApiResult<void>> performBackendOperation();
 }

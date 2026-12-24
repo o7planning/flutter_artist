@@ -55,7 +55,10 @@ class _LazyUiComponentTriggerQueue {
     }
   }
 
-  // LOGIC: #0000 (**)
+  // ***************************************************************************
+  // ***************************************************************************
+
+  // LOGIC: #000 (**)
   Future<void> _executeNaturalQueue() async {
     List<Shelf> lazyShelves = getAllLazyShelvesAndRemoveAll().toList();
     List<Activity> lazyActivities = getAllLazyActivitiesAndRemoveAll().toList();
@@ -69,9 +72,9 @@ class _LazyUiComponentTriggerQueue {
     );
     if (lazyShelves.isNotEmpty) {
       executionTrace.addInfo(
-        codeId: "#00000",
+        codeId: "#136000",
         shortDesc:
-        "Just detected some <b>UI Components</b> that have just been displayed. "
+            "Just detected some <b>UI Components</b> that have just been displayed. "
             "This will trigger a query execution on the associated <b>Shelves</b>:\n"
             " - ${lazyShelves.map((s) => debugObjHtml(s)).join(", ")}",
         tipDocument: TipDocument.naturalQuery,
@@ -79,9 +82,9 @@ class _LazyUiComponentTriggerQueue {
     }
     if (lazyActivities.isNotEmpty) {
       executionTrace.addInfo(
-        codeId: "#00001",
+        codeId: "#136200",
         shortDesc:
-        "Just detected some <b>UI Components</b> that have just been displayed. "
+            "Just detected some <b>UI Components</b> that have just been displayed. "
             "This will trigger an execution on the associated <b>Activities</b>:\n"
             " - ${lazyActivities.map((s) => debugObjHtml(s)).join(", ")}",
         tipDocument: TipDocument.naturalQuery,
@@ -93,9 +96,9 @@ class _LazyUiComponentTriggerQueue {
         // Still continue.
       }
       executionTrace.addInfo(
-        codeId: "#00100",
+        codeId: "#136400",
         shortDesc:
-        "Start checking lazy model-components of ${debugObjHtml(lazyShelf)}...",
+            "Start checking lazy model-components of ${debugObjHtml(lazyShelf)}...",
       );
       await lazyShelf._dispatchNaturalQuery(
         executionTrace: executionTrace,
@@ -106,10 +109,9 @@ class _LazyUiComponentTriggerQueue {
         // Still continue.
       }
       executionTrace.addInfo(
-        codeId: "#00200",
+        codeId: "#136600",
         shortDesc:
-        "Start checking lazy model-components of ${debugObjHtml(
-            lazyActivity)}...",
+            "Start checking lazy model-components of ${debugObjHtml(lazyActivity)}...",
       );
       await lazyActivity._dispatchNaturalExecution(
         executionTrace: executionTrace,

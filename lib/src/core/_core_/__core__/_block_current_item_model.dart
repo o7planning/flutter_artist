@@ -603,16 +603,23 @@ class BlockCurrentItemModel<
       getItemId: block._getItemIdInternal,
     );
     //
-    final bool provideItemsContext = block.ui.hasBlockContext(
-      includeDescendants: true,
-    );
-    final bool provideItemDetailContext = block.ui.hasItemContext(
-      includeDescendants: true,
-    );
-    final bool provideFormContext = block.ui.hasFormContext() ||
-        (formModel != null &&
+    final BlockViewContextAvailability availability =
+        thisXBlock.viewContextAvailability;
+    //
+    final bool provideItemsContext =
+        block.ui.hasBlockContext(includeDescendants: true) ||
+            availability.provideItemsContext;
+    //
+    final bool provideItemDetailContext =
+        block.ui.hasItemContext(includeDescendants: true) ||
+            availability.provideItemDetailContext;
+    //
+    final bool provideFormContext = formModel != null &&
+        (block.ui.hasFormContext() ||
+            availability.provideFormContext ||
             executionIntent.setCurrentItemDirective ==
                 BlockSetCurrentItemDirective.setAnItemAsCurrentThenLoadForm);
+    //
     final bool inputForceReloadItem =
         thisXBlockCurrentItemModel.forceReloadCurrItem ||
             executionIntent.forceReloadItem;
@@ -1202,6 +1209,90 @@ class BlockCurrentItemModel<
   // ***************************************************************************
 
   @_ExecutionUnitMethodAnnotation()
+  Future<bool> _unitDuplicateCurrentItem({
+    required ExecutionTrace executionTrace,
+    required ExecutionUnitType executionUnitType,
+    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>
+        thisXBlockCurrentItemModel,
+    required BlockCurrentItemModelDuplicateCurrentItemIntent<ID, ITEM,
+            ITEM_DETAIL>
+        executionIntent,
+  }) async {
+    __assertThisXBlockCurrentItemModel(thisXBlockCurrentItemModel);
+    thisXBlockCurrentItemModel
+        ._createAndSetBlockCurrentItemModelExecutionIntentDone(
+      lastIntentInfo: "Duplicate Current Item",
+    );
+
+    final executionResult = executionIntent.resultWrapper._setResult(
+      BlockDuplicateItemResult<ID, ITEM, ITEM_DETAIL>(),
+      objectCaller: this,
+      methodName: '_unitDuplicateCurrentItem',
+    );
+
+    try {
+      __refreshPreparingFormCreationState(isPreparingFormCreation: true);
+
+      // Step 1: Ensure form data is loaded in memory (handles lazy-loaded forms).
+      final bool needLoadForm = !formModel!.dataState.isLoadedFresh ||
+          formModel!.formMode != BlockFormMode.edit;
+
+      if (needLoadForm) {
+        final bool loaded = await formModel!._startNewFormActivity(
+          executionTrace: executionTrace,
+          formPatch: null,
+          activityType: FormActivityType.startCreatingOrEditing,
+          formKeyInstantValuesInUI: null,
+        );
+        if (!loaded) {
+          final ErrorInfo? fatalErrorInfo = switch (formModel!.dataState) {
+            FormDataStateFatalError(:final errorInfo) => errorInfo,
+            _ => null,
+          };
+          if (fatalErrorInfo != null) {
+            executionResult._setErrorInfo(errorInfo: fatalErrorInfo);
+          }
+          return false;
+        }
+      }
+
+      // Step 2: Transition to creation mode while preserving copied field values.
+      _commitCreationModeTransition(
+        executionTrace: executionTrace,
+        thisXBlockCurrentItemModel: thisXBlockCurrentItemModel,
+        initDirty: executionIntent.initDirty,
+        clearCurrentItemFirst: true,
+      );
+      formModel!._formModelStructure._setDuplicatedDraft(true);
+
+      // Step 3: Clear fields marked with `copyOnDuplicate: false` and patch UI.
+      final Map<String, dynamic> clearedProps =
+          formModel!._formModelStructure._clearNonDuplicatedProps();
+      if (clearedProps.isNotEmpty) {
+        formModel!._formKeyPatchValue(
+          newCurrentValue: clearedProps,
+          forceOverwriteFocusedFields: true,
+        );
+      }
+
+      // Step 4: Positive user feedback toast.
+      FlutterArtist.overlayFeedback.showToast(
+        message: 'Duplicated as a new draft. Review changes and save.',
+        icon: FaIconConstants.formDuplicateIconData,
+        tone: ToastTone.info,
+        duration: const Duration(milliseconds: 2200),
+      );
+
+      return true;
+    } finally {
+      __refreshPreparingFormCreationState(isPreparingFormCreation: false);
+    }
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  @_ExecutionUnitMethodAnnotation()
   @_BlockPrepareFormToCreateItemAnnotation()
   Future<bool> _unitPrepareFormToCreateItem({
     required ExecutionTrace executionTrace,
@@ -1219,7 +1310,7 @@ class BlockCurrentItemModel<
     );
 
     executionTrace.addInfo(
-      codeId: "#004000",
+      codeId: "#136000",
       shortDesc: "Begin ${executionUnitType.asDebugExecutionUnit()}.",
       parameters: {
         "formPatch": executionIntent.formPatch,
@@ -1228,7 +1319,7 @@ class BlockCurrentItemModel<
     );
 
     executionTrace.addInfo(
-      codeId: "#004020",
+      codeId: "#136200",
       shortDesc: "${debugObjHtml(this)} set currentItem to null.",
     );
 
@@ -1248,7 +1339,7 @@ class BlockCurrentItemModel<
     );
 
     executionTrace.addInfo(
-      codeId: "#004040",
+      codeId: "#136300",
       shortDesc: "Clear all data of child blocks and set them to <b>none</b>."
           "${block._childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
     );
@@ -1260,7 +1351,7 @@ class BlockCurrentItemModel<
     formModel!._cancelPendingTextFieldDebounce();
 
     executionTrace.addInfo(
-      codeId: "#004060",
+      codeId: "#136400",
       shortDesc: "${debugObjHtml(formModel)} set formMode to creation.",
     );
     formModel!._formModelStructure._setInternalFormModeAndState(
@@ -1277,7 +1368,7 @@ class BlockCurrentItemModel<
       final activityType = FormActivityType.startCreatingOrEditing;
 
       executionTrace.addNonControllableCall(
-        codeId: "#004100",
+        codeId: "#136500",
         caller: formModel!,
         methodName: "_startNewFormActivity",
         suffixShortDesc: "",
@@ -1297,7 +1388,7 @@ class BlockCurrentItemModel<
 
       if (success) {
         executionTrace.addInfo(
-          codeId: "#004120",
+          codeId: "#136800",
           shortDesc:
               "${debugObjHtml(formModel)} manually set dirty to ${executionIntent.initDirty}.",
         );
@@ -1515,6 +1606,97 @@ class BlockCurrentItemModel<
     FlutterArtist._rootQueue._addXRootQueueItem(xRootQueueItem: xShelf);
     await FlutterArtist.executor._executeExecutionUnitQueue();
     return executionIntent.result;
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  /// Shared helper called by both [_unitPrepareFormToCreateItem] and
+  /// [_unitDuplicateCurrentItem] to transition the owning block and form
+  /// into creation mode without calling one `_unitXxx()` from another.
+  void _commitCreationModeTransition({
+    required ExecutionTrace executionTrace,
+    required XBlockCurrentItemModel<ID, ITEM, ITEM_DETAIL>
+        thisXBlockCurrentItemModel,
+    required bool initDirty,
+    required bool clearCurrentItemFirst,
+  }) {
+    if (clearCurrentItemFirst) {
+      _setCurrentDataAndItemDataState(
+        id: null,
+        item: null,
+        itemDetail: null,
+      );
+      executionTrace.addInfo(
+        codeId: "#156200",
+        shortDesc: "Clear all data of child blocks and set them to <b>none</b>."
+            "${block._childBlocks.isEmpty ? '\n   ** No children -> Nothing to do!' : ''}",
+      );
+      block._clearAllChildrenBlocksToNone(
+        thisXBlock: thisXBlockCurrentItemModel.xBlock,
+      );
+    }
+
+    formModel!._cancelPendingTextFieldDebounce();
+
+    formModel!._formModelStructure._setInternalFormModeAndState(
+      internalFormMode: InternalFormMode.creation,
+      formDataState: FormDataStateLoadedFresh(),
+    );
+
+    formModel!._formModelStructure._setManualDirty(initDirty);
+
+    final xBlockFormModel = thisXBlockCurrentItemModel.xBlockFormModel;
+    if (xBlockFormModel != null) {
+      xBlockFormModel.focusFlag = true;
+      _GlobalFocusGuard.requestFocusAfterExecution(
+        ActiveFocusRegion(
+          moduleName: shelf.name,
+          unitName: name,
+          regionType: FocusRegionType.blockFormView,
+        ),
+      );
+    }
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  /// Verifies that every active (non-`none`) [Block] and [Scalar] inside the
+  /// owning [Shelf] is currently in a loaded-fresh state.
+  bool _isShelfFresh() {
+    for (final Block blk in shelf.blocks) {
+      if (!blk.dataState.isNone && !blk.dataState.isLoadedFresh) {
+        return false;
+      }
+    }
+    for (final Scalar scalar in shelf.scalars) {
+      if (!scalar.dataState.isNone && !scalar.dataState.isLoadedFresh) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // ***************************************************************************
+  // ***************************************************************************
+
+  @_PrecheckPrivateMethod()
+  Actionable<BlockItemDuplicatePrecheck> _checkBeforeDuplicateCurrentItem({
+    required bool checkBusy,
+    required bool checkAllow,
+  }) {
+    return BlockItemDuplicatePrecheckUtils.checkBeforeDuplicateCurrentItem<
+        ITEM>(
+      checkBusy: checkBusy,
+      isBusy: FlutterArtist.isActionLocked,
+      hasForm: formModel != null,
+      currentItem: currentItem,
+      blockDataState: block.dataState,
+      isShelfFresh: _isShelfFresh(),
+      checkAllow: checkAllow,
+      checkDuplicateAllowed: () => block._checkCreateItemOnFormAllowed(),
+    );
   }
 
   // ***************************************************************************

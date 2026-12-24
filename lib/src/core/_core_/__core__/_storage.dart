@@ -22,7 +22,7 @@ class _Storage extends _StorageCore {
     required EffectiveAppConfig appConfig,
   }) {
     TraceStep item = executionTrace.addControllableCall(
-      codeId: "#SS000",
+      codeId: "#001000",
       caller: appConfig,
       methodName: "projectionFamilies",
       suffixShortDesc: "",
@@ -39,7 +39,7 @@ class _Storage extends _StorageCore {
     item._extraInfos = FlutterArtist.debugRegister.debugRegisterProjections
       ..sort();
     item = executionTrace.addControllableCall(
-      codeId: "#SS040",
+      codeId: "#001200",
       caller: appConfig,
       methodName: "registerActivities",
       suffixShortDesc: "",
@@ -49,7 +49,7 @@ class _Storage extends _StorageCore {
       ..sort();
     //
     item = executionTrace.addControllableCall(
-      codeId: "#SS060",
+      codeId: "#001300",
       caller: appConfig,
       methodName: "registerShelves",
       suffixShortDesc: "",
@@ -59,7 +59,7 @@ class _Storage extends _StorageCore {
     item._extraInfos = FlutterArtist.debugRegister.debugRegisterShelves..sort();
     //
     item = executionTrace.addControllableCall(
-      codeId: "#SS160",
+      codeId: "#001400",
       caller: appConfig,
       methodName: "additionalThemes",
       suffixShortDesc: "",

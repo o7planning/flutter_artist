@@ -6,12 +6,12 @@ class _XShelfBlockQuery extends _XShelfBaseQuery {
     required FilterPatch? filterPatch,
     required Pageable? pageable,
     required ListUpdateStrategy? listUpdateStrategy,
-    required BlockAfterQueryDirective? afterQueryDirective,
+    required BlockViewContextAvailability viewContextAvailability,
     required SuggestedSelection<dynamic>? suggestedSelection,
   }) : super(
-    xShelfType: XShelfType.blockQuery,
-    shelf: block.shelf,
-  ) {
+          xShelfType: XShelfType.blockQuery,
+          shelf: block.shelf,
+        ) {
     _updateQueryStateFromFilterModelAndFilterPatch(
       filterModel: block.registeredOrDefaultFilterModel,
       filterPatch: filterPatch,
@@ -20,7 +20,7 @@ class _XShelfBlockQuery extends _XShelfBaseQuery {
         queryType: QueryType.realQuery,
         listUpdateStrategy: listUpdateStrategy,
         suggestedSelection: suggestedSelection,
-        afterQueryDirective: afterQueryDirective,
+        viewContextAvailability: viewContextAvailability,
         pageable: pageable,
       ),
       targetScalarAndOptions: null,

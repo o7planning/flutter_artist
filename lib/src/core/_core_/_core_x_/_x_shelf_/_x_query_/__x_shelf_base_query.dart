@@ -21,7 +21,7 @@ class _XShelfBaseQuery extends XShelf {
             targetLovAndOptions == null));
 
     if (filterModel.isDefaultFilterModel) {
-      // Do Nothing.
+      // Do nothing for default FilterModel.
     }
 
     final XFilterModel thisXFilterModel = xFilterModelMap[filterModel.name]!;
@@ -34,7 +34,7 @@ class _XShelfBaseQuery extends XShelf {
       thisXFilterModel.loadedInSession = false;
     }
 
-    // Flag indicating whether the current operation is emptyQuery mode
+    // Flag indicating whether the current operation is emptyQuery mode.
     final bool isTargetEmptyQuery =
         targetBlockAndOptions?.queryType == QueryType.emptyQuery ||
             targetScalarAndOptions?.queryType == QueryType.emptyQuery ||
@@ -51,11 +51,11 @@ class _XShelfBaseQuery extends XShelf {
         queryType: targetBlockAndOptions.queryType,
         listUpdateStrategy: targetBlockAndOptions.listUpdateStrategy,
         suggestedSelection: targetBlockAndOptions.suggestedSelection,
-        afterQueryDirective: targetBlockAndOptions.afterQueryDirective,
+        viewContextAvailability: targetBlockAndOptions.viewContextAvailability,
         pageable: targetBlockAndOptions.pageable,
       );
 
-      // Immediately propagate force query to ancestors requiring baseline data
+      // Immediately propagate force query to ancestors requiring baseline data.
       XBlock? parentXBlock = targetXBlock.parentXBlock;
       while (parentXBlock != null) {
         final Block parentBlock = parentXBlock.block;
@@ -81,7 +81,7 @@ class _XShelfBaseQuery extends XShelf {
         queryType: targetScalarAndOptions.queryType,
       );
 
-      // Immediately propagate force query to parent scalars requiring baseline data
+      // Immediately propagate force query to parent scalars requiring baseline data.
       XScalar? parentXScalar = targetXScalar.parentXScalar;
       while (parentXScalar != null) {
         final Scalar parentScalar = parentXScalar.scalar;
@@ -96,6 +96,9 @@ class _XShelfBaseQuery extends XShelf {
       }
     }
 
+    // -------------------------------------------------------------------------
+    // 2B. Explicitly configure target LOV model
+    // -------------------------------------------------------------------------
     if (targetLovAndOptions != null) {
       final LovModel targetLov = targetLovAndOptions.lovModel;
       final XLovModel targetXLov = xLovModelMap[targetLov.name]!;
@@ -142,7 +145,7 @@ class _XShelfBaseQuery extends XShelf {
         queryType: QueryType.realQuery,
         listUpdateStrategy: ListUpdateStrategy.replace,
         suggestedSelection: null,
-        afterQueryDirective: null,
+        viewContextAvailability: null,
         pageable: null,
       );
 
@@ -214,7 +217,7 @@ class _XShelfBaseQuery extends XShelf {
     }
 
     // 5. Evaluate and update all LovModels bound to this FilterModel
-    // (triggered when the user clicks Search inside the LOV's FilterPanel)
+    // (triggered when the user clicks Search inside the LOV's FilterPanel).
     for (XLovModel xLovModel in thisXFilterModel.xLovModels) {
       final LovModel lovModel = xLovModel.lovModel;
       final bool isTargetLov = targetLovAndOptions != null &&

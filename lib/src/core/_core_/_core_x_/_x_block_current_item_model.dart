@@ -178,6 +178,19 @@ class XBlockCurrentItemModel<
           ),
           info: finalDebugInfo,
         );
+      case BlockCurrentItemExecutionAction.duplicateCurrentItem:
+        return NxtExecutionUnit.yes(
+          debug: debug,
+          executionUnit:
+              _BlockCurrentItemModelDuplicateCurrentItemExecutionUnit<ID, ITEM,
+                  ITEM_DETAIL>(
+            xBlockCurrentItemModel: this,
+            executionIntent: _executionIntent
+                as BlockCurrentItemModelDuplicateCurrentItemIntent<ID, ITEM,
+                    ITEM_DETAIL>,
+          ),
+          info: finalDebugInfo,
+        );
       case BlockCurrentItemExecutionAction.none:
         return NxtExecutionUnit.no(
           debug: debug,
@@ -233,6 +246,18 @@ class XBlockCurrentItemModel<
         ID, ITEM, ITEM_DETAIL>(
       initDirty: initDirty,
       formPatch: formPatch,
+    );
+    _executionIntent = executionIntent;
+    return executionIntent;
+  }
+
+  BlockCurrentItemModelDuplicateCurrentItemIntent<ID, ITEM, ITEM_DETAIL>
+      _createAndSetBlockCurrentItemModelExecutionIntentDuplicateCurrentItem({
+    required bool initDirty,
+  }) {
+    final executionIntent =
+        BlockCurrentItemModelDuplicateCurrentItemIntent<ID, ITEM, ITEM_DETAIL>(
+      initDirty: initDirty,
     );
     _executionIntent = executionIntent;
     return executionIntent;

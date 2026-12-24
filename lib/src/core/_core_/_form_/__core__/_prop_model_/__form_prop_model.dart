@@ -6,6 +6,7 @@ abstract class FormPropModel<V> {
   //
   final String propName;
   final String patchPropName;
+  final bool copyOnDuplicate;
 
   // IMPORTANT: Do not change type (dynamic).
   dynamic _candidateUpdateValue;
@@ -53,6 +54,7 @@ abstract class FormPropModel<V> {
   FormPropModel({
     required this.propName,
     String? patchPropName,
+    this.copyOnDuplicate = true,
   }) : patchPropName = patchPropName ?? propName;
 
   bool isDirty() {

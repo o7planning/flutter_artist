@@ -23,8 +23,7 @@ class XBlockView extends StatelessWidget {
         ),
         SizedBox(height: 5),
         Text(
-          "(${xBlock.xShelf.xShelfType.name} - XShelfID: ${xBlock.xShelf
-              .xModuleId})",
+          "(${xBlock.xShelf.xShelfType.name} - XShelfID: ${xBlock.xShelf.xModuleId})",
           style: TextStyle(
             color: Colors.indigo,
             fontWeight: FontWeight.bold,
@@ -54,11 +53,6 @@ class XBlockView extends StatelessWidget {
         IconLabelText(
           label: "List Update Strategy: ",
           text: xBlock.listUpdateStrategy?.name ?? "null",
-        ),
-        SizedBox(height: 10),
-        IconLabelText(
-          label: "After Query Action: ",
-          text: xBlock.afterQueryDirective.name,
         ),
         SizedBox(height: 10),
         IconLabelText(

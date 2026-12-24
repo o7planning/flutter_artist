@@ -121,12 +121,6 @@ class _FlutterArtist extends _Core {
 
   late final EffectiveAppConfig appConfig;
 
-  BlockAfterQueryDirective _defaultAfterQueryDirective =
-      BlockAfterQueryDirective.setAnItemAsCurrentIfNeed;
-
-  BlockAfterQueryDirective get defaultAfterQueryDirective =>
-      _defaultAfterQueryDirective;
-
   late final FlutterArtistNotificationService? __notificationService;
 
   late final Logger logger;
@@ -230,12 +224,6 @@ class _FlutterArtist extends _Core {
   @Deprecated("Do Not Use")
   void resetForTestOnly() {
     storage._resetForTestOnly();
-  }
-
-  @Deprecated("Do Not Use, Test Only")
-  void debugSetDefaultAfterQueryDirective(
-      BlockAfterQueryDirective defaultAfterQueryDirective) {
-    _defaultAfterQueryDirective = defaultAfterQueryDirective;
   }
 
   ///

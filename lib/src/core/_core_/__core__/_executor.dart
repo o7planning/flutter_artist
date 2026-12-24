@@ -413,6 +413,17 @@ class _Executor {
           executionIntent: executionUnit.executionIntent,
         );
       }
+      // BlockCurrentItemModel Duplicate Current Item:
+      else if (executionUnit
+          is _BlockCurrentItemModelDuplicateCurrentItemExecutionUnit) {
+        await executionUnit.xBlockCurrentItemModel.blockCurrentItemModel
+            ._unitDuplicateCurrentItem(
+          executionTrace: executionTrace,
+          executionUnitType: executionUnit.executionUnitType,
+          thisXBlockCurrentItemModel: executionUnit.xBlockCurrentItemModel,
+          executionIntent: executionUnit.executionIntent,
+        );
+      }
       // FormModel LoadForm:
       else if (executionUnit is _BlockFormModelLoadDataExecutionUnit) {
         await executionUnit.xBlockFormModel.formModel._unitLoadFormData(

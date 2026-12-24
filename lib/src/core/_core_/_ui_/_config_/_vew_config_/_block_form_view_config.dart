@@ -6,10 +6,14 @@ class BlockFormViewConfig extends FormViewConfig {
   @override
   final bool circularFocusTraversal;
 
+  @override
+  final bool showCreationBanner;
+
   const BlockFormViewConfig({
     this.screenNavigationContext,
     super.quickSuggestionMode = QuickSuggestionMode.showIfError,
     this.circularFocusTraversal = true,
+    this.showCreationBanner = true,
     super.focusIndicatorConfig,
   });
 }

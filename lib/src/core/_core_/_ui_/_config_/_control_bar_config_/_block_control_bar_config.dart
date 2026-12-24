@@ -1,6 +1,5 @@
 part of '../../../core.dart';
 
-
 class BlockControlBarConfig extends ControlBarConfig {
   final BlockViewContext blockViewContext;
   final BlockScreenNavigationContext? screenNavigationContext;
@@ -8,6 +7,7 @@ class BlockControlBarConfig extends ControlBarConfig {
   final bool allowRefreshButton;
   final bool allowQueryButton;
   final bool allowCreateButton;
+  final bool allowDuplicateButton;
   final bool allowEditButton;
   final bool allowSaveButton;
   final bool allowResetFormButton;
@@ -25,6 +25,7 @@ class BlockControlBarConfig extends ControlBarConfig {
     required this.allowRefreshButton,
     required this.allowQueryButton,
     required this.allowCreateButton,
+    this.allowDuplicateButton = false,
     this.allowEditButton = false,
     required this.allowSaveButton,
     required this.allowResetFormButton,

@@ -1,7 +1,5 @@
 part of '../core.dart';
 
-//*** /_filter_/_filter_model_structure.dart  ***//
-
 class FilterModelStructure {
   static const rootGroupName = "#ROOT-GROUP";
 
@@ -305,6 +303,36 @@ class FilterModelStructure {
       }
     }
   }
+
+  // ***************************************************************************
+
+  /// Captures an immutable snapshot of all committed tilde criterion values and
+  /// managed option `XData` references.
+  FilterModelSnapshot _captureSnapshot() {
+    final Map<String, dynamic> values = {};
+    final Map<String, XData?> xDataMap = {};
+
+    for (final MapEntry<String, TildeFilterCriterionModel> entry
+        in _allCriterionModelMapX.entries) {
+      final TildeFilterCriterionModel criterion = entry.value;
+      values[entry.key] = criterion._currentValue;
+      if (criterion is ManagedOptTildeFilterCriterionModel) {
+        xDataMap[entry.key] = criterion._currentXData;
+      }
+    }
+
+    return _CapturedFilterModelSnapshot(
+      values: values,
+      xDataMap: xDataMap,
+      hasUncommittedChanges: filterModel.hasUncommittedChanges,
+      hasUncommittedCriteriaChanges: filterModel.hasUncommittedCriteriaChanges,
+      isDirty: _isDirty(),
+      draftDataState: filterModel.draftDataState,
+      committedDataState: filterModel.committedDataState,
+    );
+  }
+
+  // ***************************************************************************
 
   void __debugTildeCriterionNames({
     required OptFilterCriterionDef optCriterionDef,
@@ -653,13 +681,7 @@ class FilterModelStructure {
   dynamic _getTempCurrentCriterionValue({required String tildeCriterionName}) {
     TildeFilterCriterionModel? criterion =
         _allCriterionModelMapX[tildeCriterionName];
-    if (criterion == null) {
-      return null;
-    }
-    if (criterion is OptTildeFilterCriterionModel) {
-      return criterion._tempCurrentValue;
-    }
-    return null;
+    return criterion?._tempCurrentValue;
   }
 
   // ***************************************************************************

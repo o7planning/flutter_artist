@@ -28,7 +28,7 @@ class _EventDispatcher {
     );
 
     executionTrace.addInfo(
-      codeId: "#060000",
+      codeId: "#134000",
       shortDesc: "broadcastSystemWide()",
       parameters: {
         "eventType": eventType,
@@ -39,7 +39,7 @@ class _EventDispatcher {
 
     if (eventDataTypes.isEmpty) {
       executionTrace.addInfo(
-        codeId: "#060100",
+        codeId: "#134100",
         shortDesc: "Events list is empty! --> System-wide broadcast skipped.",
       );
       return;
@@ -47,7 +47,7 @@ class _EventDispatcher {
 
     if (broadcastTags.isEmpty) {
       executionTrace.addInfo(
-        codeId: "#060105",
+        codeId: "#134200",
         shortDesc:
             "Source broadcastTags is empty! --> System-wide broadcast skipped.",
       );
@@ -59,7 +59,7 @@ class _EventDispatcher {
 
     if (eventResolvedTypes.isEmpty) {
       executionTrace.addInfo(
-        codeId: "#060110",
+        codeId: "#134400",
         shortDesc:
             "Skipping system-wide broadcast: No resolved event data types.",
       );
@@ -82,7 +82,7 @@ class _EventDispatcher {
         targetReactionTags: targetReactionTags,
       )) {
         executionTrace.addInfo(
-          codeId: "#060200",
+          codeId: "#134600",
           shortDesc:
               "Skipping ${getClassNameWithoutGenerics(shelf)}: Inbound reactionTags rejected source broadcastTags.",
           parameters: {

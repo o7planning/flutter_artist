@@ -29,7 +29,7 @@ class _ProjectionManager {
         String errorMessage = HtmlUtils.removeTags(htmlMessage);
         //
         executionTrace.addInfo(
-          codeId: "#SP010",
+          codeId: "#002100",
           shortDesc: htmlMessage,
           errorInfo: ErrorInfo(
             errorMessage: errorMessage,
@@ -50,7 +50,7 @@ class _ProjectionManager {
           String errorMessage = HtmlUtils.removeTags(htmlMessage);
           //
           executionTrace.addInfo(
-            codeId: "#SP030",
+            codeId: "#002200",
             shortDesc: htmlMessage,
             errorInfo: ErrorInfo(
               errorMessage: errorMessage,
